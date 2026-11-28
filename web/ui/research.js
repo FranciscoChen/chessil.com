@@ -70,7 +70,12 @@ exports.render = (name, lang, entry) => {
      <a href="${match.results}" download>${t.download}</a>
     </details>
    </section>
-   ${isV6 ? `<section><h2>${t.size}</h2><p>${t.architecture}</p></section><section><h2>${t.trainingTitle}</h2><p>${t.training}</p></section><section><h2>${t.gateTitle}</h2><p>${t.gate}</p></section><section><h2>${t.liveTitle}</h2><p>${t.live}</p><a href="/${lang}/database?series=${selected.id}">${t.database}</a></section>` : `<section><h2>${t.liveBuilds}</h2>
+   ${isV6 ? `<section><h2>${t.size}</h2><p>${t.architecture}</p></section><section><h2>${t.trainingTitle}</h2><p>${t.training}</p></section><section><h2>${t.gateTitle}</h2><p>${t.gate}</p></section><section><h2>${t.liveTitle}</h2><p>${t.live}</p><ul>
+    <li><a href="${match.hybridSource}">${t.hybridSource}</a></li>
+    <li><a href="${match.baselineSource}">${t.baselineSource}</a></li>
+    <li><a href="${match.policySource}">${t.policySource}</a></li>
+    <li><a href="/${lang}/database?series=${selected.id}">${t.database}</a></li>
+   </ul></section>` : `<section><h2>${t.liveBuilds}</h2>
     <p>${t.livePrevious}</p><p>${t.liveCurrent}</p><p>${t.liveConditions}</p>
     <ul><li><a href="${match.hybridSource}">${t.hybridSource}</a></li>
      <li><a href="${match.baselineSource}">${t.baselineSource}</a></li>

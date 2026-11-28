@@ -35,3 +35,20 @@ test('STC game filtering maps wins and losses from the selected engine perspecti
     assert.equal(res.data.games[0].outcome,outcome);
   }
 });
+
+
+test('archive displays source provenance for the selected series',()=>{
+  const {latest,previous}=require('../../shared/show-series');
+  const {render}=require('../ui/archive');
+  function builds(id){return render('en',id).split('id="engine-builds"')[1].split('</details>')[0];}
+  const live=builds();
+  for(const value of [latest.hybrid,latest.parent,latest.sourceRevision.slice(0,8),latest.sources.hybrid,
+      latest.sources.parent,latest.sources.policy,latest.sources.evaluation]) assert.ok(live.includes(value));
+  assert.ok(live.includes('16 MiB'));
+  assert.ok(live.includes('five-piece Syzygy'));
+  assert.ok(!live.includes(previous.hybrid));
+  const archive=builds(previous.id);
+  assert.ok(archive.includes(previous.hybrid));
+  assert.ok(archive.includes(previous.sources.hybrid));
+  assert.ok(!archive.includes(latest.hybrid));
+});

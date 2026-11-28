@@ -10,6 +10,7 @@ const copy = {
   gateTitle:'What gate seven changes',
   gate:'Stockfish still tries its cached move and strong captures first. When a qualifying interior search has at least seven plies of depth remaining, V6 can reorder a short list of quiet moves. This is the depth remaining at that point in the search tree. The comparison uses the Stockfish parent and its evaluation network, with policy used for move ordering and Stockfish’s standard reductions left in place.',
   liveTitle:'The live STC series',
+  hybridSource:'Hybrid V6 source on GitHub', policySource:'Test91 policy checkpoint',
   live:'The benchmark gave each move 50 ms. The live series uses a 10-second clock plus 0.1 seconds per move, one thread, 16 MiB of hash, five-piece Syzygy, and color-reversed opening pairs. The live games use the exact binaries and V6 checkpoint from the benchmark. Their results are tracked in the series archive.',
   conclusion:'The paired interval was above zero under these match conditions.',
   evidenceNote:'The downloadable results identify each opening, color assignment, and engine build. The confidence interval uses the variance across the 800 opening pairs.'
@@ -24,6 +25,7 @@ const copy = {
   gateTitle:'Qué cambia el umbral siete',
   gate:'Stockfish sigue probando primero la jugada en caché y las capturas fuertes. En nodos internos aptos con al menos siete medias jugadas de profundidad restante, V6 puede reordenar una lista corta de jugadas tranquilas. El umbral se mide en ese nodo del árbol de búsqueda. La comparación usa el Stockfish original y su red de evaluación, con la política limitada a ordenar jugadas y las reducciones estándar de Stockfish.',
   liveTitle:'La serie STC en directo',
+  hybridSource:'Código del híbrido V6 en GitHub', policySource:'Punto de control Test91',
   live:'La prueba dio 50 ms por jugada. La serie en directo usa 10 segundos más 0,1 segundos por jugada, un hilo, 16 MiB de hash, Syzygy de hasta cinco piezas y aperturas con colores invertidos. Los binarios y el punto de control V6 son los mismos que en la prueba. Los resultados se actualizan en el archivo de la serie.',
   conclusion:'El intervalo por pares quedó por encima de cero en estas condiciones.',
   evidenceNote:'Los resultados descargables identifican cada apertura, la asignación de colores y los binarios. El intervalo de confianza se calcula a partir de la variación entre los 800 pares.'
@@ -38,6 +40,7 @@ const copy = {
   gateTitle:'七层门槛的作用',
   gate:'Stockfish 仍优先搜索缓存中的走法和强吃子。符合条件的内部节点若还剩至少七个半回合的搜索深度，V6 可以重排少量非吃子走法。深度由该搜索节点起算。对照使用原版 Stockfish 及其评估网络，策略仅负责走法排序，沿用 Stockfish 的标准搜索缩减。',
   liveTitle:'STC 直播系列',
+  hybridSource:'GitHub 上的 V6 混合引擎源码', policySource:'Test91 策略检查点',
   live:'基准测试每步限时 50 毫秒。直播采用 10 秒加每步 0.1 秒、单线程、16 MiB 哈希、五子 Syzygy 残局库，并为每个开局交换双方颜色。直播使用与基准测试完全相同的可执行文件和 V6 检查点。系列档案会更新结果。',
   conclusion:'在这些对局条件下，按开局配对计算的区间高于零。',
   evidenceNote:'可下载的结果记录每个开局、颜色分配及引擎版本。置信区间根据 800 个开局对的方差估算。'
@@ -48,6 +51,7 @@ const match = {
  milliseconds:50,threads:1,hash:16,seed:1795532238,
  hybrid:'dev-20261127-m-'+latest.hybrid,baseline:'dev-20261126-'+latest.parent,
  hybridSha256:latest.builds[0].split(':')[1],baselineSha256:latest.builds[1].split(':')[1],
- network:latest.policy,results:'/research-data/v6-gate7-2026-11-28.csv'
+ network:latest.policy,hybridSource:latest.sources.hybrid,baselineSource:latest.sources.parent,
+ policySource:latest.sources.policy,results:'/research-data/v6-gate7-2026-11-28.csv'
 };
 module.exports = {id:latest.id,date:'2026-11-28',copy,match};
