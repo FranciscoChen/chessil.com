@@ -1,11 +1,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const {latest,previous} = require('../../shared/show-series');
 const { nextMatch } = require('../development-games');
 const { pgn, notation } = require('../game-archive');
 const { parseJob } = require('../../engine/sf');
 
 test('a development opening is played with both colors under the same clock', () => {
-  const first = nextMatch();
+  const first = nextMatch({series:previous.id,pair:500,leg:1});
+  assert.equal(first.series,latest.id);
+  assert.equal(first.policy,latest.policy);
+  assert.equal(first.pair,1);
+  assert.equal(first.leg,1);
   assert.equal(first.seconds,10);
   assert.equal(first.increment,0.1);
   const second = nextMatch({...first,builds:['old']},'60+0.6');

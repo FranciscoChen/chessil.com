@@ -17,7 +17,7 @@ module.exports = {
  liveBuilds: 'Versiones de la serie en directo',
  livePrevious: 'La serie anterior enfrentó un híbrido compilado para x86-64 genérico a Stockfish dev 71f53b92 de enero, compilado con AVX2 y BMI2. Las partidas en directo no aíslan el efecto de esa diferencia sobre el Elo.',
  liveCurrent: 'El 27 de noviembre de 2026, la serie en directo volvió a empezar con los dos ejecutables exactos de la prueba anterior. Ambos fueron compilados con GCC 13.3 para x86-64-bmi2 y usan la red de evaluación NNUE nn-c9e480e92425.nnue. El híbrido usa la red de política V5 del lote 6257, ordenación de jugadas tranquilas a partir de profundidad 6 y LMR por margen desactivado.',
- liveConditions: 'Las partidas en directo usan 10 segundos más 0,1 segundos por jugada, un hilo de búsqueda por motor, 64 MiB de hash, Syzygy de cinco piezas y aperturas de ocho medias jugadas de libro con los colores invertidos.',
+ liveConditions: 'Las partidas en directo de V5 usaron 10 segundos más 0,1 segundos por jugada, un hilo de búsqueda por motor, 64 MiB de hash, Syzygy de cinco piezas y aperturas de ocho medias jugadas de libro con los colores invertidos.',
  hybridSource: 'Código de la versión híbrida V5 en GitHub',
  baselineSource: 'Código oficial de Stockfish dev en GitHub',
  download: 'Descargar los 1.600 resultados (CSV)',

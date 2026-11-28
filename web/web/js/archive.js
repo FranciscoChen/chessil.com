@@ -19,7 +19,7 @@
     if (value !== null && (key === 'q' || [...field.options].some(option=>option.value===value))) field.value = value;
   }
   function selectedFilters() {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({series:host.dataset.series});
     for (const key of fields) {
       const value = form.elements[key].value.trim();
       if (value && (key !== 'perspective' || value !== 'hybrid')) params.set(key,value);
@@ -37,7 +37,7 @@
     if (document.hidden || statsBusy) return;
     statsBusy = true;
     try {
-      const response = await fetch('/api/archive/stats',{signal:AbortSignal.timeout(8000)});
+      const response = await fetch('/api/archive/stats?'+new URLSearchParams({series:host.dataset.series}),{signal:AbortSignal.timeout(8000)});
       if (!response.ok) throw Error();
       const stats = await response.json();
       const paired = stats.paired;

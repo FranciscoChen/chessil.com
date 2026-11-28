@@ -5,3 +5,5 @@ stockfish
 
 /match-builds-installed/
 /.match-builds.*/
+
+/match-builds-v6-installed/

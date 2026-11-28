@@ -17,7 +17,7 @@ module.exports = {
  liveBuilds: 'Live show builds',
  livePrevious: 'The earlier live show paired a generic x86-64 hybrid with January Stockfish dev 71f53b92, which used AVX2 and BMI2. The show results cannot quantify the Elo effect of the CPU target alone.',
  liveCurrent: 'On November 27, 2026, the live series restarted with the two exact executables from the match above. Both were compiled with GCC 13.3 for x86-64-bmi2 and use evaluation NNUE nn-c9e480e92425.nnue. The hybrid uses V5 policy batch 6257 with depth-6 quiet ordering and margin LMR off.',
- liveConditions: 'Live games use 10 seconds plus 0.1 seconds per move, one search thread per engine, 64 MiB of hash, five-piece Syzygy, and color-reversed openings with eight book plies.',
+ liveConditions: 'The V5 show games used 10 seconds plus 0.1 seconds per move, one search thread per engine, 64 MiB of hash, five-piece Syzygy, and color-reversed openings with eight book plies.',
  hybridSource: 'Hybrid V5 release source on GitHub',
  baselineSource: 'Official Stockfish dev source on GitHub',
  download: 'Download all 1,600 results (CSV)',

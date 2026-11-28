@@ -22,6 +22,7 @@ test('STC game filtering maps wins and losses from the selected engine perspecti
     ['hybrid','losses',true],['stockfish','draws',null]
   ]) {
     const db = {async query(sql,params){
+      assert.equal(params[4],perspective==='stockfish'?'v5-depth-six':'v6-gate7');
       assert.match(sql,/g.timecontrol1='10s\+0.1'/);
       const [,,filter,target]=params;
       const displayed=results.filter(result=>filter==='draws'?result===null:result!==null && (result===false)===target);
@@ -30,7 +31,7 @@ test('STC game filtering maps wins and losses from the selected engine perspecti
         hybrid:'b',result,opening:'e2e4',date:'2026-11-26'}))};
     }};
     const res = {writeHead(status){assert.equal(status,200);},end(body){this.data=JSON.parse(body);}};
-    await serve(db,{url:'/api/archive?'+new URLSearchParams({perspective,outcome})},res,{});
+    await serve(db,{url:'/api/archive?'+new URLSearchParams({perspective,outcome,...(perspective==='stockfish'?{series:'v5-depth-six'}:{})})},res,{});
     assert.equal(res.data.games[0].outcome,outcome);
   }
 });

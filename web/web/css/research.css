@@ -45,3 +45,7 @@
  .research-stats { gap: .4rem; }
  .research-table th, .research-table td { padding-inline: .4rem; }
 }
+
+.research-entries {display:grid;gap:1rem}
+.research-switcher {display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.9rem}
+.research-switcher a[aria-current="page"] {border-color:var(--link);color:var(--link)}

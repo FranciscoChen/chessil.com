@@ -35,14 +35,14 @@ for (const language of ['en', 'es', 'zh']) {
   }
 }
 
-module.exports = function renderPage(data, language, theme) {
+module.exports = function renderPage(data, language, theme, query) {
   const parts = components[language] || components.en;
   const source=data.toString('utf8');
   const boardAssets = source.includes('<!-- ui:landing -->')
     ? '<link rel="stylesheet" href="/css/board.min.css"><script defer src="/js/board.min.js"></script>'
     : '';
   const html = (source.includes('legal-main')?require('./ui/document')(source,language):source)
-    .replace(/<!-- ui:([a-z-]+) -->/g, (_, name) => ui.render(name, language))
+    .replace(/<!-- ui:([a-z-]+) -->/g, (_, name) => ui.render(name, language, query))
     .replace('</head>', '<link rel="stylesheet" href="/css/design-system.css"><link rel="stylesheet" href="/css/preferences.min.css"><link rel="stylesheet" href="/css/wdl.min.css"><link rel="stylesheet" href="/css/highlight.min.css"><link rel="stylesheet" href="/css/timing.min.css"><script defer src="/js/results.min.js"></script><script defer src="/js/game-result.js"></script><script defer src="/js/timing.min.js"></script><script defer src="/js/highlight.min.js"></script><script defer src="/js/ui.js"></script><script defer src="/js/wdl.min.js"></script><script defer src="/js/game-menu.js"></script><script defer src="/js/preferences.min.js"></script><script>window.ChessilBoardAssets=' + JSON.stringify({css:assetVersion('/css/board.min.css'),js:assetVersion('/js/board.min.js')}) + ';</script>' + boardAssets + '<script defer src="/js/live-boards.js"></script></head>')
     .replace(/<!-- component:(header|footer) -->/g, (_, name) => parts[name]+(name==='header'?'<dialog id="board-settings-dialog" class="board-settings-dialog"><button type="button" class="dialog-close" data-close-board-settings aria-label="Close">×</button><div data-board-settings></div></dialog>':''))
     .replace(/(href|src)="(\/(?:css|js)\/[^"?]+)"/g, (_, attribute, url) => `${attribute}="${assetVersion(url)}"`)

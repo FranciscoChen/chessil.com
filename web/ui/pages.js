@@ -1,13 +1,13 @@
 /* Shared markup. Routes contain only a marker; localized copy is data. */
 const copy = require('./copy');
 const { button } = require('./components');
-exports.render = function(name, language) {
+exports.render = function(name, language, query) {
  if(name==='engine-source')return require('./engine-source').render(language);
  if(name==='credits')return require('./credits').render(language);
  if(name==='analysis')return require('./study').render(language);
  if(name==='game-history')return require('./components').historyRail(language);
  const t=copy[language]||copy.en; const lang=copy[language]?language:'en';
- if(name==='research'||name==='report') return require('./research').render(name,lang);
+ if(name==='research'||name==='report') return require('./research').render(name,lang,query?.get('entry'));
  if(name==='puzzles') return require('./puzzles').render(lang);
  if(name==='training') return require('./learning').landing(lang);
  if(/^training-(tutorial|endgames|strategy|openings)$/.test(name)) return require('./learning').workspace(name.slice(9),lang);
@@ -23,7 +23,7 @@ exports.render = function(name, language) {
  else if(name==='settings') body=heading(t.titles[name],t.themeHelp)+`<div class="ui-sidebar-layout">${accountNav()}<section class="ui-panel"><h2>${t.appearance}</h2><div class="ui-grid-two">${[['light','Ivory Study',t.light],['dark','Midnight Observatory',t.dark]].map(([value,label,desc])=>`<button class="ui-theme-choice" data-set-theme="${value}" aria-pressed="false"><span class="ui-swatch ${value==='dark'?'ui-swatch-dark':''}" aria-hidden="true"></span><span><strong>${label}</strong><small class="ui-mobile-secondary">${desc}</small></span></button>`).join('')}</div><p role="status" data-theme-status></p><section class="board-settings-account" data-board-settings></section></section></div>`;
  else if(name==='ongoing')body=heading(t.titles[name],'')+`<section class="ui-panel" data-my-games-list aria-live="polite"></section>`;
  else if(['account'].includes(name)) body=heading(t.titles[name],t.signHelp)+`<div class="ui-sidebar-layout">${accountNav()}<section><div hidden data-account-signed class="ui-panel"><h2>${name==='ongoing'?t.games:t.account}</h2><div class="ui-actions"><a class="ui-button ui-primary" href="/profile">${t.profile}</a>${link('lobby',t.play)}${link('settings',t.settings)}</div></div>${sign()}</section></div>`;
- else if(name==='database') return require('./archive').render(lang);
+ else if(name==='database') return require('./archive').render(lang,query?.get('series'));
  else body=heading(t.titles[name],t.unavailable)+`<aside class="ui-panel"><p class="eyebrow">${t.note}</p><h2>${name==='drills'?t.drill:name==='puzzles'?t.tactics:t.analysis}</h2><p class="ui-muted">${t.unavailable}</p>${link('easy',t.play,'ui-primary')}<nav class="ui-sidebar" aria-label="${t.library}">${[['training',t.pillars[1]],['drills',t.drill],['puzzles',t.puzzle],['analysis',t.analysis]].map(([r,l])=>`<a href="/${lang}/${r}">${l}</a>`).join('')}</nav></aside>`;
  return `<main id="main-content" class="ui-page ui-layout-${name}">${body}</main>`;
 };

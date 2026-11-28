@@ -1,3 +1,4 @@
+const {series,latest,select} = require('../../shared/show-series');
 const labels = {
   en:{
     title:'Game archive', series:'STC show matches', watch:'Watch live', query:'Player or game ID', search:'Search',
@@ -5,7 +6,7 @@ const labels = {
     totals:'Series results', games:'Games', wins:'Wins', draws:'Draws', losses:'Losses', score:'Hybrid score', flags:'Time forfeits',
     statistics:'Paired SPRT monitor', elo:'Estimated Elo', interval:'95% interval', los:'Likelihood of superiority', pairs:'Opening pairs',
     bins:'Points per opening pair', llr:'Log likelihood ratio', comparison:'Logistic Elo · 0 vs +5 · α = β = 5%',
-    method:'Method', note:'Series totals include all finished STC show games. Elo, the approximate 95% interval, likelihood of superiority, and LLR use complete color-reversed opening pairs from the current engine builds with Syzygy. The live series continues beyond the reference bounds.',
+    method:'Method', note:'Series totals include all finished STC show games. Elo, the approximate 95% interval, likelihood of superiority, and LLR use complete color-reversed opening pairs from the pinned engine builds with Syzygy. The live series continues beyond the reference bounds.',
     buildDetails:'Engine builds and source code', hybridSource:'Hybrid V5 release source', stockfishSource:'Stockfish dev source',
     commonBuild:'Both binaries use GCC 13.3 and x86-64-bmi2 (AVX2, BMI2, SSE4.1, SSSE3, SSE2, POPCNT). Both use the evaluation NNUE nn-c9e480e92425.nnue.',
     policyBuild:'Hybrid policy V5 batch 6257 (7a702165ba92), depth-6 economical quiet ordering, margin LMR off.',
@@ -42,15 +43,20 @@ const labels = {
     showGames:'对局及 PGN', engine:'引擎视角', filter:'结果', all:'所有结果', originalResult:'Stockfish 战绩', outcomes:['胜','和','负']
   }
 };
-exports.render = function(lang) {
+exports.render = function(lang,id) {
+  const selected = select(id);
+  const seriesLabel = {en:'Show series',es:'Serie en directo',zh:'直播系列'}[lang];
+  const current = {en:'Live',es:'En directo',zh:'直播中'}[lang];
+  const archived = {en:'Archived',es:'Archivada',zh:'已归档'}[lang];
   const t = labels[lang] || labels.en;
   const metric = (key,label=t[key]) => `<div><dt>${label}</dt><dd data-stat="${key}">—</dd></div>`;
   const outcomes = ['wins','draws','losses'];
-  return `<main id="main-content" class="ui-page ui-layout-database" data-archive data-empty="${t.empty}" data-error="${t.error}" data-wins="${t.outcomes[0]}" data-draws="${t.outcomes[1]}" data-losses="${t.outcomes[2]}" data-hybrid-result="${t.result}" data-stockfish-result="${t.originalResult}">
+  return `<main id="main-content" class="ui-page ui-layout-database" data-archive data-series="${selected.id}" data-empty="${t.empty}" data-error="${t.error}" data-wins="${t.outcomes[0]}" data-draws="${t.outcomes[1]}" data-losses="${t.outcomes[2]}" data-hybrid-result="${t.result}" data-stockfish-result="${t.originalResult}">
     <link rel="stylesheet" href="/css/archive.css">
     <header class="archive-heading"><div><p class="eyebrow">${t.title} / ${t.series}</p>
-    <h1>ChessiL Hybrid <span class="archive-versus">vs</span> <span class="archive-engine">Stockfish dev</span></h1><p class="archive-control"><span>STC</span> <span>10s + 0.1s</span></p></div>
-    <a class="ui-button ui-secondary" href="/${lang}/lobby?mode=watch">${t.watch}</a></header>
+    <h1>${selected.title}</h1><p class="archive-control"><span>STC</span> <span>10s + 0.1s</span> <span>${selected===latest?current:archived}</span></p></div>
+    ${selected===latest?`<a class="ui-button ui-secondary" href="/${lang}/lobby?mode=watch">${t.watch}</a>`:''}</header>
+    <nav class="archive-series" aria-label="${seriesLabel}">${series.map(item=>`<a class="ui-button ui-secondary" href="/${lang}/database?series=${item.id}" ${item===selected?'aria-current="page"':''}>${item.title}</a>`).join('')}</nav>
     <div class="archive-overview" data-archive-stats>
       <section class="ui-panel archive-card" aria-labelledby="archive-results-title">
         <h2 id="archive-results-title">${t.totals}</h2>

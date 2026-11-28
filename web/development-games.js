@@ -1,6 +1,7 @@
 const { randomInt } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
+const {latest} = require('../shared/show-series');
 const openings = readFileSync(join(__dirname, 'development-openings.txt'), 'utf8').trim().split('\n');
 const alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const unrated = { rating: -1, deviation: 0, volatility: 0 };
@@ -8,10 +9,11 @@ const unrated = { rating: -1, deviation: 0, volatility: 0 };
 function nextMatch(previous, control = '10+0.1') {
   const match = /^(\d+(?:\.\d+)?)\+(\d+(?:\.\d+)?)$/.exec(control);
   if (!match || +match[1] < 1 || +match[1] > 3600 || +match[2] > 60) throw Error('Invalid development time control');
+  if (previous?.series !== latest.id) previous = undefined;
   if (previous?.leg === 1) return { ...previous, builds: undefined, hybrid: 'b', leg: 2 };
   const pair = (previous?.pair || 0) + 1;
-  return { pair, leg: 1, hybrid: 'w', opening: openings[(pair - 1) % openings.length],
-    seconds: +match[1], increment: +match[2], policy: '7a702165ba92072006f99708a16aeb60508130d9044412a17a29ad526b04008e' };
+  return { series:latest.id, pair, leg: 1, hybrid: 'w', opening: openings[(pair - 1) % openings.length],
+    seconds: +match[1], increment: +match[2], policy:latest.policy };
 }
 
 async function allocate(db, region, control) {

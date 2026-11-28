@@ -1,5 +1,6 @@
 const {boardgen, mg, ucifen, gensanbase, gensancheck} = require('./src/chess-rules');
-const {archiveStatistics,stcGames} = require('./archive-statistics');
+const {select,previous} = require('../shared/show-series');
+const {archiveStatistics,stcGames,seriesColumn} = require('./archive-statistics');
 const initial = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 function result(row) {
   if (Number(row.state) === 9) return '*';
@@ -24,7 +25,7 @@ function pgn(row) {
   const tags = {Event:'ChessiL development match', Site:'https://chessil.com/game/'+row.gameid,
     Date:new Date(row.created).toISOString().slice(0,10).replaceAll('-','.'), Round:match.pair+'.'+match.leg,
     White:row.white, Black:row.black, Result:result(row), TimeControl:match.seconds+'+'+match.increment,
-    GameId:row.gameid, HybridColor:match.hybrid, OpeningUCI:match.opening, PolicySHA256:match.policy,
+    GameId:row.gameid, ShowSeries:match.series || previous.id, HybridColor:match.hybrid, OpeningUCI:match.opening, PolicySHA256:match.policy,
     EngineBuilds:(match.builds || []).join(' '), Termination:({6:'time forfeit',9:'abandoned'})[row.state] || 'normal'};
   const headers = Object.entries(tags).map(([k,v])=>'['+k+' "'+String(v).replace(/["\\]/g,'\\$&')+'"]').join('\n');
   return headers+'\n\n'+notation((row.moves || '').split(' ').filter(Boolean))+' '+tags.Result+'\n';
@@ -34,9 +35,10 @@ const from = ` FROM games g JOIN users w ON w.id=g.userid1 JOIN users b ON b.id=
 async function serve(db,req,res,headers) {
   const url = new URL(req.url,'http://local');
   const download = /^\/api\/archive\/([A-Za-z0-9]{9})\.pgn$/.exec(url.pathname);
+  const series = select(url.searchParams.get('series'));
   try {
     if (url.pathname === '/api/archive/stats') {
-      const data = await archiveStatistics(db);
+      const data = await archiveStatistics(db,series);
       res.writeHead(200,{...headers,'Content-Type':'application/json','Cache-Control':'no-store'});
       return res.end(JSON.stringify(data));
     }
@@ -60,12 +62,13 @@ async function serve(db,req,res,headers) {
       AND ($2='' OR g.gameid=$2 OR w.username ILIKE '%'||$2||'%' OR b.username ILIKE '%'||$2||'%')
       AND ($3='' OR ($3='draws' AND g.result IS NULL) OR
         ($3='decisive' AND (g.result=(g.development->>'hybrid'='w'))=$4::boolean))
-      ORDER BY g.id DESC LIMIT 21`,[cursor,q,outcomeFilter,wantHybridWin]);
+      AND ${seriesColumn}=$5
+      ORDER BY g.id DESC LIMIT 21`,[cursor,q,outcomeFilter,wantHybridWin,series.id]);
     const games = rows.slice(0,20).map(r=>({id:r.gameid,white:r.white,black:r.black,date:r.created,
       opening:notation(r.opening.split(' ')),result:result(r),
       outcome:r.result===null?'draws':((r.result===(r.hybrid==='w'))===(perspective==='hybrid'))?'wins':'losses'}));
     res.writeHead(200,{...headers,'Content-Type':'application/json','Cache-Control':'no-store'});
-    res.end(JSON.stringify({games,next:rows.length>20?rows[19].id:null}));
+    res.end(JSON.stringify({series:series.id,games,next:rows.length>20?rows[19].id:null}));
   } catch(error) {
     console.error('Development archive:',error.message);
     res.writeHead(503,{...headers,'Cache-Control':'no-store'});res.end();

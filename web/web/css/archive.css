@@ -70,3 +70,6 @@
  .archive-list :is(td,th) {font-size:.75rem}
  .archive-list th:nth-child(2),.archive-list td:nth-child(2) {min-width:7.5rem}
 }
+
+.archive-series {display:flex;flex-wrap:wrap;gap:.45rem;margin-block:-.75rem 1.25rem}
+.archive-series a[aria-current="page"] {border-color:var(--link);color:var(--link)}

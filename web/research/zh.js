@@ -17,7 +17,7 @@ module.exports = {
  liveBuilds: '直播引擎版本',
  livePrevious: '此前直播使用通用 x86-64 目标编译的混合引擎，对阵启用了 AVX2 和 BMI2 的一月版 Stockfish dev 71f53b92。直播战绩无法单独量化这一编译差异对 Elo 的影响。',
  liveCurrent: '2026 年 11 月 27 日，直播赛采用上述测试中的两个原始可执行文件重新开始。两者均由 GCC 13.3 针对 x86-64-bmi2 编译，并使用 NNUE 评估网络 nn-c9e480e92425.nnue。混合引擎使用第 6257 批 V5 策略网络，从剩余深度 6 启用安静走法排序，并关闭基于策略分差的 LMR。',
- liveConditions: '直播采用 10 秒加每步 0.1 秒的用时，每个引擎使用一个搜索线程、64 MiB 哈希表和五子 Syzygy 残局库。同一开局交换先后手，前八个半回合由开局库给出。',
+ liveConditions: 'V5 直播采用了 10 秒加每步 0.1 秒的用时，每个引擎使用一个搜索线程、64 MiB 哈希表和五子 Syzygy 残局库。同一开局交换先后手，前八个半回合由开局库给出。',
  hybridSource: 'GitHub 上的混合引擎 V5 发布源码',
  baselineSource: 'GitHub 上的 Stockfish 官方开发版源码',
  download: '下载全部 1,600 局结果（CSV）',

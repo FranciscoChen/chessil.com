@@ -1,11 +1,5 @@
-const trial = Object.freeze({
-  builds: [
-    'hybrid:46a0bd48ad6ffa0b0c36acca287bedb2328df7120fd9f4000b7f6b020ea057fc',
-    'stockfish:b75d83809713b2b5072e204e232ed7820089a109b4bce40e19665e065118cc12'
-  ],
-  policy: '7a702165ba92072006f99708a16aeb60508130d9044412a17a29ad526b04008e',
-  elo0: 0, elo1: 5, alpha: 0.05, beta: 0.05
-});
+const {latest,previous} = require('../shared/show-series');
+const trial = {elo0:0,elo1:5,alpha:0.05,beta:0.05};
 const scores = [0, 0.25, 0.5, 0.75, 1];
 const sum = values => values.reduce((total, value) => total + value, 0);
 const scoreAtElo = elo => 1 / (1 + 10 ** (-elo / 400));
@@ -49,14 +43,20 @@ function pairedStatistics(bins) {
 
 const stcGames = `g.development IS NOT NULL AND g.timecontrol1='10s+0.1'
  AND g.finished IS NOT NULL AND g.state BETWEEN 1 AND 8`;
-let snapshot, pending, expiresAt = 0;
-async function archiveStatistics(db) {
-  if (snapshot && Date.now() < expiresAt) return snapshot;
-  if (pending) return pending;
-  pending = db.query(`WITH show AS (
+const seriesColumn = `COALESCE(g.development->>'series','${previous.id}')`;
+const cache = new Map();
+async function archiveStatistics(db, series = latest) {
+  let state = cache.get(series.id);
+  if (!state) {
+    state = {};
+    cache.set(series.id,state);
+  }
+  if (state.snapshot && Date.now() < state.expiresAt) return state.snapshot;
+  if (state.pending) return state.pending;
+  state.pending = db.query(`WITH show AS (
     SELECT g.state,g.development AS match,
       CASE WHEN g.result IS NULL THEN 1 WHEN g.result=(g.development->>'hybrid'='w') THEN 2 ELSE 0 END AS points
-    FROM games g WHERE ${stcGames}
+    FROM games g WHERE ${stcGames} AND ${seriesColumn}=$3
   ), pairs AS (
     SELECT SUM(points) AS bin FROM show WHERE match->'builds'=$1::jsonb AND match->>'policy'=$2
     GROUP BY match->>'pair'
@@ -69,12 +69,12 @@ async function archiveStatistics(db) {
          (SELECT count(*)::int FROM show WHERE points=0) AS losses,
          (SELECT count(*)::int FROM show WHERE state=6 AND points<>1) AS flags,
          ARRAY(SELECT (SELECT count(*)::int FROM pairs WHERE bin=b) FROM generate_series(0,4) AS b ORDER BY b) AS bins`,
-  [JSON.stringify(trial.builds),trial.policy]).then(({rows:[{bins,...totals}]})=>{
+  [JSON.stringify(series.builds),series.policy,series.id]).then(({rows:[{bins,...totals}]})=>{
     const games = totals.wins+totals.draws+totals.losses;
-    snapshot = {...totals,games,score:games?(totals.wins+0.5*totals.draws)/games:null,paired:pairedStatistics(bins)};
-    expiresAt = Date.now()+12000;
-    return snapshot;
-  }).finally(()=>{pending=null;});
-  return pending;
+    state.snapshot = {series:series.id,...totals,games,score:games?(totals.wins+0.5*totals.draws)/games:null,paired:pairedStatistics(bins)};
+    state.expiresAt = Date.now()+12000;
+    return state.snapshot;
+  }).finally(()=>{state.pending=null;});
+  return state.pending;
 }
-module.exports = {archiveStatistics,pairedStatistics,stcGames};
+module.exports = {archiveStatistics,pairedStatistics,stcGames,seriesColumn};

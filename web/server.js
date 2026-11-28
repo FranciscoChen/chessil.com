@@ -919,7 +919,7 @@ function serve(filename, mime, ext, res, req, resHeaders, sessiondata) {
       fs.readFile(filename, function (err, data) {
         if (!err) {
           if (ext === '.html') {
-            data = renderPage(data, sessiondata[3], sessiondata[2]);
+            data = renderPage(data, sessiondata[3], sessiondata[2], new URL(req.url, domainname).searchParams);
             resHeaders['Cache-Control'] = 'no-store';
           } else if (ext === '.css') {
             data = renderPage.styles(data, '/' + path.relative(dir, filename).split(path.sep).join('/'));

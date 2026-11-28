@@ -5,10 +5,11 @@ const { SearchSummary, parseBestmove } = require('./uci');
 
 // One engine, one search, one permanent output reader. All waits are bounded.
 class Stockfish {
-  constructor({ binary = process.env.STOCKFISH_BIN || join(__dirname, 'stockfish'), runtime, policyFile,
+  constructor({ binary = process.env.STOCKFISH_BIN || join(__dirname, 'stockfish'), runtime, policyFile, hashSize=64,
     syzygyPath = process.env.SYZYGY_PATH || join(__dirname, 'syzygy') } = {}) {
     this.syzygyPath = syzygyPath;
     this.policyFile = policyFile;
+    this.hashSize = hashSize;
     this.tablebases = null;
     this.options = new Map();
     this.waiter = null;
@@ -79,17 +80,15 @@ class Stockfish {
   async initialize() {
     await this.waitFor('uciok', 'uci');
     this.setOption('Threads', 1);
-    this.setOption('Hash', 64);
+    this.setOption('Hash', this.hashSize);
     this.setOption('MultiPV', 1);
     this.setOption('Move Overhead', 20);
     this.setOption('SyzygyPath', this.syzygyPath);
     this.setOption('SyzygyProbeLimit', 5);
     if (this.policyFile) {
-      this.setOption('CompactPolicyFile', this.policyFile);
-      this.setOption('PolicySearch', true);
-      this.setOption('PolicyEconomicalMinDepth', 6);
-      this.setOption('PolicySearchReductions', false);
-      this.setOption('PolicySearchCutoffOrdering', false);
+      if (!this.options.has('PolicyFile') || !this.options.has('PolicyMinDepth')) throw Error('V6 UCI policy options missing');
+      this.setOption('PolicyFile', this.policyFile);
+      this.setOption('PolicyMinDepth', 7);
     }
     await this.waitFor('readyok', 'isready');
   }

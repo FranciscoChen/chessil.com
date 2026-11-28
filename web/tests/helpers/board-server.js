@@ -37,7 +37,7 @@ module.exports=async()=>{
     stream.pipe(res);
     return;
    }
-   let data=fs.readFileSync(actual);const ext=path.extname(file);if(ext==='.html')data=render(data,url.pathname.match(/^\/(en|es|zh)(?:\/|$)/)?.[1]||'en','l').toString().replace('</head>','<script>window.notifyWsUrl='+JSON.stringify('ws://127.0.0.1:'+server.address().port+'/notify')+';</script></head>');res.setHeader('Content-Type',({'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.wasm':'application/wasm'})[ext] || 'application/octet-stream');res.end(data);}catch(_){res.statusCode=404;res.end('Not found');}
+   let data=fs.readFileSync(actual);const ext=path.extname(file);if(ext==='.html')data=render(data,url.pathname.match(/^\/(en|es|zh)(?:\/|$)/)?.[1]||'en','l',url.searchParams).toString().replace('</head>','<script>window.notifyWsUrl='+JSON.stringify('ws://127.0.0.1:'+server.address().port+'/notify')+';</script></head>');res.setHeader('Content-Type',({'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.wasm':'application/wasm'})[ext] || 'application/octet-stream');res.end(data);}catch(_){res.statusCode=404;res.end('Not found');}
  });
  const wss=new WebSocketServer({server});
  function broadcast(message){for(const socket of game.sockets)if(socket.readyState===1)socket.send(message);}

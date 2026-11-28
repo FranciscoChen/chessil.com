@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const puppeteer = require('puppeteer');
 const start = require('./helpers/board-server');
 
-test('research shows a single dated and verifiable hybrid report in each language', async () => {
+test('research opens the latest report and preserves the depth-six entry in each language', async () => {
  const fixture = await start();
  const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
  try {
@@ -14,9 +14,16 @@ test('research shows a single dated and verifiable hybrid report in each languag
   for (const lang of ['en', 'es', 'zh']) {
    await page.goto(fixture.url + '/' + lang + '/research');
    const reports = await page.$$eval('.research-entry h2 a', links => links.map(link => link.href));
-   assert.deepEqual(reports, [fixture.url + '/' + lang + '/report']);
+   const base=fixture.url+'/'+lang+'/report';
+   assert.deepEqual(reports,[base+'?entry=v6-gate7',base+'?entry=v5-depth-six']);
    assert.ok(await page.$(`a[href="/${lang}/analysis"]`));
-   const response = await page.goto(reports[0]);
+   const response = await page.goto(base);
+   assert.equal(response.status(),200);
+   assert.equal(await page.$eval('time',time=>time.dateTime),'2026-11-28');
+   assert.match(await page.$eval('.research-elo',label=>label.textContent),/\+11[.,]1 Elo/);
+   assert.deepEqual(await page.$$eval('.research-stats dd',fields=>fields.slice(1).map(field=>field.textContent)),
+    ['453','745','402']);
+   await page.goto(reports[1]);
    assert.equal(response.status(), 200);
    assert.equal(await page.$$eval('h1', headings => headings.length), 1);
    assert.equal(await page.$eval('time', time => time.dateTime), '2026-11-24');
@@ -38,7 +45,7 @@ test('research shows a single dated and verifiable hybrid report in each languag
   await page.screenshot({ path: '/tmp/chessil-depth-six-mobile.png' });
   await page.setViewport({ width: 1280, height: 900 });
   await page.goto(fixture.url + '/en/report');
-  await page.screenshot({ path: '/tmp/chessil-depth-six-desktop.png' });
+  await page.screenshot({ path: '/tmp/chessil-v6-desktop.png' });
   assert.deepEqual(errors, []);
  } finally {
   await browser.close();
