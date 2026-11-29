@@ -4,7 +4,7 @@ const series = [
     hybrid: '71bae4ec', parent: '88337401', hybridName: 'ChessiL Hybrid V6',
     sourceRevision: '1039298bf4cba98a9022d37f3d86c4672e86ebfb',
     sources: {
-      hybrid: 'https://github.com/FranciscoChen/chessil.com/tree/1039298bf4cba98a9022d37f3d86c4672e86ebfb',
+      hybrid: 'https://github.com/FranciscoChen/Stockfish/tree/fishtest-v6-gate7',
       parent: 'https://github.com/official-stockfish/Stockfish/tree/88337401b7a4d5724611cd1ac32bdacf9e778ebd',
       policy: 'https://github.com/FranciscoChen/chessil.com/blob/0bcaa5340399f5de9b475997f5fc61fab03d968e/engine/match-builds/v6-gate7/test91.policy',
       evaluation: 'https://tests.stockfishchess.org/api/nn/nn-684d0e60e71d.nnue'
