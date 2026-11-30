@@ -70,7 +70,7 @@ const developmentGames = require('./development-games').schedule({db:lobbyDb, re
     req.on('error',reject);
     req.setTimeout(3000,()=>req.destroy(Error('Development game status timed out')));
     req.end();
-  }), enabled:config.web.developmentGames !== false, control:config.web.developmentTimeControl});
+  }), enabled:false /* Show series paused during BT4 distillation. */, control:config.web.developmentTimeControl});
 
 function getGameServerAuthIp() {
   const entries = Object.entries(config.game.myServers || {});
