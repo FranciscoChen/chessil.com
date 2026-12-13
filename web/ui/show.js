@@ -25,6 +25,7 @@ exports.render = (lang,t,series) => {
     </div>
     <section class="ui-panel archive-card"><h2>${t.method}</h2>
       <p><a href="https://github.com/official-stockfish/books/blob/master/${book}.zip">${book}</a> · fastchess 7fe3497 · ↔ 2 × FEN</p>
+      <p id="show-fleet"></p>
       <p>Seed <code id="show-seed"></code> · <span id="show-clock"></span></p>
       <p><a href="https://github.com/official-stockfish/Stockfish/tree/${parent}">Stockfish ${parent.slice(0,12)}</a> ·
       <a href="https://github.com/FranciscoChen/chessil.com/tree/main/engine/show">V12 D · 18b5933622ff</a> · NNUE 6abd563d6cfa</p>

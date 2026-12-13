@@ -32,3 +32,33 @@ test('verify reversed pairs, score from V12 perspective and stop at either bound
     assert.equal(s.bins[win?3:1],16*s.batch);
   }
 });
+
+const {claim,apply,readPair} = require('../show/run');
+test('fleet claims disjoint ranges, skipping durable pairs and recovering missing slots',()=>{
+  const taken = new Set([62,65]);
+  assert.deepEqual(claim(60,taken),[61]);
+  assert.deepEqual(claim(60,taken),[63,64]);
+  const slots = Array.from({length:12},()=>claim(60,taken)).flat();
+  assert.equal(new Set(slots).size,slots.length);
+  assert.equal(slots[0],66);
+  taken.delete(63);
+  assert.deepEqual(claim(60,taken),[63]);
+  assert.deepEqual(claim(399998,new Set()),[399999,400000]);
+  assert.deepEqual(claim(400000,new Set()),[]);
+});
+test('resume partial Show batch with the same seed and only score contiguous pairs',()=>{
+  const pgn = ['V12','Base'].map((name,i)=>`[Event "Show"]\n[White "${name}"]\n[Black "${i?'V12':'Base'}"]\n[FEN "same"]\n[TimeControl "8+0.08"]\n[Result "1-0"]\n\n1-0\n\n`).join('');
+  const row = {pair:16,pgn,worker:3,tc:'8.000+0.080',nps:840000};
+  const games = readPair(pgn,row.tc);
+  const state={pair:15,seed:'12345',pending:Array(15).fill(games).flat(),
+    records:{},batch:0,ldw:[0,0,0],bins:[0,0,0,0,0]};
+  assert.throws(()=>apply(state,{...row,pair:17}));
+  assert.throws(()=>apply(state,{...row,tc:'10+0.1'}));
+  apply(state,row);
+  assert.deepEqual(state.bins,[0,0,16,0,0]);
+  assert.deepEqual(state.ldw,[16,0,16]);
+  assert.equal(state.batch,1);
+  assert.equal(state.seed,'12345');
+  assert.equal(state.pending.length,0);
+  assert.throws(()=>apply(state,row));
+});

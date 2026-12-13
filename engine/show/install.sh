@@ -40,6 +40,8 @@ python3 -m zipfile -e "$tmp/$book.zip" "$tmp"
 for file in "$tmp"/*; do
   [[ "$file" -ef "$dir/${file##*/}" ]] || mv "$file" "$dir/"
 done
-sudo install -m 0644 chessil-show.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now chessil-show.service
+# The single-host runner and the coordinator use the same database lock.
+# Retire the old unit once, leaving its committed pairs and seed in place.
+if systemctl is-enabled --quiet chessil-show.service; then
+  sudo systemctl disable --now chessil-show.service
+fi

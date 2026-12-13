@@ -252,3 +252,21 @@ CREATE TABLE IF NOT EXISTS show_pairs (
     updated timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (series, pair)
 );
+
+-- Only the Show coordinator can advance the scored prefix in show_pairs.
+CREATE TABLE IF NOT EXISTS show_buffer (
+    series text NOT NULL,
+    pair integer NOT NULL CHECK (pair BETWEEN 1 AND 400000),
+    worker integer NOT NULL,
+    nps double precision NOT NULL,
+    tc text NOT NULL,
+    pgn text NOT NULL,
+    updated timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (series, pair)
+);
+CREATE TABLE IF NOT EXISTS show_fleet (
+    series text PRIMARY KEY,
+    active integer NOT NULL,
+    capacity integer NOT NULL,
+    updated timestamptz NOT NULL DEFAULT now()
+);

@@ -28,3 +28,19 @@ for unit in "${units[@]}"; do
 done
 
 echo "Web instances restarted."
+
+# Keep ongoing assignments across unrelated site deployments.
+cd "$(dirname "$0")/.."
+unit=chessil-show-coordinator.service
+stamp="$HOME/.cache/chessil/show-coordinator.sha256"
+mkdir -p "$(dirname "$stamp")"
+version=$(sha256sum engine/show/{run.js,sprt.js,worker.py} shared/show-stc.js "web/systemd/$unit" | sha256sum)
+if [[ ! -f "$stamp" || $(cat "$stamp") != "$version" ]]; then
+  sudo install -m 0644 "web/systemd/$unit" /etc/systemd/system/
+  sudo systemctl daemon-reload
+  sudo systemctl enable "$unit"
+  sudo systemctl restart "$unit"
+  echo "$version" > "$stamp"
+else
+  sudo systemctl start "$unit"
+fi

@@ -1,13 +1,13 @@
 [Unit]
-Description=ChessiL Show STC
+Description=ChessiL Show STC coordinator
 After=network-online.target
 
 [Service]
 User=ubuntu
-WorkingDirectory=/home/ubuntu/.local/share/chessil-show
+WorkingDirectory=/home/ubuntu/chessil.com
 ExecStart=/usr/bin/node /home/ubuntu/chessil.com/engine/show/run.js
 Restart=on-failure
-RestartSec=60
+RestartSec=15
 NoNewPrivileges=yes
 PrivateTmp=yes
 
