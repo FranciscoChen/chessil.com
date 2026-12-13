@@ -1,8 +1,6 @@
-diff --git a/src/Makefile b/src/Makefile
-index de6efa2..aa5a108 100644
 --- a/src/Makefile
 +++ b/src/Makefile
-@@ -81,7 +81,7 @@ SRCS = attacks.cpp benchmark.cpp bitboard.cpp evaluate.cpp main.cpp \
+@@ -81,7 +81,7 @@
  	search.cpp thread.cpp timeman.cpp tt.cpp uci.cpp ucioption.cpp tune.cpp syzygy/tbprobe.cpp \
  	nnue/nnue_accumulator.cpp nnue/nnue_misc.cpp nnue/network.cpp \
  	nnue/features/k32h3.cpp nnue/features/full_threats.cpp nnue/features/pp_3wide.cpp \
@@ -11,56 +9,16 @@ index de6efa2..aa5a108 100644
  
  OTHER_SRCS = universal/entry_x86.cpp universal/entry_arm64.cpp universal/entry_riscv64.cpp universal/nnue_embed.cpp
  
-diff --git a/src/engine.cpp b/src/engine.cpp
-index 484fc4b..bc2f798 100644
 --- a/src/engine.cpp
 +++ b/src/engine.cpp
-@@ -102,6 +102,12 @@ Engine::Engine(std::optional<std::filesystem::path> path) :
+@@ -102,6 +102,7 @@
      options.add(  //
        "MultiPV", Option(1, 1, MAX_MOVES));
  
 +    options.add("PolicyFile", Option("<empty>"));
-+    options.add("PolicyV12Depth", Option(7, 6, 9));
-+    options.add("PolicyHistoryGap", Option(0, 0, 65536));
-+    options.add("PolicyWindow", Option(0, 0, 65536));
-+    options.add("PolicyProfile", Option(false));
-+
      options.add("Skill Level", Option(20, 0, 20));
  
      options.add("Move Overhead", Option(10, 0, 5000));
-diff --git a/src/evaluate.cpp b/src/evaluate.cpp
-index 1fdb919..442b3a9 100644
---- a/src/evaluate.cpp
-+++ b/src/evaluate.cpp
-@@ -55,10 +55,10 @@ static Value scale_evaluation(Value nnue, const Position& pos) {
- Value Eval::evaluate(const Eval::NNUE::Network&     network,
-                      const Position&                pos,
-                      Eval::NNUE::AccumulatorStack&  accumulators,
--                     Eval::NNUE::AccumulatorCaches& caches) {
-+                     Eval::NNUE::AccumulatorCaches& caches, u8* policyFeatures) {
- 
-     assert(!pos.checkers());
--    Value nnue = network.evaluate(pos, accumulators, caches);
-+    Value nnue = network.evaluate(pos, accumulators, caches, policyFeatures);
-     return scale_evaluation(nnue, pos);
- }
- 
-diff --git a/src/evaluate.h b/src/evaluate.h
-index 7da1bae..d44a97c 100644
---- a/src/evaluate.h
-+++ b/src/evaluate.h
-@@ -46,7 +46,8 @@ std::string trace(Position& pos, const Eval::NNUE::Network& network);
- Value evaluate(const NNUE::Network&           network,
-                const Position&                pos,
-                Eval::NNUE::AccumulatorStack&  accumulators,
--               Eval::NNUE::AccumulatorCaches& caches);
-+               Eval::NNUE::AccumulatorCaches& caches,
-+               u8*        policyFeatures = nullptr);
- }  // namespace Eval
- 
- }  // namespace Stockfish
-diff --git a/src/movepick.cpp b/src/movepick.cpp
-index 4ed944c..e04b6f2 100644
 --- a/src/movepick.cpp
 +++ b/src/movepick.cpp
 @@ -17,6 +17,7 @@
@@ -71,27 +29,16 @@ index 4ed944c..e04b6f2 100644
  
  #include <cassert>
  #include <cstring>  // IWYU pragma: keep
-@@ -354,7 +355,7 @@ Move MovePicker::select(Pred filter) {
- // This is the most important method of the MovePicker class. We emit one
- // new legal move on every call until there are no more moves left,
- // picking the move with the highest score from a list of generated moves.
--Move MovePicker::next_move() {
-+Move MovePicker::next_move(Depth currentDepth) {
+@@ -397,6 +398,9 @@
  
-     constexpr int goodQuietThreshold = -14000;
- dispatch:
-@@ -395,6 +396,9 @@ dispatch:
-             cur    = endBadMoves;
-             endCur = generate_and_score<QUIETS>();
- 
-+            if (policy && currentDepth >= policyGate)
-+                policy->score_quiets(pos, cur, endCur, ttMove, policyNodes);
-+
              partial_insertion_sort(cur, endCur, -3560 * depth);
  
++            if (policy)
++                policy->order(pos, cur, endCur, goodQuietThreshold);
++
              stage = GOOD_QUIET;
-diff --git a/src/movepick.h b/src/movepick.h
-index a678b2a..cbf8a0c 100644
+             [[fallthrough]];
+ 
 --- a/src/movepick.h
 +++ b/src/movepick.h
 @@ -27,6 +27,7 @@
@@ -102,51 +49,17 @@ index a678b2a..cbf8a0c 100644
  
  enum Stages : i8;
  
-@@ -51,7 +52,12 @@ class MovePicker {
-                const SharedHistories*,
-                int);
+@@ -53,6 +54,7 @@
      MovePicker(const Position&, Move, int, const CapturePieceToHistory*);
--    Move next_move();
-+    Move next_move(Depth currentDepth = 0);
-+    void use_policy(PolicyV12& scorer, u64 nodes, Depth gate) {
-+        policy      = &scorer;
-+        policyNodes = nodes;
-+        policyGate  = gate;
-+    }
+     Move next_move();
      void skip_quiet_moves();
++    PolicyV12* policy = nullptr;
  
     private:
-@@ -74,6 +80,9 @@ class MovePicker {
-     Depth                        depth;
-     int                          ply;
-     bool                         skipQuiets = false;
-+    PolicyV12*                   policy      = nullptr;
-+    u64                          policyNodes = 0;
-+    Depth                        policyGate  = 0;
-     ExtMove                      moves[MAX_MOVES];
- };
- 
-diff --git a/src/nnue/network.cpp b/src/nnue/network.cpp
-index 9bb80bf..5f61085 100644
+     template<typename Pred>
 --- a/src/nnue/network.cpp
 +++ b/src/nnue/network.cpp
-@@ -141,11 +141,13 @@ int Network::layer_stack(const Position& pos) const {
- 
- Value Network::evaluate(const Position&    pos,
-                         AccumulatorStack&  accumulatorStack,
--                        AccumulatorCaches& cache) const {
-+                        AccumulatorCaches& cache, u8* policyFeatures) const {
- 
-     constexpr u64 alignment = CacheLineSize;
- 
--    alignas(alignment) TransformedFeatureType transformedFeatures[FeatureTransformer::BufferSize];
-+    static_assert(FeatureTransformer::BufferSize == L1);
-+    alignas(alignment) TransformedFeatureType local[FeatureTransformer::BufferSize];
-+    auto* transformedFeatures = policyFeatures ? policyFeatures : local;
- 
-     ASSERT_ALIGNED(transformedFeatures, alignment);
- 
-@@ -231,12 +233,28 @@ NnueEvalTrace Network::trace_evaluate(const Position&    pos,
+@@ -231,12 +231,28 @@
  }
  
  
@@ -175,7 +88,7 @@ index 9bb80bf..5f61085 100644
          evalFile.current        = evalfilePath;
          evalFile.netDescription = description.value();
      }
-@@ -266,6 +284,7 @@ void Network::load_internal(EvalFile& evalFile) {
+@@ -266,6 +282,7 @@
  
      if (description.has_value())
      {
@@ -183,7 +96,7 @@ index 9bb80bf..5f61085 100644
          evalFile.current        = evalFile.defaultName;
          evalFile.netDescription = description.value();
      }
-@@ -288,6 +307,7 @@ usize Network::get_content_hash() const {
+@@ -288,6 +305,7 @@
          return 0;
  
      usize h = 0;
@@ -191,11 +104,9 @@ index 9bb80bf..5f61085 100644
      hash_combine(h, featureTransformer);
      for (const u16 f : layerStackFallback)
          hash_combine(h, f);
-diff --git a/src/nnue/network.h b/src/nnue/network.h
-index 5487824..05039ba 100644
 --- a/src/nnue/network.h
 +++ b/src/nnue/network.h
-@@ -62,11 +62,13 @@ class Network {
+@@ -62,12 +62,14 @@
                std::filesystem::path        evalfilePath,
                EvalFile&                    evalFile);
  
@@ -204,26 +115,23 @@ index 5487824..05039ba 100644
  
      Value evaluate(const Position&    pos,
                     AccumulatorStack&  accumulatorStack,
--                   AccumulatorCaches& cache) const;
-+                   AccumulatorCaches& cache,
-+                   u8*       policyFeatures = nullptr) const;
+                    AccumulatorCaches& cache) const;
  
++    void policy_features(const Position&, AccumulatorStack&, AccumulatorCaches&, u8*) const;
  
      void verify(const std::function<void(std::string_view)>& f,
-@@ -81,6 +83,7 @@ class Network {
-     void load_internal(EvalFile&);
+                 const EvalFile&                              evalFile,
+@@ -101,6 +103,7 @@
+     IndexType           storedLayerStacks = 0;
  
-    private:
-+    u64 trunkId = 0;
-     void initialize();
+     bool initialized = false;
++    u64  trunkId = 0;
  
-     std::optional<std::string> load(std::istream&);
-diff --git a/src/policy_v12.cpp b/src/policy_v12.cpp
-new file mode 100644
-index 0000000..9dde86f
+     static constexpr u32 LayerStackTableHash = 0x5A7AB1E5u;
+ 
 --- /dev/null
 +++ b/src/policy_v12.cpp
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,146 @@
 +// SPDX-License-Identifier: GPL-3.0-or-later
 +#include "policy_v12.h"
 +
@@ -237,7 +145,11 @@ index 0000000..9dde86f
 +#include <vector>
 +
 +bool Stockfish::PolicyV12::begin_search(u64 trunkId, const std::string& path) {
-+    spent = 0;
++    if (path.empty() || path == "<empty>")
++    {
++        head = nullptr;
++        return true;
++    }
 +    if (head && filename == path && loadedTrunk == trunkId)
 +        return true;
 +    clear_cache();
@@ -290,17 +202,89 @@ index 0000000..9dde86f
 +    loadedTrunk = trunkId;
 +    return true;
 +}
-diff --git a/src/policy_v12.h b/src/policy_v12.h
-new file mode 100644
-index 0000000..1a10522
++
++// Reuse the current accumulator only after the history and budget checks.
++void Stockfish::Eval::NNUE::Network::policy_features(const Position& pos, AccumulatorStack& stack,
++                                                     AccumulatorCaches& cache, u8* out) const {
++    static_assert(FeatureTransformer::BufferSize == Policy::InputDim);
++    NNZInfo<L1> nnz;
++    featureTransformer.transform(pos, stack, cache, out, nnz);
++}
++
++namespace Stockfish {
++
++#if defined(_MSC_VER)
++#define POLICY_NOINLINE __declspec(noinline)
++#else
++#define POLICY_NOINLINE __attribute__((noinline))
++#endif
++
++// Keep the normal history sort. Only the leading quiet can change, and
++// every other move keeps its relative order and original history score.
++POLICY_NOINLINE void PolicyV12::order(const Position& pos, ExtMove* first, ExtMove* end,
++                                     int threshold) {
++    constexpr int Window = 16384;
++    constexpr int Logit  = 32768;
++
++    ExtMove* candidates[4];
++    int count = 0;
++    for (auto* m = first; m != end && m->value > threshold && count < 4; ++m)
++    {
++        if (count && candidates[0]->value - m->value > Window)
++            break;
++        if (!pos.legal(*m))
++            continue;
++        if (m->type_of() != NORMAL || pos.gives_check(*m))
++        {
++            if (!count)
++                return;
++            continue;
++        }
++        candidates[count++] = m;
++    }
++    if (count < 2)
++        return;
++
++    const Key key = pos.key();
++    auto& ctx = contexts[key % contexts.size()];
++    if (!ctx.valid || ctx.key != key)
++    {
++        alignas(Eval::NNUE::CacheLineSize) u8 features[Policy::InputDim];
++        net->policy_features(pos, *stack, *cache, features);
++        head->prepare(ctx, key, features);
++    }
++
++    auto score = [&](Move m) { return head->score(ctx, Policy::pair(pos, m), Policy::flags(pos, m)); };
++    auto* leader = candidates[0];
++    auto* best   = leader;
++    const int baseline = score(*leader);
++    int high = baseline;
++    for (int i = 1; i < count; ++i)
++    {
++        const int value = score(*candidates[i]);
++        if (value > high)
++        {
++            best = candidates[i];
++            high = value;
++        }
++    }
++
++    // One logit of evidence at minimum. Each additional 8192 history
++    // points of resistance requires a full logit to overcome.
++    if (high - baseline >= Logit && high - baseline > 4 * (leader->value - best->value))
++        std::rotate(leader, best, best + 1);
++}
++
++#undef POLICY_NOINLINE
++
++}  // namespace Stockfish
 --- /dev/null
 +++ b/src/policy_v12.h
-@@ -0,0 +1,401 @@
+@@ -0,0 +1,296 @@
 +// SPDX-License-Identifier: GPL-3.0-or-later
 +#pragma once
 +
 +#include <algorithm>
-+#include <chrono>
 +#include <limits>
 +#include <array>
 +#include <cstring>
@@ -309,7 +293,7 @@ index 0000000..1a10522
 +
 +#include "movegen.h"
 +#include "position.h"
-+#include "nnue/nnue_architecture.h"
++#include "nnue/network.h"
 +
 +#include "nnue/simd.h"
 +
@@ -414,7 +398,6 @@ index 0000000..1a10522
 +};
 +
 +struct Head {
-+    static constexpr int   TrunkCost = InputDim * 256 + 512 * 96;
 +    static constexpr char  Magic[]   = "SFP12D32";
 +    Affine<InputDim, 256>  first;
 +    Affine<512, 96>        second;
@@ -563,176 +546,53 @@ index 0000000..1a10522
 +
 +namespace Stockfish {
 +
-+// Each worker caches evaluation features and projected rows by position.
 +class PolicyV12 {
-+    struct EvalFeatures {
-+        Key                              key;
-+        bool                             valid = false;
-+        alignas(Eval::NNUE::CacheLineSize) std::array<u8, Policy::InputDim> values;
-+    };
-+    std::array<EvalFeatures, 256>         evalCache{};
++    const Eval::NNUE::Network* net;
++    Eval::NNUE::AccumulatorStack* stack;
++    Eval::NNUE::AccumulatorCaches* cache;
 +    std::array<Policy::Head::Context, 16> contexts{};
 +    const Policy::Head*                   head  = nullptr;
-+    u64                                   spent = 0;
 +
 +   public:
 +    std::unique_ptr<Policy::Head> cachedWeights;
 +    std::string filename;
 +    u64 loadedTrunk = 0;
-+    int gap = 0, window = 0;
-+    bool profile = false;
-+    struct Counts {
-+        u64 calls = 0, skipped = 0, scored = 0, moves = 0, trunks = 0, rows = 0;
-+        u64 trunkNs = 0, headNs = 0;
-+    } stats;
++    static constexpr Depth MinDepth = 7;
++    void order(const Position&, ExtMove*, ExtMove*, int);
++
 +    bool begin_search(u64 trunkId, const std::string& path);
 +    bool enabled() const { return head != nullptr; }
 +
-+    u8* capture_eval(Key key) {
-+        auto& slot = evalCache[key % evalCache.size()];
-+        slot.key   = key;
-+        slot.valid = true;
-+        return slot.values.data();
++    void bind(const Eval::NNUE::Network& network, Eval::NNUE::AccumulatorStack& accumulators,
++              Eval::NNUE::AccumulatorCaches& refresh) {
++        net = &network;
++        stack = &accumulators;
++        cache = &refresh;
 +    }
 +
 +    void clear_cache() {
 +        for (auto& c : contexts)
 +            c.valid = false;
-+        for (auto& slot : evalCache)
-+            slot.valid = false;
-+    }
-+
-+    // Add a position-relative preference before Stockfish sorts the quiet moves.
-+    void score_quiets(const Position& pos, ExtMove* first, ExtMove* last, Move ttMove, u64 nodes) {
-+        const Key   key  = pos.key();
-+        const auto& slot = evalCache[key % evalCache.size()];
-+        auto&       ctx  = contexts[key % contexts.size()];
-+        const bool  hit  = ctx.valid && ctx.key == key;
-+        if (!hit && (!slot.valid || slot.key != key))
-+            return;
-+
-+        if (profile)
-+            ++stats.calls;
-+        // The TT move has already been tried. Use only remaining quiet candidates.
-+        int floor = std::numeric_limits<int>::min();
-+        if (gap || window)
-+        {
-+            int best = floor, second = floor;
-+            for (auto* m = first; m != last; ++m)
-+                if (*m != ttMove && Policy::candidate(pos, *m))
-+                {
-+                    if (m->value > best)
-+                    {
-+                        second = best;
-+                        best = m->value;
-+                    }
-+                    else
-+                        second = std::max(second, m->value);
-+                }
-+            if (second == floor || (gap && best - second >= gap))
-+            {
-+                if (profile)
-+                    ++stats.skipped;
-+                return;
-+            }
-+            if (window)
-+                floor = best - window;
-+        }
-+
-+        // Charge the trunk once and only the projection rows still needed.
-+        const u64 budget = 1000000 + nodes * 1024;
-+        u64       cost   = hit ? 0 : Policy::Head::TrunkCost;
-+        std::array<bool, Policy::Rows> requested{};
-+        int pairs[MAX_MOVES], indices[MAX_MOVES], logits[MAX_MOVES];
-+        int count = 0;
-+        for (auto* m = first; m != last; ++m)
-+        {
-+            if (m->value < floor || *m == ttMove || !Policy::candidate(pos, *m))
-+                continue;
-+            const int pair = Policy::pair(pos, *m);
-+            indices[count] = int(m - first);
-+            pairs[count++] = pair;
-+            for (int row : {pair / 64 % 64, 64 + pair % 64, 128 + pair / 4096})
-+            {
-+                if (!requested[row] && !(hit && ctx.ready[row]))
-+                    cost += 32 * 192;
-+                requested[row] = true;
-+            }
-+            if (spent + cost > budget)
-+                return;
-+        }
-+        if (count < 2)
-+            return;
-+
-+        using Clock = std::chrono::steady_clock;
-+        const auto begin = profile ? Clock::now() : Clock::time_point{};
-+        spent += cost;
-+        if (!hit)
-+            head->prepare(ctx, key, slot.values.data());
-+
-+        const auto split = profile ? Clock::now() : Clock::time_point{};
-+        i64 sum = 0;
-+        for (int i = 0; i < count; ++i)
-+        {
-+            const unsigned flags = Policy::flags(pos, first[indices[i]]);
-+            logits[i] = head->score(ctx, pairs[i], flags);
-+            sum += logits[i];
-+        }
-+
-+        // Raw logits use 32768 units per logit. One logit adds 4096 ordering points.
-+        const int mean = int(sum / count);
-+        for (int i = 0; i < count; ++i)
-+            first[indices[i]].value += std::clamp((logits[i] - mean) / 8, -8192, 16384);
-+        if (profile)
-+        {
-+            const auto end = Clock::now();
-+            ++stats.scored;
-+            stats.moves += count;
-+            stats.trunks += !hit;
-+            stats.rows += (cost - (hit ? 0 : Policy::Head::TrunkCost)) / (32 * 192);
-+            stats.trunkNs += std::chrono::duration_cast<std::chrono::nanoseconds>(split - begin).count();
-+            stats.headNs += std::chrono::duration_cast<std::chrono::nanoseconds>(end - split).count();
-+        }
 +    }
 +};
 +
 +}  // namespace Stockfish
-diff --git a/src/search.cpp b/src/search.cpp
-index 4b89a24..10eb72b 100644
 --- a/src/search.cpp
 +++ b/src/search.cpp
-@@ -197,6 +197,16 @@ void Search::Worker::ensure_network_replicated() {
+@@ -197,6 +197,12 @@
  }
  
  void Search::Worker::start_searching() {
-+    policyDepth = int(options["PolicyV12Depth"]);
-+    policy.gap = int(options["PolicyHistoryGap"]);
-+    policy.window = int(options["PolicyWindow"]);
-+    policy.profile = bool(options["PolicyProfile"]);
-+    policy.stats = {};
 +    if (!policy.begin_search(network[numaAccessToken].policy_trunk_id(), std::string(options["PolicyFile"])))
 +    {
 +        sync_cout << "info string ERROR: incompatible V12 policy" << sync_endl;
 +        std::exit(EXIT_FAILURE);
 +    }
++    policy.bind(network[numaAccessToken], accumulatorStack, refreshTable);
  
      accumulatorStack.reset();
  
-@@ -272,6 +282,13 @@ void Search::Worker::start_searching() {
-         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
- 
-     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
-+    if (policy.profile)
-+    {
-+        const auto& s = policy.stats;
-+        sync_cout << "info string economy " << s.calls << " " << s.skipped << " "
-+                  << s.scored << " " << s.moves << " " << s.trunks << " " << s.rows
-+                  << " " << s.trunkNs << " " << s.headNs << sync_endl;
-+    }
-     main_manager()->updates.onBestmove(bestmove, ponder);
- }
- 
-@@ -742,6 +759,7 @@ void Search::Worker::undo_null_move(Position& pos) { pos.undo_null_move(); }
+@@ -742,6 +748,7 @@
  
  // Reset histories, usually before a new game
  void Search::Worker::clear() {
@@ -740,70 +600,33 @@ index 4b89a24..10eb72b 100644
      mainHistory.fill(-5);
      captureHistory.fill(-731);
  
-@@ -874,6 +892,15 @@ Value Search::Worker::search(
- 
-     // Step 5. Static evaluation of the position
-     Value unadjustedStaticEval = VALUE_NONE;
-+    // Cut nodes use 7/6 and PV nodes use 9/8, depending on TT move availability.
-+    const bool  policyNode = !rootNode && (PvNode || cutNode) && policy.enabled();
-+    const Depth policyGate = (cutNode ? policyDepth : 9) - !ttData.move;
-+
-+    auto staticEvaluation = [&] {
-+        const bool saveFeatures = policyNode && depth >= policyGate
-+                               && !seekMate && !is_decisive(beta);
-+        return evaluate(pos, saveFeatures ? policy.capture_eval(posKey) : nullptr);
-+    };
- 
-     // Skip early pruning when in check
-     if (ss->inCheck)
-@@ -885,7 +912,7 @@ Value Search::Worker::search(
-         // Never assume anything about values stored in TT
-         unadjustedStaticEval = ttData.eval;
-         if (!is_valid(unadjustedStaticEval))
--            unadjustedStaticEval = evaluate(pos);
-+            unadjustedStaticEval = staticEvaluation();
- 
-         ss->staticEval = eval = to_corrected_static_eval(unadjustedStaticEval, correctionValue);
- 
-@@ -896,7 +923,7 @@ Value Search::Worker::search(
-     }
-     else
-     {
--        unadjustedStaticEval = evaluate(pos);
-+        unadjustedStaticEval = staticEvaluation();
-         ss->staticEval = eval = to_corrected_static_eval(unadjustedStaticEval, correctionValue);
- 
-         // Static evaluation is saved as it was before adjustment by correction history
-@@ -1183,11 +1210,15 @@ moves_loop:  // When in check, search starts here
+@@ -1182,6 +1189,13 @@
+                   &sharedHistory, ss->ply);
  
      value = bestValue;
- 
-+    if (policyNode && depth >= policyGate
-+        && !ss->inCheck && !excludedMove && !seekMate && !is_decisive(beta))
-+        mp.use_policy(policy, nodes.load(std::memory_order_relaxed), policyGate);
 +
++    // When the position already clears beta, look for a cheap refutation.
++    // A TT move or a failed search for one is stronger evidence than the prior.
++    if (!PvNode && depth >= PolicyV12::MinDepth && cutNode && !ttData.move && !ss->inCheck
++        && !excludedMove && ss->staticEval > beta && !seekMate && !is_decisive(beta)
++        && policy.enabled())
++        mp.policy = &policy;
+ 
      int moveCount = 0;
  
-     // Step 14. Loop through all legal moves until no moves remain
-     // or a beta cutoff occurs.
--    while ((move = mp.next_move()) != Move::none())
-+    while ((move = mp.next_move(depth)) != Move::none())
-     {
-         assert(move.is_ok());
+@@ -1608,7 +1622,12 @@
  
-@@ -1963,8 +1994,8 @@ TimePoint Search::Worker::elapsed() const {
+                 // Reduce other moves if we have found at least one score improvement
+                 if (depth > 3 && depth < 12 && !is_decisive(value))
++                {
+                     depth -= 3;
++                    // Retire the prior if the remaining depth falls below the gate.
++                    if (!PvNode && depth < PolicyV12::MinDepth)
++                        mp.policy = nullptr;
++                }
  
- // Evaluate the current position of the game tree, from the point of view of
- // the side to move.
--Value Search::Worker::evaluate(const Position& pos) {
--    return Eval::evaluate(network[numaAccessToken], pos, accumulatorStack, refreshTable);
-+Value Search::Worker::evaluate(const Position& pos, u8* policyFeatures) {
-+    return Eval::evaluate(network[numaAccessToken], pos, accumulatorStack, refreshTable, policyFeatures);
- }
- 
- namespace {
-diff --git a/src/search.h b/src/search.h
-index e691ef2..91fdd6e 100644
+                 assert(depth > 0);
+                 alpha = value;  // Update alpha! Always alpha < beta
 --- a/src/search.h
 +++ b/src/search.h
 @@ -35,6 +35,7 @@
@@ -814,21 +637,12 @@ index e691ef2..91fdd6e 100644
  #include "position.h"
  #include "score.h"
  #include "syzygy/tbprobe.h"
-@@ -371,7 +372,7 @@ class Worker {
- 
-     TimePoint elapsed() const;
- 
--    Value evaluate(const Position&);
-+    Value evaluate(const Position&, u8* policyFeatures = nullptr);
- 
-     LimitsType limits;
- 
-@@ -400,6 +401,8 @@ class Worker {
-     const LazyNumaReplicatedSystemWide<Eval::NNUE::Network>& network;
- 
-     // Used by NNUE
-+    PolicyV12 policy;
-+    Depth policyDepth = 7;
+@@ -403,6 +404,8 @@
      Eval::NNUE::AccumulatorStack  accumulatorStack;
      Eval::NNUE::AccumulatorCaches refreshTable;
  
++    PolicyV12 policy;
++
+     friend class Stockfish::ThreadPool;
+     friend class SearchManager;
+ };
