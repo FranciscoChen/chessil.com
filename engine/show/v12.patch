@@ -29,16 +29,16 @@
  
  #include <cassert>
  #include <cstring>  // IWYU pragma: keep
-@@ -397,6 +398,9 @@
- 
-             partial_insertion_sort(cur, endCur, -3560 * depth);
+@@ -395,6 +396,9 @@
+             cur    = endBadMoves;
+             endCur = generate_and_score<QUIETS>();
  
 +            if (policy)
-+                policy->order(pos, cur, endCur, goodQuietThreshold);
++                policy->score_quiets(pos, cur, endCur, ttMove);
 +
-             stage = GOOD_QUIET;
-             [[fallthrough]];
+             partial_insertion_sort(cur, endCur, -3560 * depth);
  
+             stage = GOOD_QUIET;
 --- a/src/movepick.h
 +++ b/src/movepick.h
 @@ -27,6 +27,7 @@
@@ -53,10 +53,27 @@
      MovePicker(const Position&, Move, int, const CapturePieceToHistory*);
      Move next_move();
      void skip_quiet_moves();
-+    PolicyV12* policy = nullptr;
++    void set_policy(PolicyV12* p) { policy = p; }
  
     private:
      template<typename Pred>
+@@ -67,13 +69,14 @@
+     const PieceToHistory**       continuationHistory;
+     const SharedHistories*       sharedHistory;
+     Move                         ttMove;
+-    ExtMove *                    cur, *endCur, *endBadCaptures, *endBadMoves;
+     Stages                       stage;
+     Stages                       first_stage;
++    bool                         skipQuiets = false;
++    ExtMove *                    cur, *endCur, *endBadCaptures, *endBadMoves;
++    PolicyV12*                   policy = nullptr;
+     int                          threshold;
+     Depth                        depth;
+     int                          ply;
+-    bool                         skipQuiets = false;
+     ExtMove                      moves[MAX_MOVES];
+ };
+ 
 --- a/src/nnue/network.cpp
 +++ b/src/nnue/network.cpp
 @@ -231,12 +231,28 @@
@@ -131,7 +148,7 @@
  
 --- /dev/null
 +++ b/src/policy_v12.cpp
-@@ -0,0 +1,146 @@
+@@ -0,0 +1,136 @@
 +// SPDX-License-Identifier: GPL-3.0-or-later
 +#include "policy_v12.h"
 +
@@ -219,29 +236,25 @@
 +#define POLICY_NOINLINE __attribute__((noinline))
 +#endif
 +
-+// Keep the normal history sort. Only the leading quiet can change, and
-+// every other move keeps its relative order and original history score.
-+POLICY_NOINLINE void PolicyV12::order(const Position& pos, ExtMove* first, ExtMove* end,
-+                                     int threshold) {
-+    constexpr int Window = 16384;
-+    constexpr int Logit  = 32768;
++// The largest possible swing between two history scores is Max - Min.
++// Exclude the already searched TT move and keep special moves on their native scores.
++POLICY_NOINLINE void PolicyV12::score_quiets(const Position& pos, ExtMove* first, ExtMove* end,
++                                            Move ttMove) {
++    constexpr int Min = -8192, Max = 16384;
++    if (!head || end - first < 2)
++        return;
 +
-+    ExtMove* candidates[4];
++    int leader = std::numeric_limits<int>::min();
++    for (auto* m = first; m != end; ++m)
++        if (*m != ttMove)
++            leader = std::max(leader, m->value);
++
++    ExtMove* candidates[MAX_MOVES];
 +    int count = 0;
-+    for (auto* m = first; m != end && m->value > threshold && count < 4; ++m)
-+    {
-+        if (count && candidates[0]->value - m->value > Window)
-+            break;
-+        if (!pos.legal(*m))
-+            continue;
-+        if (m->type_of() != NORMAL || pos.gives_check(*m))
-+        {
-+            if (!count)
-+                return;
-+            continue;
-+        }
-+        candidates[count++] = m;
-+    }
++    for (auto* m = first; m != end; ++m)
++        if (*m != ttMove && m->type_of() == NORMAL && leader - m->value < Max - Min)
++            candidates[count++] = m;
++
 +    if (count < 2)
 +        return;
 +
@@ -254,25 +267,19 @@
 +        head->prepare(ctx, key, features);
 +    }
 +
-+    auto score = [&](Move m) { return head->score(ctx, Policy::pair(pos, m), Policy::flags(pos, m)); };
-+    auto* leader = candidates[0];
-+    auto* best   = leader;
-+    const int baseline = score(*leader);
-+    int high = baseline;
-+    for (int i = 1; i < count; ++i)
++    // Center before scaling so only relative preferences affect the quiet sort.
++    int logits[MAX_MOVES];
++    i64 sum = 0;
++    for (int i = 0; i < count; ++i)
 +    {
-+        const int value = score(*candidates[i]);
-+        if (value > high)
-+        {
-+            best = candidates[i];
-+            high = value;
-+        }
++        const Move m = *candidates[i];
++        logits[i] = head->score(ctx, Policy::pair(pos, m), Policy::flags(pos, m));
++        sum += logits[i];
 +    }
 +
-+    // One logit of evidence at minimum. Each additional 8192 history
-+    // points of resistance requires a full logit to overcome.
-+    if (high - baseline >= Logit && high - baseline > 4 * (leader->value - best->value))
-+        std::rotate(leader, best, best + 1);
++    const int mean = int(sum / count);
++    for (int i = 0; i < count; ++i)
++        candidates[i]->value += std::clamp((logits[i] - mean) / 8, Min, Max);
 +}
 +
 +#undef POLICY_NOINLINE
@@ -280,7 +287,7 @@
 +}  // namespace Stockfish
 --- /dev/null
 +++ b/src/policy_v12.h
-@@ -0,0 +1,296 @@
+@@ -0,0 +1,294 @@
 +// SPDX-License-Identifier: GPL-3.0-or-later
 +#pragma once
 +
@@ -557,11 +564,9 @@
 +    std::unique_ptr<Policy::Head> cachedWeights;
 +    std::string filename;
 +    u64 loadedTrunk = 0;
-+    static constexpr Depth MinDepth = 7;
-+    void order(const Position&, ExtMove*, ExtMove*, int);
++    void score_quiets(const Position&, ExtMove*, ExtMove*, Move);
 +
 +    bool begin_search(u64 trunkId, const std::string& path);
-+    bool enabled() const { return head != nullptr; }
 +
 +    void bind(const Eval::NNUE::Network& network, Eval::NNUE::AccumulatorStack& accumulators,
 +              Eval::NNUE::AccumulatorCaches& refresh) {
@@ -600,33 +605,17 @@
      mainHistory.fill(-5);
      captureHistory.fill(-731);
  
-@@ -1182,6 +1189,13 @@
+@@ -1182,6 +1189,10 @@
                    &sharedHistory, ss->ply);
  
      value = bestValue;
 +
-+    // When the position already clears beta, look for a cheap refutation.
-+    // A TT move or a failed search for one is stronger evidence than the prior.
-+    if (!PvNode && depth >= PolicyV12::MinDepth && cutNode && !ttData.move && !ss->inCheck
-+        && !excludedMove && ss->staticEval > beta && !seekMate && !is_decisive(beta)
-+        && policy.enabled())
-+        mp.policy = &policy;
++    // A stored move already gives the search a strong first choice.
++    if (!PvNode && cutNode && depth >= 7 + 2 * bool(ttData.move))
++        mp.set_policy(&policy);
  
      int moveCount = 0;
  
-@@ -1608,7 +1622,12 @@
- 
-                 // Reduce other moves if we have found at least one score improvement
-                 if (depth > 3 && depth < 12 && !is_decisive(value))
-+                {
-                     depth -= 3;
-+                    // Retire the prior if the remaining depth falls below the gate.
-+                    if (!PvNode && depth < PolicyV12::MinDepth)
-+                        mp.policy = nullptr;
-+                }
- 
-                 assert(depth > 0);
-                 alpha = value;  // Update alpha! Always alpha < beta
 --- a/src/search.h
 +++ b/src/search.h
 @@ -35,6 +35,7 @@
