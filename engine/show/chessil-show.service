@@ -1,0 +1,15 @@
+[Unit]
+Description=ChessiL Show STC
+After=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/.local/share/chessil-show
+ExecStart=/usr/bin/node /home/ubuntu/chessil.com/engine/show/run.js
+Restart=on-failure
+RestartSec=60
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

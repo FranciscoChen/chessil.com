@@ -242,3 +242,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS games_one_development_active ON games ((true))
   WHERE development IS NOT NULL AND finished IS NULL;
 CREATE INDEX IF NOT EXISTS games_development_archive ON games (id DESC)
   WHERE development IS NOT NULL;
+
+-- Show uses EPD starts and adjudicated PGNs outside the player rating tables.
+CREATE TABLE IF NOT EXISTS show_pairs (
+    series text NOT NULL,
+    pair integer NOT NULL,
+    checkpoint jsonb NOT NULL,
+    pgn text NOT NULL,
+    updated timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (series, pair)
+);

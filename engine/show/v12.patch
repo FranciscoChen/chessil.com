@@ -1,0 +1,834 @@
+diff --git a/src/Makefile b/src/Makefile
+index de6efa2..aa5a108 100644
+--- a/src/Makefile
++++ b/src/Makefile
+@@ -81,7 +81,7 @@ SRCS = attacks.cpp benchmark.cpp bitboard.cpp evaluate.cpp main.cpp \
+ 	search.cpp thread.cpp timeman.cpp tt.cpp uci.cpp ucioption.cpp tune.cpp syzygy/tbprobe.cpp \
+ 	nnue/nnue_accumulator.cpp nnue/nnue_misc.cpp nnue/network.cpp \
+ 	nnue/features/k32h3.cpp nnue/features/full_threats.cpp nnue/features/pp_3wide.cpp \
+-	engine.cpp score.cpp memory.cpp
++	engine.cpp score.cpp memory.cpp policy_v12.cpp
+ 
+ OTHER_SRCS = universal/entry_x86.cpp universal/entry_arm64.cpp universal/entry_riscv64.cpp universal/nnue_embed.cpp
+ 
+diff --git a/src/engine.cpp b/src/engine.cpp
+index 484fc4b..bc2f798 100644
+--- a/src/engine.cpp
++++ b/src/engine.cpp
+@@ -102,6 +102,12 @@ Engine::Engine(std::optional<std::filesystem::path> path) :
+     options.add(  //
+       "MultiPV", Option(1, 1, MAX_MOVES));
+ 
++    options.add("PolicyFile", Option("<empty>"));
++    options.add("PolicyV12Depth", Option(7, 6, 9));
++    options.add("PolicyHistoryGap", Option(0, 0, 65536));
++    options.add("PolicyWindow", Option(0, 0, 65536));
++    options.add("PolicyProfile", Option(false));
++
+     options.add("Skill Level", Option(20, 0, 20));
+ 
+     options.add("Move Overhead", Option(10, 0, 5000));
+diff --git a/src/evaluate.cpp b/src/evaluate.cpp
+index 1fdb919..442b3a9 100644
+--- a/src/evaluate.cpp
++++ b/src/evaluate.cpp
+@@ -55,10 +55,10 @@ static Value scale_evaluation(Value nnue, const Position& pos) {
+ Value Eval::evaluate(const Eval::NNUE::Network&     network,
+                      const Position&                pos,
+                      Eval::NNUE::AccumulatorStack&  accumulators,
+-                     Eval::NNUE::AccumulatorCaches& caches) {
++                     Eval::NNUE::AccumulatorCaches& caches, u8* policyFeatures) {
+ 
+     assert(!pos.checkers());
+-    Value nnue = network.evaluate(pos, accumulators, caches);
++    Value nnue = network.evaluate(pos, accumulators, caches, policyFeatures);
+     return scale_evaluation(nnue, pos);
+ }
+ 
+diff --git a/src/evaluate.h b/src/evaluate.h
+index 7da1bae..d44a97c 100644
+--- a/src/evaluate.h
++++ b/src/evaluate.h
+@@ -46,7 +46,8 @@ std::string trace(Position& pos, const Eval::NNUE::Network& network);
+ Value evaluate(const NNUE::Network&           network,
+                const Position&                pos,
+                Eval::NNUE::AccumulatorStack&  accumulators,
+-               Eval::NNUE::AccumulatorCaches& caches);
++               Eval::NNUE::AccumulatorCaches& caches,
++               u8*        policyFeatures = nullptr);
+ }  // namespace Eval
+ 
+ }  // namespace Stockfish
+diff --git a/src/movepick.cpp b/src/movepick.cpp
+index 4ed944c..e04b6f2 100644
+--- a/src/movepick.cpp
++++ b/src/movepick.cpp
+@@ -17,6 +17,7 @@
+ */
+ 
+ #include "movepick.h"
++#include "policy_v12.h"
+ 
+ #include <cassert>
+ #include <cstring>  // IWYU pragma: keep
+@@ -354,7 +355,7 @@ Move MovePicker::select(Pred filter) {
+ // This is the most important method of the MovePicker class. We emit one
+ // new legal move on every call until there are no more moves left,
+ // picking the move with the highest score from a list of generated moves.
+-Move MovePicker::next_move() {
++Move MovePicker::next_move(Depth currentDepth) {
+ 
+     constexpr int goodQuietThreshold = -14000;
+ dispatch:
+@@ -395,6 +396,9 @@ dispatch:
+             cur    = endBadMoves;
+             endCur = generate_and_score<QUIETS>();
+ 
++            if (policy && currentDepth >= policyGate)
++                policy->score_quiets(pos, cur, endCur, ttMove, policyNodes);
++
+             partial_insertion_sort(cur, endCur, -3560 * depth);
+ 
+             stage = GOOD_QUIET;
+diff --git a/src/movepick.h b/src/movepick.h
+index a678b2a..cbf8a0c 100644
+--- a/src/movepick.h
++++ b/src/movepick.h
+@@ -27,6 +27,7 @@
+ namespace Stockfish {
+ 
+ class Position;
++class PolicyV12;
+ 
+ enum Stages : i8;
+ 
+@@ -51,7 +52,12 @@ class MovePicker {
+                const SharedHistories*,
+                int);
+     MovePicker(const Position&, Move, int, const CapturePieceToHistory*);
+-    Move next_move();
++    Move next_move(Depth currentDepth = 0);
++    void use_policy(PolicyV12& scorer, u64 nodes, Depth gate) {
++        policy      = &scorer;
++        policyNodes = nodes;
++        policyGate  = gate;
++    }
+     void skip_quiet_moves();
+ 
+    private:
+@@ -74,6 +80,9 @@ class MovePicker {
+     Depth                        depth;
+     int                          ply;
+     bool                         skipQuiets = false;
++    PolicyV12*                   policy      = nullptr;
++    u64                          policyNodes = 0;
++    Depth                        policyGate  = 0;
+     ExtMove                      moves[MAX_MOVES];
+ };
+ 
+diff --git a/src/nnue/network.cpp b/src/nnue/network.cpp
+index 9bb80bf..5f61085 100644
+--- a/src/nnue/network.cpp
++++ b/src/nnue/network.cpp
+@@ -141,11 +141,13 @@ int Network::layer_stack(const Position& pos) const {
+ 
+ Value Network::evaluate(const Position&    pos,
+                         AccumulatorStack&  accumulatorStack,
+-                        AccumulatorCaches& cache) const {
++                        AccumulatorCaches& cache, u8* policyFeatures) const {
+ 
+     constexpr u64 alignment = CacheLineSize;
+ 
+-    alignas(alignment) TransformedFeatureType transformedFeatures[FeatureTransformer::BufferSize];
++    static_assert(FeatureTransformer::BufferSize == L1);
++    alignas(alignment) TransformedFeatureType local[FeatureTransformer::BufferSize];
++    auto* transformedFeatures = policyFeatures ? policyFeatures : local;
+ 
+     ASSERT_ALIGNED(transformedFeatures, alignment);
+ 
+@@ -231,12 +233,28 @@ NnueEvalTrace Network::trace_evaluate(const Position&    pos,
+ }
+ 
+ 
++// Identify the serialized value weights independent of ISA-specific in-memory layout.
++static u64 fingerprint(u64 state, const unsigned char* bytes, usize size) {
++    for (usize i = 0; i < size; ++i)
++        state = (state ^ bytes[i]) * 1099511628211ULL;
++    return state;
++}
++constexpr u64 FnvOffset = 14695981039346656037ULL;
++
+ void Network::load_external(const fs::path& dir, const fs::path& evalfilePath, EvalFile& evalFile) {
+     std::ifstream stream(dir / evalfilePath, std::ios::binary);
+     auto          description = load(stream);
+ 
+     if (description.has_value())
+     {
++        stream.clear();
++        stream.seekg(0);
++        unsigned char block[32768];
++        trunkId = FnvOffset;
++        do {
++            stream.read(reinterpret_cast<char*>(block), sizeof(block));
++            trunkId = fingerprint(trunkId, block, usize(stream.gcount()));
++        } while (stream);
+         evalFile.current        = evalfilePath;
+         evalFile.netDescription = description.value();
+     }
+@@ -266,6 +284,7 @@ void Network::load_internal(EvalFile& evalFile) {
+ 
+     if (description.has_value())
+     {
++        trunkId = fingerprint(FnvOffset, gEmbeddedNNUEData, gEmbeddedNNUESize);
+         evalFile.current        = evalFile.defaultName;
+         evalFile.netDescription = description.value();
+     }
+@@ -288,6 +307,7 @@ usize Network::get_content_hash() const {
+         return 0;
+ 
+     usize h = 0;
++    hash_combine(h, trunkId);
+     hash_combine(h, featureTransformer);
+     for (const u16 f : layerStackFallback)
+         hash_combine(h, f);
+diff --git a/src/nnue/network.h b/src/nnue/network.h
+index 5487824..05039ba 100644
+--- a/src/nnue/network.h
++++ b/src/nnue/network.h
+@@ -62,11 +62,13 @@ class Network {
+               std::filesystem::path        evalfilePath,
+               EvalFile&                    evalFile);
+ 
++    u64 policy_trunk_id() const { return trunkId; }
+     usize get_content_hash() const;
+ 
+     Value evaluate(const Position&    pos,
+                    AccumulatorStack&  accumulatorStack,
+-                   AccumulatorCaches& cache) const;
++                   AccumulatorCaches& cache,
++                   u8*       policyFeatures = nullptr) const;
+ 
+ 
+     void verify(const std::function<void(std::string_view)>& f,
+@@ -81,6 +83,7 @@ class Network {
+     void load_internal(EvalFile&);
+ 
+    private:
++    u64 trunkId = 0;
+     void initialize();
+ 
+     std::optional<std::string> load(std::istream&);
+diff --git a/src/policy_v12.cpp b/src/policy_v12.cpp
+new file mode 100644
+index 0000000..9dde86f
+--- /dev/null
++++ b/src/policy_v12.cpp
+@@ -0,0 +1,66 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#include "policy_v12.h"
++
++#include <cstdlib>
++#include <iostream>
++#include <memory>
++
++#include "misc.h"
++
++#include <fstream>
++#include <vector>
++
++bool Stockfish::PolicyV12::begin_search(u64 trunkId, const std::string& path) {
++    spent = 0;
++    if (head && filename == path && loadedTrunk == trunkId)
++        return true;
++    clear_cache();
++    using Policy::Head;
++    std::ifstream file(path, std::ios::binary);
++    std::vector<u8> bytes(16 + sizeof(Head));
++    if (!file.read(reinterpret_cast<char*>(bytes.data()), bytes.size())
++        || file.peek() != std::char_traits<char>::eof()
++        || std::memcmp(bytes.data(), Head::Magic, 8))
++        return false;
++    const auto* data = bytes.data();
++    u64 expected = 0;
++    for (int i = 0; i < 8; ++i)
++        expected |= u64(data[8 + i]) << (8 * i);
++    if (expected != trunkId)
++    {
++        sync_cout << "info string ERROR: V12 requires NNUE fingerprint " << expected
++                  << ", got " << trunkId << sync_endl;
++        return false;
++    }
++
++    cachedWeights = [data] {
++        auto model    = std::make_unique<Head>();
++        auto cursor   = data + 16;
++        auto readBias = [&](auto& bias) {
++            for (auto& value : bias)
++            {
++                value = i16(cursor[0] | (cursor[1] << 8));
++                cursor += 2;
++            }
++        };
++        auto readLayer = [&](auto& layer) {
++#ifdef USE_AVX2
++            layer.pack(cursor);
++#else
++            std::memcpy(layer.weights.data(), cursor, sizeof(layer.weights));
++#endif
++            cursor += sizeof(layer.weights);
++            readBias(layer.bias);
++        };
++        readLayer(model->first);
++        readLayer(model->second);
++        readLayer(model->projection);
++        readBias(model->flags);
++        readBias(model->promotions);
++        return model;
++    }();
++    head = cachedWeights.get();
++    filename = path;
++    loadedTrunk = trunkId;
++    return true;
++}
+diff --git a/src/policy_v12.h b/src/policy_v12.h
+new file mode 100644
+index 0000000..1a10522
+--- /dev/null
++++ b/src/policy_v12.h
+@@ -0,0 +1,401 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#pragma once
++
++#include <algorithm>
++#include <chrono>
++#include <limits>
++#include <array>
++#include <cstring>
++#include <memory>
++#include <string>
++
++#include "movegen.h"
++#include "position.h"
++#include "nnue/nnue_architecture.h"
++
++#include "nnue/simd.h"
++
++namespace Stockfish::Policy {
++
++template<typename Vector>
++inline Vector load_bytes(const void* address) {
++    Vector value;
++    std::memcpy(&value, address, sizeof(value));
++    return value;
++}
++
++// Clipped activations in this kernel are 0..127. Two signed byte products fit
++// in i16 even for -128 weights, so NNUE's pairwise maddubs is exact.
++// The embedded output rows follow a file header and can be unaligned.
++template<int Width>
++inline int dot(const u8* hidden, const i8* row) {
++    namespace simd = Eval::NNUE::SIMD;
++#if defined(USE_AVX512)
++    auto sum = _mm512_setzero_si512();
++    for (int j = 0; j < Width; j += 64)
++        simd::m512_add_dpbusd_epi32(sum, load_bytes<__m512i>(hidden + j),
++                                    load_bytes<__m512i>(row + j));
++    return simd::m512_hadd(sum, 0);
++#elif defined(USE_AVX2)
++    auto sum = _mm256_setzero_si256();
++    for (int j = 0; j < Width; j += 32)
++        simd::m256_add_dpbusd_epi32(sum, load_bytes<__m256i>(hidden + j),
++                                    load_bytes<__m256i>(row + j));
++    return simd::m256_hadd(sum, 0);
++#elif defined(USE_SSSE3)
++    auto sum = _mm_setzero_si128();
++    for (int j = 0; j < Width; j += 16)
++        simd::m128_add_dpbusd_epi32(sum, load_bytes<__m128i>(hidden + j),
++                                    load_bytes<__m128i>(row + j));
++    return simd::m128_hadd(sum, 0);
++#elif USE_NEON >= 8 || defined(USE_NEON_DOTPROD)
++    auto sum = vdupq_n_s32(0);
++    for (int j = 0; j < Width; j += 16)
++    {
++        auto h = vreinterpretq_s8_u8(vld1q_u8(hidden + j));
++        auto w = vld1q_s8(row + j);
++    #if defined(USE_NEON_DOTPROD)
++        simd::dotprod_m128_add_dpbusd_epi32(sum, h, w);
++    #else
++        simd::neon_m128_add_dpbusd_epi32(sum, h, w);
++    #endif
++    }
++    return simd::neon_m128_hadd(sum, 0);
++#else
++    int sum = 0;
++    for (int j = 0; j < Width; ++j)
++        sum += hidden[j] * row[j];
++    return sum;
++#endif
++}
++
++
++inline bool candidate(const Position& pos, Move move) {
++    return move.type_of() != PROMOTION && !pos.capture(move);
++}
++
++constexpr int InputDim = Eval::NNUE::L1;
++constexpr int Rows     = 64 + 64 + 6;
++
++template<int Input, int Output>
++struct Affine {
++    std::array<std::array<i8, Input>, Output> weights;
++    std::array<i16, Output>                   bias;
++#ifdef USE_AVX2
++    void pack(const u8* source) {
++        static_assert(Output % 32 == 0 && Input % 4 == 0);
++        auto* dst = reinterpret_cast<unsigned char*>(&weights);
++        for (int base = 0; base < Output; base += 32)
++            for (int i = 0; i < Input; i += 4)
++                for (int j = 0; j < 32; ++j, dst += 4)
++                    std::memcpy(dst, source + (base + j) * Input + i, 4);
++    }
++
++    void block(const u8* x, int base, int* out) const {
++        const auto* w = reinterpret_cast<const unsigned char*>(&weights) + base * Input;
++        __m256i sums[4];
++        for (int b = 0; b < 4; ++b)
++            sums[b] = _mm256_cvtepi16_epi32(load_bytes<__m128i>(bias.data() + base + b * 8));
++        for (int i = 0; i < Input; i += 4, w += 128)
++        {
++            const int v = load_bytes<int>(x + i);
++            if constexpr (Input == InputDim)
++                if (!v)
++                    continue;
++            const auto input = _mm256_set1_epi32(v);
++            for (int b = 0; b < 4; ++b)
++                Eval::NNUE::SIMD::m256_add_dpbusd_epi32(sums[b], input, load_bytes<__m256i>(w + b * 32));
++        }
++        std::memcpy(out, sums, sizeof(sums));
++    }
++#else
++    int operator()(const u8* x, int row) const {
++        return (Policy::dot<Input>(x, weights[row].data()) + bias[row] + 32) >> 6;
++    }
++#endif
++};
++
++struct Head {
++    static constexpr int   TrunkCost = InputDim * 256 + 512 * 96;
++    static constexpr char  Magic[]   = "SFP12D32";
++    Affine<InputDim, 256>  first;
++    Affine<512, 96>        second;
++    Affine<192, Rows * 32> projection;
++    std::array<i16, 11>    flags;
++    std::array<i16, 4>     promotions;  // Part of the export, unused for quiet moves.
++
++    struct Context {
++        Key                                   key{};
++        bool                                  valid{};
++        std::array<u8, 192>                   hidden;
++        std::array<bool, Rows>                ready;
++        std::array<std::array<i16, 32>, Rows> projected;
++    };
++
++    // Stockfish paired activations with six fractional bits in the raw sum.
++    template<int Input, int Output>
++    static void dual(const Affine<Input, Output>& layer, const u8* x, u8* out) {
++#ifdef USE_AVX2
++        static_assert(Output % 8 == 0);
++        const auto limit = _mm256_set1_epi32(8192);
++        const auto zero  = _mm256_setzero_si256();
++        auto       store = [](u8* dst, __m256i values) {
++            auto words =
++              _mm_packs_epi32(_mm256_castsi256_si128(values), _mm256_extracti128_si256(values, 1));
++            _mm_storel_epi64(reinterpret_cast<__m128i*>(dst), _mm_packs_epi16(words, words));
++        };
++        alignas(32) int sums[Output];
++        for (int i = 0; i < Output; i += 32)
++            layer.block(x, i, sums + i);
++        for (int i = 0; i < Output; i += 8)
++        {
++            auto v = load_bytes<__m256i>(sums + i);
++            v      = _mm256_min_epi32(limit, _mm256_max_epi32(_mm256_sub_epi32(zero, limit), v));
++            store(out + i, _mm256_srli_epi32(_mm256_mullo_epi32(v, v), 19));
++            store(out + Output + i, _mm256_srli_epi32(_mm256_max_epi32(v, zero), 6));
++        }
++#else
++        for (int i = 0; i < Output; ++i)
++        {
++            const int sum   = Policy::dot<Input>(x, layer.weights[i].data()) + layer.bias[i];
++            const int v     = std::clamp(sum, -8192, 8192);
++            out[i]          = u8(std::min(127, (v * v) >> 19));
++            out[Output + i] = u8(std::clamp(v, 0, 8191) >> 6);
++        }
++#endif
++    }
++
++    void prepare(Context& c, Key key, const u8* x) const {
++        std::array<u8, 512> h;
++        dual(first, x, h.data());
++        dual(second, h.data(), c.hidden.data());
++        c.ready.fill(false);
++        c.key   = key;
++        c.valid = true;
++    }
++
++    const i16* project(Context& c, int row) const {
++        if (!c.ready[row])
++        {
++#ifdef USE_AVX2
++            alignas(32) int sums[32];
++            projection.block(c.hidden.data(), row * 32, sums);
++            for (int j = 0; j < 32; ++j)
++                c.projected[row][j] = i16(std::clamp((sums[j] + 32) >> 6, -64, 63));
++#else
++            for (int j = 0; j < 32; ++j)
++                c.projected[row][j] =
++                  i16(std::clamp(projection(c.hidden.data(), row * 32 + j), -64, 63));
++#endif
++            c.ready[row] = true;
++        }
++        return c.projected[row].data();
++    }
++
++    int score(Context& c, int pair, unsigned mask) const {
++        auto from  = project(c, pair / 64 % 64);
++        auto to    = project(c, 64 + pair % 64);
++        auto piece = project(c, 128 + pair / 4096);
++#ifdef USE_AVX2
++        auto sum32 = _mm256_setzero_si256();
++        for (int j = 0; j < 32; j += 16)
++        {
++            auto product =
++              _mm256_mullo_epi16(load_bytes<__m256i>(from + j), load_bytes<__m256i>(piece + j));
++            sum32 =
++              _mm256_add_epi32(sum32, _mm256_madd_epi16(product, load_bytes<__m256i>(to + j)));
++        }
++        int sum = Eval::NNUE::SIMD::m256_hadd(sum32, 0);
++#else
++        int sum = 0;
++        for (int j = 0; j < 32; ++j)
++            sum += from[j] * piece[j] * to[j];
++#endif
++        for (unsigned j = 0; j < flags.size(); ++j)
++            if (mask & (1u << j))
++                sum += 32 * flags[j];
++        return sum;
++    }
++};
++
++inline int pair(const Position& pos, Move m) {
++    Color us   = pos.side_to_move();
++    int   flip = (us == BLACK ? 56 : 0) ^ (file_of(pos.square<KING>(us)) >= FILE_E ? 7 : 0);
++    return 4096 * (type_of(pos.moved_piece(m)) - PAWN) + 64 * (int(m.from_sq()) ^ flip)
++         + (int(m.to_sq()) ^ flip);
++}
++inline unsigned flags(const Position& pos, Move m) {
++    const Color     us   = pos.side_to_move();
++    const PieceType pt   = type_of(pos.moved_piece(m));
++    const Square    from = m.from_sq(), to = m.type_of() == CASTLING
++                                             ? relative_square(us, m.to_sq() > from ? SQ_G1 : SQ_C1)
++                                             : m.to_sq();
++    const Bitboard  threats = pos.threats_by(ALL_PIECES);
++    Bitboard        targets = 0;
++    if (m.type_of() == NORMAL)
++    {
++        const Bitboard occupied = (pos.pieces() ^ from) | to;
++        const Bitboard attacks =
++          pt == PAWN ? Attacks::attacks_bb(PAWN, to, us) : Attacks::attacks_bb(pt, to, occupied);
++        targets = attacks & pos.pieces(~us) & ~pos.pieces(KING);
++    }
++    Bitboard lesser = 0;
++    for (int p = PAWN; p < pt; ++p)
++        if (pt == KING || PieceValue[p] < PieceValue[pt])
++            lesser |= pos.threats_by(PieceType(p));
++    const Bitboard file  = file_bb(to);
++    const Bitboard files = file | shift(file, EAST) | shift(file, WEST);
++    const Bitboard ahead =
++      us == WHITE ? (~Rank1BB << (8 * rank_of(to))) : (~Rank8BB >> (8 * (7 - rank_of(to))));
++    return unsigned(bool(pos.threats_by(PAWN) & to)) | (unsigned(bool(lesser & to)) << 1)
++         | (unsigned(bool(pos.attackers_to(to, pos.pieces() ^ from) & (pos.pieces(us) ^ from)))
++            << 2)
++         | (unsigned(bool(threats & from)) << 3)
++         | (unsigned(bool(pos.blockers_for_king(us) & from)) << 4)
++         | (unsigned(pos.gives_check(m)) << 5)
++         | (unsigned(bool(pos.blockers_for_king(~us) & from)) << 6)
++         | (unsigned(bool(targets & ~threats)) << 7)
++         | (unsigned(pt == PAWN && !pos.capture(m) && !(ahead & files & pos.pieces(~us, PAWN)))
++            << 8)
++         | (unsigned(bool(Attacks::attacks_bb(KING, pos.square<KING>(~us), pos.pieces()) & to))
++            << 9);
++}
++
++}  // namespace Stockfish::Policy
++
++namespace Stockfish {
++
++// Each worker caches evaluation features and projected rows by position.
++class PolicyV12 {
++    struct EvalFeatures {
++        Key                              key;
++        bool                             valid = false;
++        alignas(Eval::NNUE::CacheLineSize) std::array<u8, Policy::InputDim> values;
++    };
++    std::array<EvalFeatures, 256>         evalCache{};
++    std::array<Policy::Head::Context, 16> contexts{};
++    const Policy::Head*                   head  = nullptr;
++    u64                                   spent = 0;
++
++   public:
++    std::unique_ptr<Policy::Head> cachedWeights;
++    std::string filename;
++    u64 loadedTrunk = 0;
++    int gap = 0, window = 0;
++    bool profile = false;
++    struct Counts {
++        u64 calls = 0, skipped = 0, scored = 0, moves = 0, trunks = 0, rows = 0;
++        u64 trunkNs = 0, headNs = 0;
++    } stats;
++    bool begin_search(u64 trunkId, const std::string& path);
++    bool enabled() const { return head != nullptr; }
++
++    u8* capture_eval(Key key) {
++        auto& slot = evalCache[key % evalCache.size()];
++        slot.key   = key;
++        slot.valid = true;
++        return slot.values.data();
++    }
++
++    void clear_cache() {
++        for (auto& c : contexts)
++            c.valid = false;
++        for (auto& slot : evalCache)
++            slot.valid = false;
++    }
++
++    // Add a position-relative preference before Stockfish sorts the quiet moves.
++    void score_quiets(const Position& pos, ExtMove* first, ExtMove* last, Move ttMove, u64 nodes) {
++        const Key   key  = pos.key();
++        const auto& slot = evalCache[key % evalCache.size()];
++        auto&       ctx  = contexts[key % contexts.size()];
++        const bool  hit  = ctx.valid && ctx.key == key;
++        if (!hit && (!slot.valid || slot.key != key))
++            return;
++
++        if (profile)
++            ++stats.calls;
++        // The TT move has already been tried. Use only remaining quiet candidates.
++        int floor = std::numeric_limits<int>::min();
++        if (gap || window)
++        {
++            int best = floor, second = floor;
++            for (auto* m = first; m != last; ++m)
++                if (*m != ttMove && Policy::candidate(pos, *m))
++                {
++                    if (m->value > best)
++                    {
++                        second = best;
++                        best = m->value;
++                    }
++                    else
++                        second = std::max(second, m->value);
++                }
++            if (second == floor || (gap && best - second >= gap))
++            {
++                if (profile)
++                    ++stats.skipped;
++                return;
++            }
++            if (window)
++                floor = best - window;
++        }
++
++        // Charge the trunk once and only the projection rows still needed.
++        const u64 budget = 1000000 + nodes * 1024;
++        u64       cost   = hit ? 0 : Policy::Head::TrunkCost;
++        std::array<bool, Policy::Rows> requested{};
++        int pairs[MAX_MOVES], indices[MAX_MOVES], logits[MAX_MOVES];
++        int count = 0;
++        for (auto* m = first; m != last; ++m)
++        {
++            if (m->value < floor || *m == ttMove || !Policy::candidate(pos, *m))
++                continue;
++            const int pair = Policy::pair(pos, *m);
++            indices[count] = int(m - first);
++            pairs[count++] = pair;
++            for (int row : {pair / 64 % 64, 64 + pair % 64, 128 + pair / 4096})
++            {
++                if (!requested[row] && !(hit && ctx.ready[row]))
++                    cost += 32 * 192;
++                requested[row] = true;
++            }
++            if (spent + cost > budget)
++                return;
++        }
++        if (count < 2)
++            return;
++
++        using Clock = std::chrono::steady_clock;
++        const auto begin = profile ? Clock::now() : Clock::time_point{};
++        spent += cost;
++        if (!hit)
++            head->prepare(ctx, key, slot.values.data());
++
++        const auto split = profile ? Clock::now() : Clock::time_point{};
++        i64 sum = 0;
++        for (int i = 0; i < count; ++i)
++        {
++            const unsigned flags = Policy::flags(pos, first[indices[i]]);
++            logits[i] = head->score(ctx, pairs[i], flags);
++            sum += logits[i];
++        }
++
++        // Raw logits use 32768 units per logit. One logit adds 4096 ordering points.
++        const int mean = int(sum / count);
++        for (int i = 0; i < count; ++i)
++            first[indices[i]].value += std::clamp((logits[i] - mean) / 8, -8192, 16384);
++        if (profile)
++        {
++            const auto end = Clock::now();
++            ++stats.scored;
++            stats.moves += count;
++            stats.trunks += !hit;
++            stats.rows += (cost - (hit ? 0 : Policy::Head::TrunkCost)) / (32 * 192);
++            stats.trunkNs += std::chrono::duration_cast<std::chrono::nanoseconds>(split - begin).count();
++            stats.headNs += std::chrono::duration_cast<std::chrono::nanoseconds>(end - split).count();
++        }
++    }
++};
++
++}  // namespace Stockfish
+diff --git a/src/search.cpp b/src/search.cpp
+index 4b89a24..10eb72b 100644
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -197,6 +197,16 @@ void Search::Worker::ensure_network_replicated() {
+ }
+ 
+ void Search::Worker::start_searching() {
++    policyDepth = int(options["PolicyV12Depth"]);
++    policy.gap = int(options["PolicyHistoryGap"]);
++    policy.window = int(options["PolicyWindow"]);
++    policy.profile = bool(options["PolicyProfile"]);
++    policy.stats = {};
++    if (!policy.begin_search(network[numaAccessToken].policy_trunk_id(), std::string(options["PolicyFile"])))
++    {
++        sync_cout << "info string ERROR: incompatible V12 policy" << sync_endl;
++        std::exit(EXIT_FAILURE);
++    }
+ 
+     accumulatorStack.reset();
+ 
+@@ -272,6 +282,13 @@ void Search::Worker::start_searching() {
+         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
+ 
+     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
++    if (policy.profile)
++    {
++        const auto& s = policy.stats;
++        sync_cout << "info string economy " << s.calls << " " << s.skipped << " "
++                  << s.scored << " " << s.moves << " " << s.trunks << " " << s.rows
++                  << " " << s.trunkNs << " " << s.headNs << sync_endl;
++    }
+     main_manager()->updates.onBestmove(bestmove, ponder);
+ }
+ 
+@@ -742,6 +759,7 @@ void Search::Worker::undo_null_move(Position& pos) { pos.undo_null_move(); }
+ 
+ // Reset histories, usually before a new game
+ void Search::Worker::clear() {
++    policy.clear_cache();
+     mainHistory.fill(-5);
+     captureHistory.fill(-731);
+ 
+@@ -874,6 +892,15 @@ Value Search::Worker::search(
+ 
+     // Step 5. Static evaluation of the position
+     Value unadjustedStaticEval = VALUE_NONE;
++    // Cut nodes use 7/6 and PV nodes use 9/8, depending on TT move availability.
++    const bool  policyNode = !rootNode && (PvNode || cutNode) && policy.enabled();
++    const Depth policyGate = (cutNode ? policyDepth : 9) - !ttData.move;
++
++    auto staticEvaluation = [&] {
++        const bool saveFeatures = policyNode && depth >= policyGate
++                               && !seekMate && !is_decisive(beta);
++        return evaluate(pos, saveFeatures ? policy.capture_eval(posKey) : nullptr);
++    };
+ 
+     // Skip early pruning when in check
+     if (ss->inCheck)
+@@ -885,7 +912,7 @@ Value Search::Worker::search(
+         // Never assume anything about values stored in TT
+         unadjustedStaticEval = ttData.eval;
+         if (!is_valid(unadjustedStaticEval))
+-            unadjustedStaticEval = evaluate(pos);
++            unadjustedStaticEval = staticEvaluation();
+ 
+         ss->staticEval = eval = to_corrected_static_eval(unadjustedStaticEval, correctionValue);
+ 
+@@ -896,7 +923,7 @@ Value Search::Worker::search(
+     }
+     else
+     {
+-        unadjustedStaticEval = evaluate(pos);
++        unadjustedStaticEval = staticEvaluation();
+         ss->staticEval = eval = to_corrected_static_eval(unadjustedStaticEval, correctionValue);
+ 
+         // Static evaluation is saved as it was before adjustment by correction history
+@@ -1183,11 +1210,15 @@ moves_loop:  // When in check, search starts here
+ 
+     value = bestValue;
+ 
++    if (policyNode && depth >= policyGate
++        && !ss->inCheck && !excludedMove && !seekMate && !is_decisive(beta))
++        mp.use_policy(policy, nodes.load(std::memory_order_relaxed), policyGate);
++
+     int moveCount = 0;
+ 
+     // Step 14. Loop through all legal moves until no moves remain
+     // or a beta cutoff occurs.
+-    while ((move = mp.next_move()) != Move::none())
++    while ((move = mp.next_move(depth)) != Move::none())
+     {
+         assert(move.is_ok());
+ 
+@@ -1963,8 +1994,8 @@ TimePoint Search::Worker::elapsed() const {
+ 
+ // Evaluate the current position of the game tree, from the point of view of
+ // the side to move.
+-Value Search::Worker::evaluate(const Position& pos) {
+-    return Eval::evaluate(network[numaAccessToken], pos, accumulatorStack, refreshTable);
++Value Search::Worker::evaluate(const Position& pos, u8* policyFeatures) {
++    return Eval::evaluate(network[numaAccessToken], pos, accumulatorStack, refreshTable, policyFeatures);
+ }
+ 
+ namespace {
+diff --git a/src/search.h b/src/search.h
+index e691ef2..91fdd6e 100644
+--- a/src/search.h
++++ b/src/search.h
+@@ -35,6 +35,7 @@
+ #include "misc.h"
+ #include "nnue/nnue_accumulator.h"
+ #include "numa.h"
++#include "policy_v12.h"
+ #include "position.h"
+ #include "score.h"
+ #include "syzygy/tbprobe.h"
+@@ -371,7 +372,7 @@ class Worker {
+ 
+     TimePoint elapsed() const;
+ 
+-    Value evaluate(const Position&);
++    Value evaluate(const Position&, u8* policyFeatures = nullptr);
+ 
+     LimitsType limits;
+ 
+@@ -400,6 +401,8 @@ class Worker {
+     const LazyNumaReplicatedSystemWide<Eval::NNUE::Network>& network;
+ 
+     // Used by NNUE
++    PolicyV12 policy;
++    Depth policyDepth = 7;
+     Eval::NNUE::AccumulatorStack  accumulatorStack;
+     Eval::NNUE::AccumulatorCaches refreshTable;
+ 

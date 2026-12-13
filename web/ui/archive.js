@@ -69,9 +69,10 @@ const v6BuildCopy = {
 exports.render = function(lang,id) {
   const selected = select(id);
   const seriesLabel = {en:'Show series',es:'Serie en directo',zh:'直播系列'}[lang];
-  const current = {en:'Live',es:'En directo',zh:'直播中'}[lang];
   const archived = {en:'Archived',es:'Archivada',zh:'已归档'}[lang];
   const t = labels[lang] || labels.en;
+  const showLink = '/' + lang + '/database?series=show';
+  if (id==='show') return require('./show').render(lang,t,series);
   const isV6 = selected.id === 'v6-gate7';
   const release = isV6 ? v6BuildCopy[lang] || v6BuildCopy.en : t;
   const [hybridSha,parentSha] = selected.builds.map(build=>build.split(':')[1]);
@@ -81,8 +82,8 @@ exports.render = function(lang,id) {
   return `<main id="main-content" class="ui-page ui-layout-database" data-archive data-series="${selected.id}" data-empty="${t.empty}" data-error="${t.error}" data-wins="${t.outcomes[0]}" data-draws="${t.outcomes[1]}" data-losses="${t.outcomes[2]}" data-hybrid-result="${t.result}" data-stockfish-result="${t.originalResult}">
     <link rel="stylesheet" href="/css/archive.css">
     <header class="archive-heading"><div><p class="eyebrow">${t.title} / ${t.series}</p>
-    <h1>${selected.title}</h1><p class="archive-control"><span>STC</span> <span>10s + 0.1s</span> <span>${selected===latest?current:archived}</span></p></div>
-    ${selected===latest?`<a class="ui-button ui-secondary" href="/${lang}/lobby?mode=watch">${t.watch}</a>`:''}</header>
+    <h1>${selected.title}</h1><p class="archive-control"><span>STC</span> <span>10s + 0.1s</span> <span>${archived}</span></p></div>
+    <a class="ui-button ui-secondary" href="${showLink}">Show · V12 SPRT</a></header>
     <nav class="archive-series" aria-label="${seriesLabel}">${series.map(item=>`<a class="ui-button ui-secondary" href="/${lang}/database?series=${item.id}" ${item===selected?'aria-current="page"':''}>${item.title}</a>`).join('')}</nav>
     <div class="archive-overview" data-archive-stats>
       <section class="ui-panel archive-card" aria-labelledby="archive-results-title">

@@ -49,3 +49,4 @@ for unit in "${api_units[@]}" "${service_units[@]}"; do
 done
 
 echo "Engine services restarted."
+bash "$SCRIPT_DIR/show/install.sh"

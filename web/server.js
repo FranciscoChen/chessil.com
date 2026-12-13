@@ -70,7 +70,7 @@ const developmentGames = require('./development-games').schedule({db:lobbyDb, re
     req.on('error',reject);
     req.setTimeout(3000,()=>req.destroy(Error('Development game status timed out')));
     req.end();
-  }), enabled:false /* Show series paused during BT4 distillation. */, control:config.web.developmentTimeControl});
+  }), enabled:false /* Show now runs under fastchess on the engine host. */, control:config.web.developmentTimeControl});
 
 function getGameServerAuthIp() {
   const entries = Object.entries(config.game.myServers || {});
@@ -204,6 +204,13 @@ var server = http.createServer(function (req, res) {
      useragent:'',
    };*/
   const resHeaders = require('./isolation')(req.url);
+  if (req.method === 'GET' && req.url === '/show') {
+    res.writeHead(302,{Location:'/en/database?series=show'});
+    return res.end();
+  }
+  if (req.method === 'GET' && /^\/api\/show(?:\/\d{1,6}\.pgn)?$/.test(req.url))
+    return require('./show').serve(lobbyDb,req,res,resHeaders);
+
 
   if (req.url === '/websocket' && req.method === 'POST') {
     wsauth(filename, mime, ext, res, req, resHeaders, sessiondata)

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+dir="$HOME/.local/share/chessil-show"
+mkdir -p "$dir"
+dir=$(realpath "$dir")
+tmp=$(mktemp -d "$dir/.install.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+
+for bin in fastchess stockfish-master stockfish-v12-gates; do
+  gzip -dc "$bin.gz" >"$tmp/$bin"
+  chmod 755 "$tmp/$bin"
+done
+cp show.policy "$tmp/"
+net=nn-6abd563d6cfa.nnue
+if [[ -f "$dir/$net" ]]; then
+  ln "$dir/$net" "$tmp/$net"
+elif [[ -f "$HOME/v6-policy/bt4-v11-d32/$net" ]]; then
+  cp "$HOME/v6-policy/bt4-v11-d32/$net" "$tmp/"
+else
+  curl -fsSL --retry 3 "https://tests.stockfishchess.org/api/nn/$net" >"$tmp/$net"
+fi
+book=UHO_Lichess_4852_v1.epd
+if [[ ! -f "$dir/$book.zip" ]]; then
+  curl -fsSL --retry 3 "https://raw.githubusercontent.com/official-stockfish/books/master/$book.zip" >"$tmp/$book.zip"
+else
+  ln "$dir/$book.zip" "$tmp/$book.zip"
+fi
+(cd "$tmp" && sha256sum -c <<'HASHES'
+4e298f11e8acfa106babe02968f2e61582145e7874c59284690b20b9650e0e07  UHO_Lichess_4852_v1.epd.zip
+6abd563d6cfaffd0d648c21bfd0417a90984907ea824c45cf21da6d211a708df  nn-6abd563d6cfa.nnue
+869ef57615b9d42b5d35b61bd012ed91e65a4016d7d297987901ea22dc60367d  fastchess
+7c857b7d8874051b8411c8969d92fb664a31744b71477acd2b951b51ecacee07  stockfish-master
+40a12b466ac247021dd45a09ea3511e16bfa470eb6e6b7d2a10ad013dcd0ac0d  stockfish-v12-gates
+18b5933622ff86854beee83123971e8ec601cc40848720afce7ef9887f93880c  show.policy
+HASHES
+)
+python3 -m zipfile -e "$tmp/$book.zip" "$tmp"
+for file in "$tmp"/*; do
+  [[ "$file" -ef "$dir/${file##*/}" ]] || mv "$file" "$dir/"
+done
+sudo install -m 0644 chessil-show.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now chessil-show.service
