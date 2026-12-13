@@ -1,6 +1,8 @@
 """One bounded Show assignment, executed over SSH in the verified match cache."""
 from concurrent.futures import ThreadPoolExecutor
 import fcntl
+import gzip
+import hashlib
 import math
 import json
 import os
@@ -13,6 +15,19 @@ import threading
 
 lock = open('show.lock', 'a')
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+# Standby workers cache the previous challenger. Pin the new one under the match lock.
+candidate = Path('stockfish-v12-gates')
+expected = '36f5a5344987ddf7081094aaa641aacb90a0a7eebbbc8bd8b98e155eb9b5a0a3'
+if not candidate.exists() or hashlib.sha256(candidate.read_bytes()).hexdigest() != expected:
+    url = 'https://raw.githubusercontent.com/FranciscoChen/chessil.com/d93f294d0b5c7aaaa3363c4d4be6a15a4b0cb5d9/engine/show/stockfish-v12-gates.gz'
+    data = gzip.decompress(subprocess.check_output(['curl','-fsSL','--max-time','90',url]))
+    if hashlib.sha256(data).hexdigest() != expected:
+        sys.exit('Wrong Show challenger')
+    tmp = candidate.with_suffix('.part')
+    tmp.write_bytes(data)
+    tmp.chmod(0o700)
+    tmp.replace(candidate)
+
 args = json.loads(sys.argv[1])
 pgn = Path('batch.pgn')
 rounds = int(args[args.index('-rounds')+1])

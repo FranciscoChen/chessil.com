@@ -4,7 +4,7 @@ The two GPLv3 Stockfish builds share [702af649a8b6](https://github.com/official-
 Apply v12.patch to that revision for the challenger only. Build each from src with
 `CXXFLAGS=-DNNUE_EMBEDDING_OFF make -j1 build ARCH=x86-64-bmi2 COMP=gcc COMPCXX=g++-12`.
 The engine host runs AMD EPYC Milan. Both use the same external default NNUE.
-The V12 D challenger loads show.policy with the options in run.js.
+The Selective V12 challenger loads show.policy with the options in run.js.
 
 [Fastchess source](https://github.com/Disservin/fastchess/tree/7fe3497eac7cbd71cba50452945d4c405bb52f5d)
 is pinned to the Fishtest worker revision. Built in app on Milan with

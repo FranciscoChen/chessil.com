@@ -16,8 +16,7 @@ function command({pair,tc,seed,directory=".local/share/chessil-show",rounds=16-p
     '-variant','standard','-concurrency','1','-openings','file='+book,'format=epd',
     'order=random','plies=16','start='+(1+pair),'-check-mate-pvs',
     '-engine','name=V12','tc='+tc,'cmd=stockfish-v12-gates','dir=.',
-    'option.PolicyFile=/home/ubuntu/'+directory+'/show.policy','option.PolicyV12Depth=8',
-    'option.PolicyHistoryGap=8192','option.PolicyWindow=16384','option.PolicyProfile=false',
+    'option.PolicyFile=/home/ubuntu/'+directory+'/show.policy',
     '-engine','name=Base','tc='+tc,'cmd=stockfish-master','dir=.',
     '-each','proto=uci','option.Hash=16','option.Threads=1'
   ];

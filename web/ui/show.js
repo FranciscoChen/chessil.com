@@ -4,7 +4,7 @@ exports.render = (lang,t,series) => {
   return `<main id="main-content" class="ui-page ui-layout-database">
     <link rel="stylesheet" href="/css/archive.css">
     <header class="archive-heading"><div><p class="eyebrow">Show · STC SPRT</p>
-      <h1>V12 D <span class="archive-versus">vs.</span> Stockfish</h1>
+      <h1>Selective V12 <span class="archive-versus">vs.</span> Stockfish</h1>
       <p class="archive-control"><span>10 + 0.1</span><span>1T · 16 MiB</span><span id="show-status" role="status">${t.loading}</span></p>
     </div></header>
     <nav class="archive-series">${series.map(s=>`<a class="ui-button ui-secondary" href="/${lang}/database?series=${s.id}">${s.title}</a>`).join('')}</nav>
@@ -28,6 +28,6 @@ exports.render = (lang,t,series) => {
       <p id="show-fleet"></p>
       <p>Seed <code id="show-seed"></code> · <span id="show-clock"></span></p>
       <p><a href="https://github.com/official-stockfish/Stockfish/tree/${parent}">Stockfish ${parent.slice(0,12)}</a> ·
-      <a href="https://github.com/FranciscoChen/chessil.com/tree/main/engine/show">V12 D · 18b5933622ff</a> · NNUE 6abd563d6cfa</p>
+      <a href="https://github.com/FranciscoChen/chessil.com/tree/main/engine/show">Selective V12 · 18b5933622ff</a> · NNUE 6abd563d6cfa</p>
     </section><script defer src="/js/show.js"></script></main>`;
 };
