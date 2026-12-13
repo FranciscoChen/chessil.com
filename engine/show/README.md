@@ -8,7 +8,7 @@ The V12 D challenger loads show.policy with the options in run.js.
 
 [Fastchess source](https://github.com/Disservin/fastchess/tree/7fe3497eac7cbd71cba50452945d4c405bb52f5d)
 is pinned to the Fishtest worker revision. Built in app on Milan with
-`make -j1 CXXFLAGS='-O1 -std=c++17 -DNDEBUG'` and stripped.
+`make -j1 CXXFLAGS='-O1 -std=c++17 -DNDEBUG'` and linked with `-static` before stripping.
 
 The deployment hook installs the service. One slot runs a batch of 16 pairs
 with a shared shuffle seed and a one-based offset. Each completed pair and its

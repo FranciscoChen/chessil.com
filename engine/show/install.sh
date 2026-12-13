@@ -29,12 +29,13 @@ fi
 (cd "$tmp" && sha256sum -c <<'HASHES'
 4e298f11e8acfa106babe02968f2e61582145e7874c59284690b20b9650e0e07  UHO_Lichess_4852_v1.epd.zip
 6abd563d6cfaffd0d648c21bfd0417a90984907ea824c45cf21da6d211a708df  nn-6abd563d6cfa.nnue
-869ef57615b9d42b5d35b61bd012ed91e65a4016d7d297987901ea22dc60367d  fastchess
+73fbcf27e8e9d24fa8c33e5bd4412f2505e90057c0c5caa4cc4377f3f07d6f1b  fastchess
 7c857b7d8874051b8411c8969d92fb664a31744b71477acd2b951b51ecacee07  stockfish-master
 40a12b466ac247021dd45a09ea3511e16bfa470eb6e6b7d2a10ad013dcd0ac0d  stockfish-v12-gates
 18b5933622ff86854beee83123971e8ec601cc40848720afce7ef9887f93880c  show.policy
 HASHES
 )
+"$tmp/fastchess" --version
 python3 -m zipfile -e "$tmp/$book.zip" "$tmp"
 for file in "$tmp"/*; do
   [[ "$file" -ef "$dir/${file##*/}" ]] || mv "$file" "$dir/"
