@@ -16,10 +16,10 @@ import threading
 lock = open('show.lock', 'a')
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 # Standby workers cache the previous challenger. Pin the new one under the match lock.
-candidate = Path('stockfish-v12-gates')
-expected = '36f5a5344987ddf7081094aaa641aacb90a0a7eebbbc8bd8b98e155eb9b5a0a3'
+candidate = Path('stockfish-v12-additive')
+expected = '211c084ea418ea3d652a701961e8411363dd61f13f3bc5ad27a0ae4179146fde'
 if not candidate.exists() or hashlib.sha256(candidate.read_bytes()).hexdigest() != expected:
-    url = 'https://raw.githubusercontent.com/FranciscoChen/chessil.com/d93f294d0b5c7aaaa3363c4d4be6a15a4b0cb5d9/engine/show/stockfish-v12-gates.gz'
+    url = 'https://raw.githubusercontent.com/FranciscoChen/chessil.com/b45a98171c24f25772b028dd78ba377d7b484d9b/engine/show/stockfish-v12-additive.gz'
     data = gzip.decompress(subprocess.check_output(['curl','-fsSL','--max-time','90',url]))
     if hashlib.sha256(data).hexdigest() != expected:
         sys.exit('Wrong Show challenger')
