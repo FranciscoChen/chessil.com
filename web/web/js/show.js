@@ -24,7 +24,7 @@
       ['losses','draws','wins'].forEach((id,i)=>put(id,totals[i]));
       put('time',new Date(updated).toLocaleString());
       put('seed',s.seed);
-      const labels = ({es:['Servidores','pares en espera','Último par'],zh:['服务器','待计分对局组','上一组'],en:['Workers','pairs awaiting scoring','Last pair']})[document.documentElement.lang.slice(0,2)] || ['Workers','pairs awaiting scoring','Last pair'];
+      const labels = ({es:['Partidas simultáneas','pares en espera','Último par'],zh:['并行对局','待计分对局组','上一组'],en:['Match slots','pairs awaiting scoring','Last pair']})[document.documentElement.lang.slice(0,2)] || ['Match slots','pairs awaiting scoring','Last pair'];
       if (fleet) put('fleet',labels[0]+' '+fleet.active+'/'+fleet.capacity+' · '+buffered+' '+labels[1]);
       put('clock',s.tc ? labels[2]+' · '+s.tc+' · '+Math.round(s.nps).toLocaleString()+' NPS' : '—');
       put('batch','LLR @ '+s.batch*32);

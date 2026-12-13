@@ -62,3 +62,17 @@ test('resume partial Show batch with the same seed and only score contiguous pai
   assert.equal(state.pending.length,0);
   assert.throws(()=>apply(state,row));
 });
+
+test('parallel assignments stay disjoint across SPRT boundaries and retry holes',()=>{
+  const taken = new Set([67,69]);
+  const first = claim(61,taken,5);
+  assert.deepEqual(first,[62,63,64,65,66]);
+  assert.deepEqual(claim(61,taken,3),[68]);
+  const ranges = [1,1,1,3,3,3,3,3,3,3,3,5].map(n=>claim(61,taken,n));
+  assert.equal(new Set(ranges.flat()).size,ranges.flat().length);
+  assert.equal(ranges.at(-1).length,16);
+  taken.delete(63);
+  taken.delete(65);
+  assert.deepEqual(claim(61,taken,5),[63]);
+  assert.deepEqual(claim(61,taken,5),[65]);
+});

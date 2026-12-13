@@ -1,5 +1,7 @@
 """One bounded Show assignment, executed over SSH in the verified match cache."""
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
+import math
 import json
 import os
 from pathlib import Path
@@ -13,6 +15,18 @@ lock = open('show.lock', 'a')
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 args = json.loads(sys.argv[1])
 pgn = Path('batch.pgn')
+rounds = int(args[args.index('-rounds')+1])
+cpus = sorted(os.sched_getaffinity(0))
+capacity = min(5, len(cpus)-1)
+if capacity < 1:
+    sys.exit('No spare CPU for Show')
+# Leave one vCPU outside the match affinity mask. Cap memory use on busy hosts.
+available = int(re.search(r'MemAvailable:\s+(\d+)', Path('/proc/meminfo').read_text())[1]) // 1024
+slots = min(capacity, 2*rounds, max(1, (available-768)//512))
+if available < 480:
+    sys.exit('Insufficient memory for Show')
+os.sched_setaffinity(0, cpus[-slots:])
+args[args.index('-concurrency')+1] = str(slots)
 
 def bench(depth):
     run = subprocess.run(['./stockfish-master', 'bench', '16', '1', str(depth), 'default', 'depth'],
@@ -22,9 +36,11 @@ def bench(depth):
     ms = int(re.search(r'Total time .*:\s*(\d+)', run.stderr)[1])
     return 1000 * nodes / ms
 
-bench(11)
-nps = bench(13)
-if nps < 190000:
+# Match Fishtest's parallel warm-up and mean per-engine benchmark.
+with ThreadPoolExecutor(max_workers=slots) as pool:
+    list(pool.map(bench, [11]*slots))
+    nps = sum(pool.map(bench, [13]*slots))/slots
+if nps < 190000/(1+3*math.tanh((slots-1)/8)):
     sys.exit('Insufficient speed for Show')
 factor = 672000 / nps
 tc = f'{10*factor:.3f}+{.1*factor:.3f}'
@@ -44,18 +60,28 @@ def stop(*unused):
 signal.signal(signal.SIGTERM, stop)
 signal.signal(signal.SIGHUP, stop)
 threading.Thread(target=disconnect, daemon=True).start()
-sent = 0
+print(json.dumps(dict(slots=slots, capacity=capacity)), flush=True)
+sent = set()
 
 def report():
-    global sent
     if not pgn.exists():
         return
     games = re.split(r'(?=^\[Event ")', pgn.read_text().strip(), flags=re.M)
     games = [g for g in games if re.search(r'\s(1-0|0-1|1/2-1/2)\s*$', g)]
-    while sent + 2 <= len(games):
-        pair = ''.join(games[sent:sent+2]).strip()+'\n\n'
-        print(json.dumps(dict(tc=tc, nps=nps, pgn=pair)), flush=True)
-        sent += 2
+    # PGN records arrive in finish order. Round is local to this assignment.
+    pairs = {}
+    for game in games:
+        index = int(re.search(r'^\[Round "(\d+)"\]', game, re.M)[1])-1
+        white = re.search(r'^\[White "(V12|Base)"\]', game, re.M)[1]
+        colors = pairs.setdefault(index, {})
+        if not 0 <= index < rounds or white in colors:
+            raise ValueError('Invalid fastchess game identity')
+        colors[white] = game.strip()
+    for index, colors in pairs.items():
+        if index not in sent and len(colors)==2:
+            pair = colors['V12']+'\n\n'+colors['Base']+'\n\n'
+            print(json.dumps(dict(index=index, tc=tc, nps=nps, pgn=pair)), flush=True)
+            sent.add(index)
 
 try:
     for line in match.stdout:

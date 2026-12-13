@@ -35,16 +35,16 @@ function fleet() {
 
 // Slots are one-based PGN numbers. Only missing, unclaimed slots can be assigned.
 // Keep speculative work bounded even if the first machine stalls.
-function claim(pair,unavailable) {
-  const limit = Math.min(pair+96,400000);
+function claim(pair,unavailable,capacity=1) {
+  const limit = Math.min(pair+256,400000);
   let first = pair+1;
   while (first<=limit && unavailable.has(first)) first++;
   if (first>limit) return [];
   const slots = [];
-  for (let n=first; n<=limit && slots.length<4 && !unavailable.has(n); n++) {
+  for (let n=first; n<=limit && slots.length<Math.min(16,4*capacity) && !unavailable.has(n); n++) {
     slots.push(n);
     unavailable.add(n);
-    if (n%16===0) break;
+    if (capacity===1 && n%16===0) break;
   }
   return slots;
 }
@@ -103,19 +103,29 @@ async function distribute(db,state,workers) {
   const children = new Set();
   async function loop(worker) {
     while (!state.decision) {
-      const slots = claim(state.pair,unavailable);
+      const slots = claim(state.pair,unavailable,worker.capacity || 2);
       if (!slots.length) { await sleep(2000); continue; }
       const child = start(worker,slots,state.seed);
       children.add(child);
       const done = new Promise(resolve=>child.on('close',resolve));
       child.on('error',error=>console.error(worker.id,error.message));
-      let saved = 0;
+      const saved = new Set();
       try {
         for await (const line of createInterface({input:child.stdout})) {
           if (state.decision) break;
-          const {pgn,tc,nps} = JSON.parse(line);
-          const pair = slots[saved];
-          if (!pair || !Number.isFinite(nps) || nps<190000) throw Error('Bad worker response');
+          const result = JSON.parse(line);
+          if ('capacity' in result) {
+            if (![1,3,5].includes(result.capacity) || !Number.isInteger(result.slots) ||
+                result.slots<1 || result.slots>result.capacity) throw Error('Invalid slot count');
+            worker.capacity = result.capacity;
+            worker.active = result.slots;
+            continue;
+          }
+          const {pgn,tc,nps,index} = result;
+          const pair = slots[index];
+          if (!worker.active || !Number.isInteger(index) || !pair || saved.has(pair) ||
+              !Number.isFinite(nps) || nps<190000/(1+3*Math.tanh((worker.active-1)/8)))
+            throw Error('Bad worker response');
           readPair(pgn,tc);
           writes = writes.then(async()=>{
             if (state.decision) return;
@@ -126,7 +136,7 @@ async function distribute(db,state,workers) {
             if (state.decision) for (const proc of children) proc.kill();
           }).catch(error=>{console.error(error);process.exit(1);});
           await writes;
-          saved++;
+          saved.add(pair);
         }
       } catch (error) {
         console.error('Show worker',worker.id,error.message);
@@ -134,9 +144,10 @@ async function distribute(db,state,workers) {
       }
       const code = await done;
       children.delete(child);
-      for (const n of slots.slice(saved)) unavailable.delete(n);
-      if (!state.decision && (code!==0 || saved!==slots.length)) {
-        console.warn('Worker retry',worker.id,code,saved);
+      worker.active = 0;
+      for (const n of slots) if (!saved.has(n)) unavailable.delete(n);
+      if (!state.decision && (code!==0 || saved.size!==slots.length)) {
+        console.warn('Worker retry',worker.id,code,saved.size);
         await sleep(30000);
       }
     }
@@ -144,7 +155,8 @@ async function distribute(db,state,workers) {
   async function heartbeat() {
     await db.query(`INSERT INTO show_fleet(series,active,capacity) VALUES($1,$2,$3)
       ON CONFLICT(series) DO UPDATE SET active=excluded.active,capacity=excluded.capacity,updated=now()`,
-      [series,children.size,workers.length]);
+      [series,workers.reduce((sum,w)=>sum+(w.active||0),0),
+       workers.reduce((sum,w)=>sum+(w.capacity||1),0)]);
   }
   const timer = setInterval(()=>heartbeat().catch(error=>{console.error(error);process.exit(1);}),15000);
   try {
