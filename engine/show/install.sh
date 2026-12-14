@@ -30,7 +30,7 @@ fi
 6abd563d6cfaffd0d648c21bfd0417a90984907ea824c45cf21da6d211a708df  nn-6abd563d6cfa.nnue
 73fbcf27e8e9d24fa8c33e5bd4412f2505e90057c0c5caa4cc4377f3f07d6f1b  fastchess
 7c857b7d8874051b8411c8969d92fb664a31744b71477acd2b951b51ecacee07  stockfish-master
-2fc085703b9b2e32de89b282e3b298f43ca1eae87243061184c451df2ba6757f  stockfish-bt4
+5b1f36504c500a70280cc7a6b4e0adbed1486a5cb9c5f0087c9c62be228fbd07  stockfish-bt4
 HASHES
 )
 "$tmp/fastchess" --version

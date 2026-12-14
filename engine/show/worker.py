@@ -17,9 +17,9 @@ lock = open('show.lock', 'a')
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 # Standby workers cache the previous challenger. Pin the new one under the match lock.
 candidate = Path('stockfish-bt4')
-expected = '2fc085703b9b2e32de89b282e3b298f43ca1eae87243061184c451df2ba6757f'
+expected = '5b1f36504c500a70280cc7a6b4e0adbed1486a5cb9c5f0087c9c62be228fbd07'
 if not candidate.exists() or hashlib.sha256(candidate.read_bytes()).hexdigest() != expected:
-    url = 'https://raw.githubusercontent.com/FranciscoChen/chessil.com/be8a6576a0bef8f0b4294ad2f715e8f7a95d1f7b/engine/show/stockfish-bt4.gz'
+    url = 'https://raw.githubusercontent.com/FranciscoChen/chessil.com/eb89a03a0d8fec7457a42bfa2f5e028f4482a4f3/engine/show/stockfish-bt4.gz'
     data = gzip.decompress(subprocess.check_output(['curl','-fsSL','--max-time','90',url]))
     if hashlib.sha256(data).hexdigest() != expected:
         sys.exit('Wrong Show challenger')
