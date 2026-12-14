@@ -4,7 +4,7 @@ The two GPLv3 Stockfish builds share [702af649a8b6](https://github.com/official-
 Apply bt4.patch to that revision for the challenger only. Build each from src with
 `CXXFLAGS=-DNNUE_EMBEDDING_OFF make -j1 build ARCH=x86-64-bmi2 COMP=gcc COMPCXX=g++-12`.
 The engine host runs AMD EPYC Milan. Both use the same external default NNUE.
-The challenger embeds BT4 table 873099d5241b, seeds low-ply history from its move prior, and applies quiet ordering at the root on the first iteration. Cut nodes use depth 9 with a TT move and 7 without one. The additive scale is 2048 points per logit, bounded to [-4096, 8192].
+The challenger embeds BT4 table 873099d5241b. Cut nodes use depth 9 with a TT move and 7 without one. The additive scale is 2048 points per logit, bounded to [-4096, 8192].
 
 [Fastchess source](https://github.com/Disservin/fastchess/tree/7fe3497eac7cbd71cba50452945d4c405bb52f5d)
 is pinned to the Fishtest worker revision. Built in app on Milan with
