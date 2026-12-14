@@ -7596,3 +7596,29 @@
 +};
 +
 +}  // namespace Stockfish::QuietWeights
+--- a/src/movepick.h
++++ b/src/movepick.h
+@@ -53,6 +53,7 @@
+     MovePicker(const Position&, Move, int, const CapturePieceToHistory*);
+     Move next_move();
+     void skip_quiet_moves();
++    void enable_quiet_prior() { usePrior = true; }
+ 
+    private:
+     template<typename Pred>
+@@ -67,13 +68,14 @@
+     const PieceToHistory**       continuationHistory;
+     const SharedHistories*       sharedHistory;
+     Move                         ttMove;
++    bool                         skipQuiets = false;
++    bool                         usePrior   = false;
+     ExtMove *                    cur, *endCur, *endBadCaptures, *endBadMoves;
+     Stages                       stage;
+     Stages                       first_stage;
+     int                          threshold;
+     Depth                        depth;
+     int                          ply;
+-    bool                         skipQuiets = false;
+     ExtMove                      moves[MAX_MOVES];
+ };
+ 
