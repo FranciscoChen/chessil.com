@@ -7,11 +7,10 @@ dir=$(realpath "$dir")
 tmp=$(mktemp -d "$dir/.install.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
-for bin in fastchess stockfish-master stockfish-v12-additive; do
+for bin in fastchess stockfish-master stockfish-bt4; do
   gzip -dc "$bin.gz" >"$tmp/$bin"
   chmod 755 "$tmp/$bin"
 done
-cp show.policy "$tmp/"
 net=nn-6abd563d6cfa.nnue
 if [[ -f "$dir/$net" ]]; then
   ln "$dir/$net" "$tmp/$net"
@@ -31,8 +30,7 @@ fi
 6abd563d6cfaffd0d648c21bfd0417a90984907ea824c45cf21da6d211a708df  nn-6abd563d6cfa.nnue
 73fbcf27e8e9d24fa8c33e5bd4412f2505e90057c0c5caa4cc4377f3f07d6f1b  fastchess
 7c857b7d8874051b8411c8969d92fb664a31744b71477acd2b951b51ecacee07  stockfish-master
-211c084ea418ea3d652a701961e8411363dd61f13f3bc5ad27a0ae4179146fde  stockfish-v12-additive
-18b5933622ff86854beee83123971e8ec601cc40848720afce7ef9887f93880c  show.policy
+2fc085703b9b2e32de89b282e3b298f43ca1eae87243061184c451df2ba6757f  stockfish-bt4
 HASHES
 )
 "$tmp/fastchess" --version

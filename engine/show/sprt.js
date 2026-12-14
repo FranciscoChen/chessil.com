@@ -29,8 +29,8 @@ function update(state, games) {
   if (state.decision || games.length !== 32) throw Error('Expected one STC batch');
   for (let i=0; i<32; i+=2) {
     const [first,second] = games.slice(i,i+2);
-    if (!first.fen || first.fen !== second.fen || first.white !== 'V12' || second.white !== 'Base'
-        || first.black !== 'Base' || second.black !== 'V12') throw Error('Invalid opening pair');
+    if (!first.fen || first.fen !== second.fen || first.white !== 'BT4' || second.white !== 'Base'
+        || first.black !== 'Base' || second.black !== 'BT4') throw Error('Invalid opening pair');
     state.bins[first.points+second.points]++;
     for (const game of [first,second]) state.ldw[game.points]++;
   }
@@ -58,7 +58,7 @@ function parse(pgn) {
     const tags = Object.fromEntries([...game.matchAll(/^\[(\w+) "([^"]*)"\]/gm)].map(m=>[m[1],m[2]]));
     const score = ['0-1','1/2-1/2','1-0'].indexOf(tags.Result);
     if (score<0) throw Error('Unfinished game');
-    return {fen:tags.FEN,white:tags.White,black:tags.Black,points:tags.White==='V12'?score:2-score};
+    return {fen:tags.FEN,white:tags.White,black:tags.Black,points:tags.White==='BT4'?score:2-score};
   });
 }
 module.exports = {update,parse,likelihood};

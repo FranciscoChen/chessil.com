@@ -83,7 +83,7 @@ exports.render = function(lang,id) {
     <link rel="stylesheet" href="/css/archive.css">
     <header class="archive-heading"><div><p class="eyebrow">${t.title} / ${t.series}</p>
     <h1>${selected.title}</h1><p class="archive-control"><span>STC</span> <span>10s + 0.1s</span> <span>${archived}</span></p></div>
-    <a class="ui-button ui-secondary" href="${showLink}">Show · V12 SPRT</a></header>
+    <a class="ui-button ui-secondary" href="${showLink}">Show · BT4 SPRT</a></header>
     <nav class="archive-series" aria-label="${seriesLabel}">${series.map(item=>`<a class="ui-button ui-secondary" href="/${lang}/database?series=${item.id}" ${item===selected?'aria-current="page"':''}>${item.title}</a>`).join('')}</nav>
     <div class="archive-overview" data-archive-stats>
       <section class="ui-panel archive-card" aria-labelledby="archive-results-title">

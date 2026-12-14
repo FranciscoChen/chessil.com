@@ -21,10 +21,10 @@ test('restart resumes the seeded shuffle at the next pair and finishes the curre
   for(const arg of ['-repeat','order=random','plies=16','start=22','format=epd']) assert.ok(args.includes(arg));
 });
 
-test('verify reversed pairs, score from V12 perspective and stop at either boundary',()=>{
+test('verify reversed pairs, score from BT4 perspective and stop at either boundary',()=>{
   const game=(w,b,r)=>`[Event "Show"]\n[White "${w}"]\n[Black "${b}"]\n[FEN "same"]\n[Result "${r}"]\n\n${r}\n\n`;
   for (const win of [true,false]) {
-    const pair = parse(game('V12','Base',win?'1-0':'0-1')+game('Base','V12','1/2-1/2'));
+    const pair = parse(game('BT4','Base',win?'1-0':'0-1')+game('Base','BT4','1/2-1/2'));
     const s={batch:0,records:{},bins:[0,0,0,0,0],ldw:[0,0,0]};
     assert.throws(()=>update(s,pair));
     for(let i=0;i<500 && !s.decision;i++) update(s,Array(16).fill(pair).flat());
@@ -47,7 +47,7 @@ test('fleet claims disjoint ranges, skipping durable pairs and recovering missin
   assert.deepEqual(claim(400000,new Set()),[]);
 });
 test('resume partial Show batch with the same seed and only score contiguous pairs',()=>{
-  const pgn = ['V12','Base'].map((name,i)=>`[Event "Show"]\n[White "${name}"]\n[Black "${i?'V12':'Base'}"]\n[FEN "same"]\n[TimeControl "8+0.08"]\n[Result "1-0"]\n\n1-0\n\n`).join('');
+  const pgn = ['BT4','Base'].map((name,i)=>`[Event "Show"]\n[White "${name}"]\n[Black "${i?'BT4':'Base'}"]\n[FEN "same"]\n[TimeControl "8+0.08"]\n[Result "1-0"]\n\n1-0\n\n`).join('');
   const row = {pair:16,pgn,worker:3,tc:'8.000+0.080',nps:840000};
   const games = readPair(pgn,row.tc);
   const state={pair:15,seed:'12345',pending:Array(15).fill(games).flat(),

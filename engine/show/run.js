@@ -15,8 +15,7 @@ function command({pair,tc,seed,directory=".local/share/chessil-show",rounds=16-p
     '-event',series,'-srand',seed,'-draw','movenumber=34','movecount=8','score=20',
     '-variant','standard','-concurrency','1','-openings','file='+book,'format=epd',
     'order=random','plies=16','start='+(1+pair),'-check-mate-pvs',
-    '-engine','name=V12','tc='+tc,'cmd=stockfish-v12-additive','dir=.',
-    'option.PolicyFile=/home/ubuntu/'+directory+'/show.policy',
+    '-engine','name=BT4','tc='+tc,'cmd=stockfish-bt4','dir=.',
     '-engine','name=Base','tc='+tc,'cmd=stockfish-master','dir=.',
     '-each','proto=uci','option.Hash=16','option.Threads=1'
   ];
@@ -51,8 +50,8 @@ function claim(pair,unavailable,capacity=1) {
 function readPair(pgn,tc) {
   const games = parse(pgn);
   const [a,b] = games;
-  if (games.length!==2 || !a.fen || a.fen!==b.fen || a.white!=='V12' || b.white!=='Base' ||
-      a.black!=='Base' || b.black!=='V12') throw Error('Wrong pair');
+  if (games.length!==2 || !a.fen || a.fen!==b.fen || a.white!=='BT4' || b.white!=='Base' ||
+      a.black!=='Base' || b.black!=='BT4') throw Error('Wrong pair');
   const times = [...pgn.matchAll(/^\[TimeControl "([^"]+)"\]/gm)];
   if (times.length!==2 || times.some(m=>m[1].split('+').map(Number).join('+')!==tc.split('+').map(Number).join('+')))
     throw Error('Unexpected game clocks');

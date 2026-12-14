@@ -16,10 +16,10 @@ import threading
 lock = open('show.lock', 'a')
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 # Standby workers cache the previous challenger. Pin the new one under the match lock.
-candidate = Path('stockfish-v12-additive')
-expected = '211c084ea418ea3d652a701961e8411363dd61f13f3bc5ad27a0ae4179146fde'
+candidate = Path('stockfish-bt4')
+expected = '2fc085703b9b2e32de89b282e3b298f43ca1eae87243061184c451df2ba6757f'
 if not candidate.exists() or hashlib.sha256(candidate.read_bytes()).hexdigest() != expected:
-    url = 'https://raw.githubusercontent.com/FranciscoChen/chessil.com/b45a98171c24f25772b028dd78ba377d7b484d9b/engine/show/stockfish-v12-additive.gz'
+    url = 'https://raw.githubusercontent.com/FranciscoChen/chessil.com/be8a6576a0bef8f0b4294ad2f715e8f7a95d1f7b/engine/show/stockfish-bt4.gz'
     data = gzip.decompress(subprocess.check_output(['curl','-fsSL','--max-time','90',url]))
     if hashlib.sha256(data).hexdigest() != expected:
         sys.exit('Wrong Show challenger')
@@ -87,14 +87,14 @@ def report():
     pairs = {}
     for game in games:
         index = int(re.search(r'^\[Round "(\d+)"\]', game, re.M)[1])-1
-        white = re.search(r'^\[White "(V12|Base)"\]', game, re.M)[1]
+        white = re.search(r'^\[White "(BT4|Base)"\]', game, re.M)[1]
         colors = pairs.setdefault(index, {})
         if not 0 <= index < rounds or white in colors:
             raise ValueError('Invalid fastchess game identity')
         colors[white] = game.strip()
     for index, colors in pairs.items():
         if index not in sent and len(colors)==2:
-            pair = colors['V12']+'\n\n'+colors['Base']+'\n\n'
+            pair = colors['BT4']+'\n\n'+colors['Base']+'\n\n'
             print(json.dumps(dict(index=index, tc=tc, nps=nps, pgn=pair)), flush=True)
             sent.add(index)
 
