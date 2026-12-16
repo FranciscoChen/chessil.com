@@ -42,7 +42,8 @@ function build(repo,sha) {
 }
 
 async function compile(repo,sha) {
-  const dir = `${cache}/builds/${sha}`;
+  // Static links run on every worker, whatever its glibc.
+  const dir = `${cache}/static/${sha}`;
   try { return JSON.parse(await fsp.readFile(dir+'/build.json','utf8')); } catch {}
   const work = `${cache}/src/${sha}`;
   await fsp.rm(work,{recursive:true,force:true});
@@ -53,7 +54,7 @@ async function compile(repo,sha) {
   } catch (error) { throw new Failure(`Download of ${repo}@${sha.slice(0,8)} failed`); }
   const src = work+'/src';
   try {
-    await exec('nice',['-n','19','make','-j1','build','ARCH=x86-64-bmi2','COMP=gcc','COMPCXX=g++-12'],
+    await exec('nice',['-n','19','make','-j1','build','ARCH=x86-64-bmi2','COMP=gcc','COMPCXX=g++-12','EXTRALDFLAGS=-static'],
       {cwd:src,env:{...process.env,CXXFLAGS:'-DNNUE_EMBEDDING_OFF'},maxBuffer:1<<26,timeout:3600000});
   } catch (error) { throw new Failure(`Build of ${sha.slice(0,8)} failed\n`+tail(error.stderr||error.stdout)); }
   let bench;
@@ -62,7 +63,7 @@ async function compile(repo,sha) {
     bench = Number(/Nodes searched\s*:\s*(\d+)/.exec(stderr)[1]);
   } catch (error) { throw new Failure(`Bench of ${sha.slice(0,8)} failed\n`+tail(error.stderr)); }
   const nets = (await fsp.readdir(src)).filter(name=>/^nn-[0-9a-f]{12}\.nnue$/.test(name));
-  const name = 'stockfish-'+sha.slice(0,12);
+  const name = 'stockfish-'+sha.slice(0,12)+'-static';
   await fsp.mkdir(dir,{recursive:true});
   await fsp.writeFile(`${dir}/${name}.gz`,zlib.gzipSync(await fsp.readFile(src+'/stockfish')));
   const result = {repo,sha,name,bench,nets};
@@ -85,7 +86,7 @@ function upload(host,{sha,name}) {
       const child = remoteCommand(host,`mkdir -p ${remote} && cd ${remote} && if [ -x ${name} ]; then cat >/dev/null; `+
         `else gzip -dc > .${name}.part && chmod 755 .${name}.part && mv .${name}.part ${name}; fi`,{stdio:['pipe','ignore','ignore']});
       child.stdin.on('error',()=>{});
-      fs.createReadStream(`${cache}/builds/${sha}/${name}.gz`).pipe(child.stdin);
+      fs.createReadStream(`${cache}/static/${sha}/${name}.gz`).pipe(child.stdin);
       if (await closed(child)!==0) throw Error('Upload to '+host+' failed');
     })();
     uploads.set(key,done);
@@ -97,6 +98,7 @@ function upload(host,{sha,name}) {
 // Every slot is one single-core session. Hosts that just failed cool down.
 const sessions = new Set();
 const cooling = new Map();
+const strikes = new Map();
 const used = host => [...sessions].filter(session=>session.host===host).length;
 const free = host => {
   const info = hosts.get(host);
@@ -149,6 +151,7 @@ async function record(job,pair,pgn) {
   const points = readPair(pgn);
   if (job.done.has(pair) || job.finished) return;
   job.done.add(pair);
+  job.failures = 0;
   stats.pairs++;
   stats.bins[points[0]+points[1]]++;
   for (const p of points) stats.ldw[p]++;
@@ -208,10 +211,13 @@ async function session(job,host) {
     job.sessions.delete(own);
     if (!job.aborted && !job.finished && !own.preempted && !(code===0 && saved.size===slots.length)) {
       console.error('Test',test.id,'on',host,'stopped early:',tail(errors));
-      job.failures = saved.size ? 0 : job.failures+1;
-      cooling.set(host,Date.now()+120000);
-      if (job.failures>=5) job.fail(new Failure('Workers keep failing\n'+tail(errors)));
-    } else if (saved.size) job.failures = 0;
+      // A broken host only loses its own slots, for 2 minutes doubling up to an hour.
+      const strike = (strikes.get(host)||0)+1;
+      strikes.set(host,strike);
+      cooling.set(host,Date.now()+Math.min(3600000,120000*2**(strike-1)));
+      // The test fails only when sessions keep failing while no host scores a pair.
+      if (++job.failures>=10) job.fail(new Failure('Workers keep failing\n'+tail(errors)));
+    } else strikes.delete(host);
     summarize(job).catch(console.error);
   }
 }

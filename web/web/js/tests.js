@@ -66,7 +66,7 @@
 
   function actions(test) {
     const list = test.state==='active' ? ['pause','stop'] : test.state==='paused' ? ['resume','stop'] :
-      test.state==='stopped' ? ['resume'] : [];
+      ['stopped','failed'].includes(test.state) ? ['resume'] : [];
     return list.map(action=>el('button',{className:'ui-button '+(action==='stop'?'ui-danger':'ui-secondary'),
       textContent:action[0].toUpperCase()+action.slice(1),
       onclick:async event=>{

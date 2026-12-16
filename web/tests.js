@@ -56,7 +56,7 @@ async function create(db,req,userid) {
 
 const actions = {
   pause:"UPDATE tests SET state='paused',updated=now() WHERE id=$1 AND state='active'",
-  resume:"UPDATE tests SET state='active',phase='queued',error=NULL,updated=now() WHERE id=$1 AND state IN ('paused','stopped')",
+  resume:"UPDATE tests SET state='active',phase='queued',error=NULL,updated=now() WHERE id=$1 AND state IN ('paused','stopped','failed')",
   stop:"UPDATE tests SET state='stopped',updated=now() WHERE id=$1 AND state IN ('active','paused')"
 };
 
