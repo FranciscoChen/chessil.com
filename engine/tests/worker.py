@@ -74,6 +74,8 @@ print(json.dumps(dict(nps=nps, tc=tc)), flush=True)
 engines = []
 for name, binary in (('Test', test), ('Base', base)):
     engines += ['-engine', 'name=' + name, 'tc=' + tc, 'cmd=' + binary, 'dir=' + str(here)]
+    # SPSA sets the perturbed parameters of each side.
+    engines += [f'option.{key}={value}' for key, value in job.get('options', {}).get(name, {}).items()]
 args = ['-recover', '-repeat', '-games', '2', '-rounds', str(job['rounds']),
         '-ratinginterval', '0', '-scoreinterval', '1', '-autosaveinterval', '0',
         '-pgnout', f'file={pgn}', 'append=false', '-site', 'https://chessil.com/admin/tests',

@@ -14,6 +14,8 @@
   const form = document.querySelector('[data-new-test]');
   if (form) {
     const error = form.querySelector('[data-form-error]');
+    const tuning = form.querySelector('[data-spsa]');
+    form.elements.kind.onchange = () => { tuning.hidden = tuning.disabled = form.elements.kind.value!=='spsa'; };
     fetch('/admin/api/tests/repository').then(response=>response.json()).then(({repository})=>{
       if (!repository || form.elements.repo.value) return;
       form.elements.repo.value = repository;
@@ -84,7 +86,7 @@
       el('td',{},el('a',{href:'?id='+test.id,textContent:'#'+test.id+' '+title(test)}),el('br'),
         el('small',{textContent:stateLabel(test)+' · '+test.tc+' · '+new Date(test.created).toLocaleString()})),
       el('td',{textContent:(2*test.pairs).toLocaleString()+' · '+test.ldw.slice().reverse().join('-')}),
-      el('td',{textContent:(estimate(test.bins)?.elo ?? '—')+' · '+test.llr.toFixed(2)}),
+      el('td',{textContent:test.kind==='spsa' ? `SPSA ${Math.floor(100*test.pairs/test.target)}%` : (estimate(test.bins)?.elo ?? '—')+' · '+test.llr.toFixed(2)}),
       el('td',{textContent:test.host || '—'}),
       el('td',{},el('div',{className:'ui-actions'},...actions(test))))));
     main.querySelector('[data-list-status]').textContent = rows.length ? '' : 'No '+filter+' tests';
@@ -112,11 +114,52 @@
     fetch(url,{method:'HEAD'}).then(response=>{ if (response.ok) location.href = url; else alert('That pair has not been played yet'); });
   };
 
+  // SPSA: progress, the parameter table and each parameter's path as a share of its range.
+  function renderSpsa(test) {
+    const tuning = test.kind==='spsa';
+    const card = main.querySelector('[data-detail] [data-spsa]');
+    const table = main.querySelector('[data-spsa-params]');
+    main.querySelector('[data-detail] [data-sprt]').hidden = tuning;
+    card.hidden = table.hidden = !tuning;
+    if (!tuning) return;
+    const {A,alpha,gamma,params,history} = test.spsa;
+    const put = (name,value) => { card.querySelector(`[data-spsa-field="${name}"]`).textContent = value; };
+    put('progress',(100*test.pairs/test.target).toFixed(1)+'%');
+    put('games',(2*test.pairs).toLocaleString()+' / '+(2*test.target).toLocaleString());
+    put('constants',`${A} · ${alpha} · ${gamma}`);
+    const k = Math.max(1,test.pairs);
+    table.querySelector('tbody').replaceChildren(...params.map(p=>el('tr',{},
+      el('td',{},el('code',{textContent:p.name})),el('td',{textContent:p.start}),
+      el('td',{},el('strong',{textContent:p.theta.toFixed(2)})),el('td',{textContent:p.min+' … '+p.max}),
+      el('td',{textContent:(p.c_end*(test.target/k)**gamma).toFixed(2)}))));
+    const svg = card.querySelector('[data-spsa-chart]');
+    const ns = 'http://www.w3.org/2000/svg';
+    const shares = params.map((p,i)=>history.map(point=>[point[0],(point[i+1]-p.start)/(p.max-p.min)]));
+    const top = Math.max(.01,...shares.flat().map(([,y])=>Math.abs(y)));
+    const x = pair => 600*pair/test.target, y = share => 110-100*share/top;
+    const axis = document.createElementNS(ns,'line');
+    Object.entries({x1:0,x2:600,y1:110,y2:110,stroke:'currentColor','stroke-opacity':.3}).forEach(([key,value])=>axis.setAttribute(key,value));
+    svg.replaceChildren(axis,...shares.map((points,i)=>{
+      const line = document.createElementNS(ns,'polyline');
+      line.setAttribute('points',points.map(([pair,share])=>x(pair).toFixed(1)+','+y(share).toFixed(1)).join(' '));
+      line.setAttribute('fill','none');
+      line.setAttribute('stroke',`hsl(${i*137.5%360} 65% 50%)`);
+      line.setAttribute('stroke-width',1.5);
+      const name = document.createElementNS(ns,'title');
+      name.textContent = params[i].name;
+      line.append(name);
+      return line;
+    }));
+  }
+
   function renderDetail() {
     const test = tests.find(item=>item.id===selected);
     const detail = main.querySelector('[data-detail]');
     detail.hidden = !test;
-    if (!test) return;
+    if (!test) {
+      main.querySelector('[data-spsa-params]').hidden = true;
+      return;
+    }
     const field = name => detail.querySelector(`[data-field="${name}"]`);
     const stat = (name,value) => { detail.querySelector(`[data-stat="${name}"]`).textContent = value; };
     field('state').textContent = 'Test #'+test.id+' · '+stateLabel(test);
@@ -128,7 +171,10 @@
     field('bounds').textContent = `nElo [${test.elo0}, ${test.elo1}] · α = β = 5%`+(test.info ? ' · '+test.info : '');
     field('seed').textContent = test.seed;
     const github = (repo,sha,label) => el('a',{href:`https://github.com/${repo}/commit/${sha}`,textContent:label+' '+sha.slice(0,8)});
-    field('sources').replaceChildren(github(test.repo,test.sha,test.ref),' · bench '+test.bench+' vs. ',
+    renderSpsa(test);
+    download.hidden = test.kind==='spsa';
+    if (test.kind==='spsa') field('sources').replaceChildren(github(test.repo,test.sha,test.ref),' · bench '+test.bench+' · θ + cₖδ (Test) vs. θ − cₖδ (Base)');
+    else field('sources').replaceChildren(github(test.repo,test.sha,test.ref),' · bench '+test.bench+' vs. ',
       github('official-stockfish/Stockfish',test.base_sha,'master'),' · bench '+(test.base_bench ?? '—'));
     field('clock').textContent = test.clock ? `Scaled clock ${test.clock} · ${Math.round(test.nps).toLocaleString()} NPS base bench` : '';
     detail.querySelector('[data-actions]').replaceChildren(...actions(test));

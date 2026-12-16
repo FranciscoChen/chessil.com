@@ -317,3 +317,8 @@ CREATE TABLE IF NOT EXISTS test_hosts (
 
 -- Repository an admin chose to prefill on the new test form.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS tests_repository text;
+
+-- SPSA tuning runs share the tests pipeline; spsa holds the parameter state.
+ALTER TABLE tests ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'sprt';
+ALTER TABLE tests ADD COLUMN IF NOT EXISTS target integer;
+ALTER TABLE tests ADD COLUMN IF NOT EXISTS spsa jsonb;

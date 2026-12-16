@@ -1,7 +1,8 @@
 // Admin engine tests API. Callers are verified admins; the coordinator does the work.
 const crypto = require('node:crypto');
+const spsa = require('../engine/tests/spsa');
 const presets = {stc:{tc:'10+0.1',elo:[0,2]},ltc:{tc:'60+0.6',elo:[0.5,2.5]}};
-const summary = `id,repo,ref,sha,bench,base_sha,base_bench,tc,elo0,elo1,info,seed,state,phase,result,error,host,nps,clock,
+const summary = `id,kind,target,spsa,repo,ref,sha,bench,base_sha,base_bench,tc,elo0,elo1,info,seed,state,phase,result,error,host,nps,clock,
   pairs,bins,ldw,llr,created,updated`;
 
 class Rejection extends Error {}
@@ -43,14 +44,23 @@ async function create(db,req,userid) {
   const preset = presets[body.tc];
   if (!preset) throw new Rejection('Choose a time control');
   const info = String(body.info||'').trim().slice(0,500);
+  // SPSA: the branch plays itself with perturbed TUNE parameters for a fixed number of games.
+  let kind = 'sprt', target = null, state = null, elo = preset.elo;
+  if (body.kind==='spsa') {
+    const games = Number(body.games);
+    if (!Number.isInteger(games) || games<2 || games>800000 || games%2) throw new Rejection('Enter an even number of games, up to 800000');
+    let params;
+    try { params = spsa.parse(body.params); } catch (error) { throw new Rejection(error.message); }
+    kind = 'spsa'; target = games/2; state = spsa.create(params,target); elo = [0,0];
+  }
   await db.query('UPDATE users SET tests_repository=$2 WHERE id=$1',
     [userid,body.remember ? 'https://github.com/'+repo : null]);
   const [test,base] = await Promise.all([github(repo+'/commits/'+encodeURIComponent(ref)),
     github('official-stockfish/Stockfish/commits/master')]);
   const seed = (crypto.randomBytes(8).readBigUInt64BE()>>1n).toString();
-  const {rows} = await db.query(`INSERT INTO tests(userid,repo,ref,sha,bench,base_sha,tc,elo0,elo1,info,seed,phase)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'queued') RETURNING id`,
-    [userid,repo,ref,test.sha,bench,base.sha,preset.tc,...preset.elo,info,seed]);
+  const {rows} = await db.query(`INSERT INTO tests(userid,repo,ref,sha,bench,base_sha,tc,elo0,elo1,info,seed,phase,kind,target,spsa)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'queued',$12,$13,$14) RETURNING id`,
+    [userid,repo,ref,test.sha,bench,base.sha,preset.tc,...elo,info,seed,kind,target,state && JSON.stringify(state)]);
   return {id:rows[0].id};
 }
 

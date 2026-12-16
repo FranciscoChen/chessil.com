@@ -1,7 +1,7 @@
 // Runs admin engine tests: builds both engines on this host, then plays each
 // active test on one core of one worker host over SSH. The web app only changes
 // a test's state; this process owns phases, hosts and results.
-const {spawn,execFile} = require('node:child_process');
+const {spawn,execFile,execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const {promisify} = require('node:util');
@@ -10,6 +10,7 @@ const {setTimeout:sleep} = require('node:timers/promises');
 const zlib = require('node:zlib');
 const {fleet} = require('../show/run');
 const {bound,llr,readPair} = require('./sprt');
+const spsa = require('./spsa');
 
 const exec = promisify(execFile);
 const home = process.env.HOME;
@@ -41,10 +42,27 @@ function build(repo,sha) {
   return builds.get(sha);
 }
 
+// SPSA checks its parameters against the engine's UCI options.
+function options(binary) {
+  const uci = execFileSync(binary,{input:'uci\nquit\n',timeout:30000,encoding:'utf8'});
+  return [...uci.matchAll(/^option name (.+?) type /gm)].map(m=>m[1]);
+}
+
 async function compile(repo,sha) {
   // Static links run on every worker, whatever its glibc.
   const dir = `${cache}/static/${sha}`;
-  try { return JSON.parse(await fsp.readFile(dir+'/build.json','utf8')); } catch {}
+  try {
+    const meta = JSON.parse(await fsp.readFile(dir+'/build.json','utf8'));
+    if (!meta.options) {
+      // Builds cached before SPSA lack their option list; read it from the binary.
+      const binary = `${dir}/${meta.name}`;
+      await fsp.writeFile(binary,zlib.gunzipSync(await fsp.readFile(binary+'.gz')),{mode:0o755});
+      meta.options = options(binary);
+      await fsp.rm(binary);
+      await fsp.writeFile(dir+'/build.json',JSON.stringify(meta));
+    }
+    return meta;
+  } catch (error) { if (error.code!=='ENOENT') throw error; }
   const work = `${cache}/src/${sha}`;
   await fsp.rm(work,{recursive:true,force:true});
   await fsp.mkdir(work,{recursive:true});
@@ -62,11 +80,12 @@ async function compile(repo,sha) {
     const {stderr} = await exec(src+'/stockfish',['bench'],{cwd:src,timeout:600000});
     bench = Number(/Nodes searched\s*:\s*(\d+)/.exec(stderr)[1]);
   } catch (error) { throw new Failure(`Bench of ${sha.slice(0,8)} failed\n`+tail(error.stderr)); }
+  // SPSA checks its parameters against the engine's UCI options.
   const nets = (await fsp.readdir(src)).filter(name=>/^nn-[0-9a-f]{12}\.nnue$/.test(name));
   const name = 'stockfish-'+sha.slice(0,12)+'-static';
   await fsp.mkdir(dir,{recursive:true});
   await fsp.writeFile(`${dir}/${name}.gz`,zlib.gzipSync(await fsp.readFile(src+'/stockfish')));
-  const result = {repo,sha,name,bench,nets};
+  const result = {repo,sha,name,bench,nets,options:options(src+'/stockfish')};
   await fsp.writeFile(dir+'/build.json',JSON.stringify(result));
   await fsp.rm(work,{recursive:true,force:true});
   return result;
@@ -138,15 +157,16 @@ async function summarize(job) {
 // Claim the lowest contiguous run of pair numbers that are neither scored nor claimed.
 // A pair number is also its opening number, so every pair is played once.
 function claim(job,rounds) {
+  const last = job.test.target || Infinity;
   let first = 1;
   while (job.done.has(first) || job.claimed.has(first)) first++;
   const slots = [];
-  for (let n=first; slots.length<rounds && !job.done.has(n) && !job.claimed.has(n); n++) slots.push(n);
+  for (let n=first; n<=last && slots.length<rounds && !job.done.has(n) && !job.claimed.has(n); n++) slots.push(n);
   for (const n of slots) job.claimed.add(n);
   return slots;
 }
 
-async function record(job,pair,pgn) {
+async function record(job,pair,pgn,perturbation) {
   const {test,stats} = job;
   const points = readPair(pgn);
   if (job.done.has(pair) || job.finished) return;
@@ -155,6 +175,19 @@ async function record(job,pair,pgn) {
   stats.pairs++;
   stats.bins[points[0]+points[1]]++;
   for (const p of points) stats.ldw[p]++;
+  if (test.kind==='spsa') {
+    // Test plays θ + c·δ. Its wins minus losses over the pair drive the update.
+    spsa.update(test.spsa,perturbation,test.target,stats.pairs,points[0]+points[1]-2);
+    const done = stats.pairs>=test.target;
+    if (done) job.finished = true;
+    await db.query(`WITH saved AS (INSERT INTO test_pairs(test,pair,pgn) VALUES($1,$2,''))
+      UPDATE tests SET pairs=$3,bins=$4,ldw=$5,spsa=$6,updated=now(),
+        result=CASE WHEN $7 THEN 'done' ELSE result END,state=CASE WHEN $7 THEN 'finished' ELSE state END,
+        phase=CASE WHEN $7 THEN NULL ELSE phase END,host=CASE WHEN $7 THEN NULL ELSE host END
+      WHERE id=$1`,[test.id,pair,stats.pairs,stats.bins.slice(),stats.ldw.slice(),JSON.stringify(test.spsa),done]);
+    if (done) for (const session of job.sessions) session.child?.kill();
+    return;
+  }
   stats.llr = llr(stats.bins,test.elo0,test.elo1);
   const decision = stats.llr>=bound ? 'accepted' : stats.llr<=-bound ? 'rejected' : null;
   if (decision) job.finished = true;
@@ -177,12 +210,17 @@ async function session(job,host) {
   job.sessions.add(own);
   summarize(job).catch(console.error);
   const saved = new Set();
-  let errors = '', code = -1;
+  let errors = '', code = -1, perturbation = null;
   try {
     await Promise.all([upload(host,base),upload(host,candidate)]);
     if (job.aborted || job.finished || own.preempted) return;
     const args = {id:test.id,run:`${test.id}-${++runs}`,base:base.name,test:candidate.name,
       nets:[...new Set([...base.nets,...candidate.nets])],tc:test.tc,seed:test.seed,start:slots[0],rounds:slots.length};
+    if (test.kind==='spsa') {
+      // One perturbation per session, at the iteration it starts from.
+      perturbation = spsa.perturb(test.spsa,test.target,job.stats.pairs+1);
+      args.options = {Test:spsa.values(test.spsa,perturbation,1),Base:spsa.values(test.spsa,perturbation,-1)};
+    }
     const child = own.child = remoteCommand(host,`mkdir -p ${remote} && cd ${remote} && exec nice -n 10 timeout 21600 python3 -c `+
       quote(worker)+' '+quote(JSON.stringify(args)),{stdio:['pipe','pipe','pipe']});
     child.stderr.on('data',chunk=>{errors = (errors+chunk).slice(-4000);});
@@ -197,7 +235,7 @@ async function session(job,host) {
         const pair = slots[result.index];
         if (!pair || saved.has(pair)) throw Error('Bad worker response');
         saved.add(pair);
-        await record(job,pair,result.pgn);
+        await record(job,pair,result.pgn,perturbation);
         if (job.finished) break;
       }
     } catch (error) { errors += '\n'+error.message; }
@@ -250,11 +288,19 @@ function schedule() {
 async function prepare(job) {
   const {test} = job;
   await summarize(job);
-  job.base = await build(master,test.base_sha);
-  if (test.base_bench===null) await db.query('UPDATE tests SET base_bench=$2 WHERE id=$1',[test.id,job.base.bench]);
+  // SPSA plays the tuning branch against itself; SPRT plays it against master.
+  if (test.kind!=='spsa') {
+    job.base = await build(master,test.base_sha);
+    if (test.base_bench===null) await db.query('UPDATE tests SET base_bench=$2 WHERE id=$1',[test.id,job.base.bench]);
+  }
   job.candidate = await build(test.repo,test.sha);
   if (job.candidate.bench!==Number(test.bench))
     throw new Failure(`Bench ${job.candidate.bench} does not match the submitted ${test.bench}`);
+  if (test.kind==='spsa') {
+    job.base = job.candidate;
+    const missing = test.spsa.params.map(p=>p.name).filter(name=>!job.candidate.options.includes(name));
+    if (missing.length) throw new Failure('The engine has no UCI option for: '+missing.slice(0,10).join(', '));
+  }
   const {rows} = await db.query('SELECT pair FROM test_pairs WHERE test=$1',[test.id]);
   job.done = new Set(rows.map(row=>row.pair));
   job.ready = true;

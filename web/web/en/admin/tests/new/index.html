@@ -8,7 +8,13 @@
     <label><input name="remember" type="checkbox"> Remember my repository</label>
     <label class="ui-field">Branch or commit <input name="branch" placeholder="Taken from the link when it includes one" autocomplete="off" spellcheck="false"></label>
     <label class="ui-field">Bench <input name="bench" required inputmode="numeric" pattern="\d{5,12}" autocomplete="off"></label>
+    <label class="ui-field">Type <select name="kind"><option value="sprt">SPRT · branch vs. master</option><option value="spsa">SPSA · tune TUNE() parameters</option></select></label>
     <label class="ui-field">Time control <select name="tc"><option value="stc">STC · 10+0.1 · [0, 2] nElo</option><option value="ltc">LTC · 60+0.6 · [0.5, 2.5] nElo</option></select></label>
+    <fieldset data-spsa hidden disabled>
+      <label class="ui-field">Games <input name="games" type="number" min="2" max="800000" step="2" value="60000" required></label>
+      <label class="ui-field">Parameters <textarea name="params" rows="8" required spellcheck="false" placeholder="name, value, min, max, c_end, r_end"></textarea></label>
+      <p class="ui-muted">Paste the lines printed by the branch's TUNE(). Bounds above do not apply. α = 0.602, γ = 0.101, A = 10% of the pairs.</p>
+    </fieldset>
     <label class="ui-field">Notes <textarea name="info" rows="3" maxlength="500"></textarea></label>
     <p class="archive-stats-error" data-form-error role="alert" hidden></p>
     <div class="ui-actions"><button class="ui-button ui-primary">Submit test</button></div>

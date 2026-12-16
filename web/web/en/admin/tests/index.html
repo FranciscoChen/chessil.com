@@ -16,7 +16,12 @@
         <div class="archive-wdl" aria-hidden="true"><span data-outcome="wins"></span><span data-outcome="draws"></span><span data-outcome="losses"></span></div>
         <dl class="archive-metrics archive-outcomes"><div data-outcome="wins"><dt>Wins</dt><dd data-stat="wins">—</dd></div><div data-outcome="draws"><dt>Draws</dt><dd data-stat="draws">—</dd></div><div data-outcome="losses"><dt>Losses</dt><dd data-stat="losses">—</dd></div></dl>
       </section>
-      <section class="archive-card"><h2>SPRT</h2>
+      <section class="archive-card" data-spsa hidden><h2>SPSA</h2>
+        <dl class="archive-metrics archive-estimate"><div><dt>Progress</dt><dd data-spsa-field="progress">—</dd></div><div><dt>Games</dt><dd data-spsa-field="games">—</dd></div><div><dt>A · α · γ</dt><dd data-spsa-field="constants">—</dd></div></dl>
+        <svg viewBox="0 0 600 220" role="img" aria-label="Parameter change as a share of each range" data-spsa-chart style="width:100%;height:auto;margin-top:1rem"></svg>
+        <p class="archive-hypotheses">Change from the start value, as a share of each parameter's range</p>
+      </section>
+      <section class="archive-card" data-sprt><h2>SPRT</h2>
         <dl class="archive-metrics archive-estimate"><div><dt>Elo</dt><dd data-stat="elo">—</dd></div><div><dt>95% interval</dt><dd data-stat="interval">—</dd></div><div><dt>LOS</dt><dd data-stat="los">—</dd></div></dl>
         <dl class="archive-llr"><div><dt>LLR</dt><dd data-stat="llr">—</dd></div></dl>
         <div class="archive-gauge" aria-hidden="true"><span data-marker hidden></span></div>
@@ -37,6 +42,12 @@
         </details>
       </section>
     </div>
+  </section>
+
+  <section class="ui-panel archive-list" data-spsa-params hidden aria-labelledby="params-title">
+    <div class="archive-list-heading"><h2 id="params-title">Parameters</h2></div>
+    <div class="ui-table-wrap"><table><thead><tr><th scope="col">Name</th><th scope="col">Start</th><th scope="col">Current</th><th scope="col">Range</th><th scope="col">c<sub>k</sub></th></tr></thead>
+      <tbody></tbody></table></div>
   </section>
 
   <section class="ui-panel archive-list" aria-labelledby="tests-title">

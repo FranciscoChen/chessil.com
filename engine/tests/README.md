@@ -17,3 +17,9 @@ concurrency 1. Pairs are scored as they finish, in any order.
 
 Pause and stop close the SSH session, which ends fastchess on the worker. A resumed test
 replays only its unscored pairs with the same seed.
+
+SPSA runs (`spsa.js`) follow Fishtest. Each parameter line is `name, value, min, max, c_end, r_end`,
+as printed by the branch's `TUNE()`. The branch plays itself: Test uses θ + c_k·δ and Base uses
+θ − c_k·δ, with one random δ = ±1 per parameter for each session. After each color-reversed pair,
+θ += a_k / c_k · (wins − losses) · δ, with α = 0.602, γ = 0.101 and A = 10% of the pairs. Runs stop
+after the requested number of games. Parameters must exist as UCI options of the build.
