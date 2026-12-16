@@ -43,6 +43,8 @@ async function create(db,req,userid) {
   const preset = presets[body.tc];
   if (!preset) throw new Rejection('Choose a time control');
   const info = String(body.info||'').trim().slice(0,500);
+  await db.query('UPDATE users SET tests_repository=$2 WHERE id=$1',
+    [userid,body.remember ? 'https://github.com/'+repo : null]);
   const [test,base] = await Promise.all([github(repo+'/commits/'+encodeURIComponent(ref)),
     github('official-stockfish/Stockfish/commits/master')]);
   const seed = (crypto.randomBytes(8).readBigUInt64BE()>>1n).toString();
@@ -71,6 +73,10 @@ exports.serve = async function(db,req,res,headers,userid) {
         db.query("SELECT host,cores,slots,used,online,updated>now()-interval '60 seconds' AS live FROM test_hosts ORDER BY host")
       ]);
       return json(200,{tests:tests.rows,hosts:hosts.rows});
+    }
+    if (req.method==='GET' && path==='/admin/api/tests/repository') {
+      const {rows} = await db.query('SELECT tests_repository FROM users WHERE id=$1',[userid]);
+      return json(200,{repository:rows[0]?.tests_repository || null});
     }
     if (req.method==='POST' && path==='/admin/api/tests') return json(201,await create(db,req,userid));
     const pgn = /^\/admin\/api\/tests\/(\d{1,9})\/(\d{1,7})\.pgn$/.exec(path);

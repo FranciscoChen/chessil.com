@@ -14,24 +14,19 @@
   const form = document.querySelector('[data-new-test]');
   if (form) {
     const error = form.querySelector('[data-form-error]');
-    const key = 'chessil-tests-repository';
-    const saved = localStorage.getItem(key);
-    if (saved) {
-      form.elements.repo.value = saved;
+    fetch('/admin/api/tests/repository').then(response=>response.json()).then(({repository})=>{
+      if (!repository || form.elements.repo.value) return;
+      form.elements.repo.value = repository;
       form.elements.remember.checked = true;
       form.elements.branch.focus();
-    }
+    }).catch(()=>{});
     form.onsubmit = async event => {
       event.preventDefault();
       const button = form.querySelector('button');
       button.disabled = true;
       error.hidden = true;
       try {
-        const {id} = await post('/admin/api/tests',Object.fromEntries(new FormData(form)));
-        // Keep only the repository, without the branch or commit part of the link.
-        const repository = form.elements.repo.value.trim().replace(/\/(?:tree|commit)\/.*$/,'').replace(/\/$/,'');
-        if (form.elements.remember.checked) localStorage.setItem(key,repository);
-        else localStorage.removeItem(key);
+        const {id} = await post('/admin/api/tests',{...Object.fromEntries(new FormData(form)),remember:form.elements.remember.checked});
         location.href = '/admin/tests?id='+id;
       } catch (failure) {
         error.textContent = failure.message;

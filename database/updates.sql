@@ -314,3 +314,6 @@ CREATE TABLE IF NOT EXISTS test_hosts (
     online boolean NOT NULL,
     updated timestamptz NOT NULL DEFAULT now()
 );
+
+-- Repository an admin chose to prefill on the new test form.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS tests_repository text;
