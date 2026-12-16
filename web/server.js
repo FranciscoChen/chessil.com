@@ -204,11 +204,12 @@ var server = http.createServer(function (req, res) {
      useragent:'',
    };*/
   const resHeaders = require('./isolation')(req.url);
-  if (req.method === 'GET' && req.url === '/show') {
-    res.writeHead(302,{Location:'/en/database?series=show'});
+  if (req.method === 'GET' && /^\/show(?:\?|$)/.test(req.url)) {
+    const run = new URL(req.url,'http://localhost').searchParams.get('run');
+    res.writeHead(302,{Location:'/en/database?series=show'+(run ? '&run='+encodeURIComponent(run) : '')});
     return res.end();
   }
-  if (req.method === 'GET' && /^\/api\/show(?:\/\d{1,6}\.pgn)?$/.test(req.url))
+  if (req.method === 'GET' && /^\/api\/show(?:\/runs|\/\d{1,6}\.pgn)?(?:\?.*)?$/.test(req.url))
     return require('./show').serve(lobbyDb,req,res,resHeaders);
 
 
