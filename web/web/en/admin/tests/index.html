@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ChessiL · Tests</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/archive.css"><script src="/js/connections.js"></script><script src="/js/header.js"></script><script src="/js/load.js"></script><script defer src="/js/tests.js"></script></head><body><!-- component:header -->
+<main id="main-content" class="ui-page ui-layout-database" data-archive data-tests>
+  <header class="archive-heading"><div><p class="eyebrow">Admin · SPRT vs. Stockfish master</p>
+    <h1>Tests</h1>
+    <p class="archive-control"><span data-fleet="cores">—</span><span data-fleet="workers">—</span><span data-fleet="status" role="status">Loading…</span></p>
+  </div><a class="ui-button ui-primary" href="/admin/tests/new">New test</a></header>
+
+  <section class="ui-panel archive-list" data-detail hidden aria-labelledby="test-title">
+    <div class="archive-list-heading"><div><p class="eyebrow" data-field="state"></p><h2 id="test-title" data-field="title"></h2>
+      <p class="archive-control"><span data-field="tc"></span><span>1T · 16 MiB</span><span data-field="phase"></span></p></div>
+      <div class="ui-actions" data-actions></div></div>
+    <p class="archive-stats-error" data-field="error" role="alert" hidden></p>
+    <div class="archive-overview">
+      <section class="archive-card"><h2>Results</h2>
+        <dl class="archive-metrics archive-totals"><div><dt>Games</dt><dd data-stat="games">—</dd></div><div><dt>Score</dt><dd data-stat="score">—</dd></div><div><dt>Pairs</dt><dd data-stat="pairs">—</dd></div></dl>
+        <div class="archive-wdl" aria-hidden="true"><span data-outcome="wins"></span><span data-outcome="draws"></span><span data-outcome="losses"></span></div>
+        <dl class="archive-metrics archive-outcomes"><div data-outcome="wins"><dt>Wins</dt><dd data-stat="wins">—</dd></div><div data-outcome="draws"><dt>Draws</dt><dd data-stat="draws">—</dd></div><div data-outcome="losses"><dt>Losses</dt><dd data-stat="losses">—</dd></div></dl>
+      </section>
+      <section class="archive-card"><h2>SPRT</h2>
+        <dl class="archive-metrics archive-estimate"><div><dt>Elo</dt><dd data-stat="elo">—</dd></div><div><dt>95% interval</dt><dd data-stat="interval">—</dd></div><div><dt>LOS</dt><dd data-stat="los">—</dd></div></dl>
+        <dl class="archive-llr"><div><dt>LLR</dt><dd data-stat="llr">—</dd></div></dl>
+        <div class="archive-gauge" aria-hidden="true"><span data-marker hidden></span></div>
+        <div class="archive-gauge-labels" aria-hidden="true"><span>−2.94</span><span>0</span><span>+2.94</span></div>
+        <p class="archive-hypotheses" data-field="bounds"></p>
+      </section>
+      <section class="archive-pairs" aria-label="Points per opening pair">
+        <form data-download><label class="ui-field">Pair <input type="number" min="1" required name="pair" disabled></label>
+          <button class="ui-button ui-secondary" disabled>PGN × 2</button></form>
+        <div><h2>Points per opening pair</h2>
+          <dl class="archive-bins">
+            <div data-bin="0"><dt>0</dt><dd>—</dd></div><div data-bin="1"><dt>½</dt><dd>—</dd></div><div data-bin="2"><dt>1</dt><dd>—</dd></div><div data-bin="3"><dt>1½</dt><dd>—</dd></div><div data-bin="4"><dt>2</dt><dd>—</dd></div>
+          </dl></div>
+        <details class="archive-method" open><summary>Method</summary>
+          <p data-field="sources"></p>
+          <p data-field="clock"></p>
+          <p><a href="https://github.com/official-stockfish/books/blob/master/UHO_Lichess_4852_v1.epd.zip">UHO_Lichess_4852_v1.epd</a> · fastchess 7fe3497 · color-reversed pairs · seed <code data-field="seed"></code></p>
+        </details>
+      </section>
+    </div>
+  </section>
+
+  <section class="ui-panel archive-list" aria-labelledby="tests-title">
+    <div class="archive-list-heading"><h2 id="tests-title">All tests</h2>
+      <nav class="ui-filters" aria-label="Test state" data-filters>
+        <button class="ui-button ui-secondary" data-filter="active" aria-pressed="true">Active</button>
+        <button class="ui-button ui-secondary" data-filter="paused">Paused</button>
+        <button class="ui-button ui-secondary" data-filter="finished">Finished</button>
+        <button class="ui-button ui-secondary" data-filter="failed">Failed</button>
+      </nav></div>
+    <div class="ui-table-wrap"><table><thead><tr><th scope="col">Test</th><th scope="col">Games</th><th scope="col">Elo · LLR</th><th scope="col">Worker</th><th scope="col">Actions</th></tr></thead>
+      <tbody data-list></tbody></table></div>
+    <p data-list-status role="status"></p>
+  </section>
+
+  <section class="ui-panel archive-list" aria-labelledby="workers-title">
+    <div class="archive-list-heading"><h2 id="workers-title">Workers</h2></div>
+    <div class="ui-table-wrap"><table><thead><tr><th scope="col">Host</th><th scope="col">Cores</th><th scope="col">Test slots</th><th scope="col">Status</th></tr></thead>
+      <tbody data-hosts></tbody></table></div>
+  </section>
+</main>
+<!-- component:footer --></body></html>

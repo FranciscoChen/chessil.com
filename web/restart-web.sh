@@ -29,12 +29,18 @@ done
 
 echo "Web instances restarted."
 
-# Keep ongoing assignments across unrelated site deployments.
+# Show is paused; its committed pairs and checkpoint stay in the database.
 cd "$(dirname "$0")/.."
-unit=chessil-show-coordinator.service
-stamp="$HOME/.cache/chessil/show-coordinator.sha256"
+if systemctl is-enabled --quiet chessil-show-coordinator.service; then
+  sudo systemctl disable --now chessil-show-coordinator.service
+fi
+
+# Restart the tests coordinator only when it changes. Active tests resume from
+# their last scored pair; unfinished pairs are replayed.
+unit=chessil-tests-coordinator.service
+stamp="$HOME/.cache/chessil/tests-coordinator.sha256"
 mkdir -p "$(dirname "$stamp")"
-version=$(sha256sum engine/show/{run.js,sprt.js,worker.py} shared/show-stc.js "web/systemd/$unit" | sha256sum)
+version=$(sha256sum engine/tests/{coordinator.js,sprt.js,worker.py} engine/show/{run.js,sprt.js} "web/systemd/$unit" | sha256sum)
 if [[ ! -f "$stamp" || $(cat "$stamp") != "$version" ]]; then
   sudo install -m 0644 "web/systemd/$unit" /etc/systemd/system/
   sudo systemctl daemon-reload

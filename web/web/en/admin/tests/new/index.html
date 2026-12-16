@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ChessiL · New test</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/archive.css"><script src="/js/connections.js"></script><script src="/js/header.js"></script><script src="/js/load.js"></script><script defer src="/js/tests.js"></script></head><body><!-- component:header -->
+<main id="main-content" class="ui-page ui-layout-database">
+  <header class="archive-heading"><div><p class="eyebrow">Admin · Tests</p><h1>New test</h1>
+    <p class="archive-control"><span>vs. official-stockfish master</span><span>1 core</span><span>SPRT α = β = 5%</span></p></div>
+    <a class="ui-button ui-secondary" href="/admin/tests">All tests</a></header>
+  <form class="ui-panel archive-card" data-new-test>
+    <label class="ui-field">Repository <input name="repo" type="url" required placeholder="https://github.com/user/Stockfish/tree/branch" autocomplete="off" spellcheck="false"></label>
+    <label class="ui-field">Branch or commit <input name="branch" placeholder="Taken from the link when it includes one" autocomplete="off" spellcheck="false"></label>
+    <label class="ui-field">Bench <input name="bench" required inputmode="numeric" pattern="\d{5,12}" autocomplete="off"></label>
+    <label class="ui-field">Time control <select name="tc"><option value="stc">STC · 10+0.1 · [0, 2] nElo</option><option value="ltc">LTC · 60+0.6 · [0.5, 2.5] nElo</option></select></label>
+    <label class="ui-field">Notes <textarea name="info" rows="3" maxlength="500"></textarea></label>
+    <p class="archive-stats-error" data-form-error role="alert" hidden></p>
+    <div class="ui-actions"><button class="ui-button ui-primary">Submit test</button></div>
+  </form>
+</main>
+<!-- component:footer --></body></html>

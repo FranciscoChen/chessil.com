@@ -1,0 +1,15 @@
+[Unit]
+Description=ChessiL admin engine tests coordinator
+After=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/chessil.com
+ExecStart=/usr/bin/node /home/ubuntu/chessil.com/engine/tests/coordinator.js
+Restart=on-failure
+RestartSec=15
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

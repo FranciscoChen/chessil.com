@@ -270,3 +270,47 @@ CREATE TABLE IF NOT EXISTS show_fleet (
     capacity integer NOT NULL,
     updated timestamptz NOT NULL DEFAULT now()
 );
+
+-- Admin engine tests: one branch against official Stockfish master, one core each.
+CREATE TABLE IF NOT EXISTS tests (
+    id serial PRIMARY KEY,
+    userid bigint NOT NULL,
+    repo text NOT NULL,
+    ref text NOT NULL,
+    sha text NOT NULL,
+    bench bigint NOT NULL,
+    base_sha text NOT NULL,
+    base_bench bigint,
+    tc text NOT NULL,
+    elo0 double precision NOT NULL,
+    elo1 double precision NOT NULL,
+    info text NOT NULL DEFAULT '',
+    seed text NOT NULL,
+    state text NOT NULL DEFAULT 'active' CHECK (state IN ('active','paused','stopped','finished','failed')),
+    phase text,
+    result text,
+    error text,
+    host text,
+    nps double precision,
+    clock text,
+    pairs integer NOT NULL DEFAULT 0,
+    bins integer[] NOT NULL DEFAULT '{0,0,0,0,0}',
+    ldw integer[] NOT NULL DEFAULT '{0,0,0}',
+    llr double precision NOT NULL DEFAULT 0,
+    created timestamptz NOT NULL DEFAULT now(),
+    updated timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS test_pairs (
+    test integer NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
+    pair integer NOT NULL,
+    pgn text NOT NULL,
+    PRIMARY KEY (test, pair)
+);
+CREATE TABLE IF NOT EXISTS test_hosts (
+    host text PRIMARY KEY,
+    cores integer NOT NULL,
+    slots integer NOT NULL,
+    used integer NOT NULL,
+    online boolean NOT NULL,
+    updated timestamptz NOT NULL DEFAULT now()
+);

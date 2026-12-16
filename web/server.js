@@ -619,6 +619,10 @@ function route(filename, mime, ext, res, req, resHeaders, sessiondata) {
     loggedin(filename, mime, ext, res, req, resHeaders, sessiondata)
     return
   }
+  if (req.url.startsWith('/admin/api/tests')) {
+    requireAdmin(sessiondata, req, res, 'json', () => require('./tests').serve(lobbyDb, req, res, resHeaders, sessiondata[1]))
+    return
+  }
   if (req.url === '/admin/user' && req.method === 'POST') {
     adminUser(filename, mime, ext, res, req, resHeaders, sessiondata)
     return
