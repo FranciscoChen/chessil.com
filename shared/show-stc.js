@@ -1,5 +1,5 @@
 module.exports = {
-  series:'root-tm-f3dfb541-873099d5241b-stc-1',
-  parent:'702af649a8b631d5d8d9c7aca7331ea0c73d4118',
+  series:'qptable-91a5b85-578411831a20-stc-1',
+  parent:'84eda064146c63fa3b75464ad423d6bffce4d659',
   book:'UHO_Lichess_4852_v1.epd'
 };

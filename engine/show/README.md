@@ -1,10 +1,12 @@
 # Show STC
 
-The two GPLv3 Stockfish builds share [702af649a8b6](https://github.com/official-stockfish/Stockfish/tree/702af649a8b631d5d8d9c7aca7331ea0c73d4118).
+The two GPLv3 Stockfish builds share [84eda064146c](https://github.com/official-stockfish/Stockfish/tree/84eda064146c63fa3b75464ad423d6bffce4d659).
 Apply bt4.patch to that revision for the challenger only. Build each from src with
+The patch is Stockfish commit 91a5b8535fb27ea29fb69376a7c98c305bf728c0.
+The base and challenger bench signatures are 2447458 and 2232705.
 `CXXFLAGS=-DNNUE_EMBEDDING_OFF make -j1 build ARCH=x86-64-bmi2 COMP=gcc COMPCXX=g++-12`.
-The engine host runs AMD EPYC Milan. Both use the same external default NNUE.
-The Root + TM challenger embeds BT4 table 873099d5241b. It orders quiet root moves on the first iteration and shares the root scores with the confidence-based soft time limit.
+Both packages were built on AMD EPYC Milan. They use the same external default NNUE.
+The Root + TM challenger embeds BT4 table 578411831a20. It orders quiet root moves on the first iteration and shares the root scores with the confidence-based soft time limit.
 
 [Fastchess source](https://github.com/Disservin/fastchess/tree/7fe3497eac7cbd71cba50452945d4c405bb52f5d)
 is pinned to the Fishtest worker revision. Built in app on Milan with

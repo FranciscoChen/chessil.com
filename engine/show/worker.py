@@ -15,18 +15,31 @@ import threading
 
 lock = open('show.lock', 'a')
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-# Standby workers cache the previous challenger. Pin the new one under the match lock.
-candidate = Path('stockfish-bt4')
-expected = 'f3dfb5415a482731f23713f729ab3b7498543e2fd93f30c5f80fd51424c3d631'
-if not candidate.exists() or hashlib.sha256(candidate.read_bytes()).hexdigest() != expected:
-    url = 'https://raw.githubusercontent.com/FranciscoChen/chessil.com/75464de0f56277b60fc6b8ca6747b7d765dafec5/engine/show/stockfish-bt4.gz'
-    data = gzip.decompress(subprocess.check_output(['curl','-fsSL','--max-time','90',url]))
+def install(name, expected, url, compressed=False):
+    path = Path(name)
+    if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == expected:
+        return
+    data = subprocess.check_output(['curl', '-fsSL', '--retry', '2', '--max-time', '120', url])
+    if compressed:
+        data = gzip.decompress(data)
     if hashlib.sha256(data).hexdigest() != expected:
-        sys.exit('Wrong Show challenger')
-    tmp = candidate.with_suffix('.part')
+        sys.exit(f'Wrong Show asset: {name}')
+    tmp = path.with_suffix('.part')
     tmp.write_bytes(data)
-    tmp.chmod(0o700)
-    tmp.replace(candidate)
+    tmp.chmod(0o700 if compressed else 0o600)
+    tmp.replace(path)
+
+
+assets = 'https://raw.githubusercontent.com/FranciscoChen/chessil.com/e26309a187aa0b2a64b43b6bfcefa5534544b651/engine/show/'
+install('stockfish-bt4', 'b0bb29ed956800b24f31b1b9b615b88b9d9bc8d75541e78df0b21a99ddd0272f', assets + 'stockfish-bt4.gz', compressed=True)
+install('stockfish-master', '91399e4e3d7156b86b2cc95f1c7e022993b8b9c74098accb4aa4b1e8cb10c04a',
+        assets + 'stockfish-master.gz', compressed=True)
+net = 'nn-f12a5c2e781c.nnue'
+cached_net = Path.home() / 'show-l5-84eda064146c' / net
+if not Path(net).exists() and cached_net.is_file():
+    Path(net).symlink_to(cached_net)
+install(net, 'f12a5c2e781cc2a11751a2773ecf4be9eb5e83b0c6512e03df6b971bda76c982',
+        'https://tests.stockfishchess.org/api/nn/' + net)
 
 args = json.loads(sys.argv[1])
 pgn = Path('batch.pgn')

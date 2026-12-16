@@ -28,6 +28,6 @@ exports.render = (lang,t,series) => {
       <p id="show-fleet"></p>
       <p>Seed <code id="show-seed"></code> · <span id="show-clock"></span></p>
       <p><a href="https://github.com/official-stockfish/Stockfish/tree/${parent}">Stockfish ${parent.slice(0,12)}</a> ·
-      <a href="https://github.com/FranciscoChen/chessil.com/tree/main/engine/show">Root + TM · BT4 table 873099d5241b</a> · NNUE 6abd563d6cfa</p>
+      <a href="https://github.com/FranciscoChen/Stockfish/commit/91a5b8535fb27ea29fb69376a7c98c305bf728c0">Quiet policy table 578411831a20</a> · NNUE f12a5c2e781c</p>
     </section><script defer src="/js/show.js"></script></main>`;
 };

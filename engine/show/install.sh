@@ -11,7 +11,7 @@ for bin in fastchess stockfish-master stockfish-bt4; do
   gzip -dc "$bin.gz" >"$tmp/$bin"
   chmod 755 "$tmp/$bin"
 done
-net=nn-6abd563d6cfa.nnue
+net=nn-f12a5c2e781c.nnue
 if [[ -f "$dir/$net" ]]; then
   ln "$dir/$net" "$tmp/$net"
 elif [[ -f "$HOME/v6-policy/bt4-v11-d32/$net" ]]; then
@@ -27,10 +27,10 @@ else
 fi
 (cd "$tmp" && sha256sum -c <<'HASHES'
 4e298f11e8acfa106babe02968f2e61582145e7874c59284690b20b9650e0e07  UHO_Lichess_4852_v1.epd.zip
-6abd563d6cfaffd0d648c21bfd0417a90984907ea824c45cf21da6d211a708df  nn-6abd563d6cfa.nnue
+f12a5c2e781cc2a11751a2773ecf4be9eb5e83b0c6512e03df6b971bda76c982  nn-f12a5c2e781c.nnue
 73fbcf27e8e9d24fa8c33e5bd4412f2505e90057c0c5caa4cc4377f3f07d6f1b  fastchess
-7c857b7d8874051b8411c8969d92fb664a31744b71477acd2b951b51ecacee07  stockfish-master
-f3dfb5415a482731f23713f729ab3b7498543e2fd93f30c5f80fd51424c3d631  stockfish-bt4
+91399e4e3d7156b86b2cc95f1c7e022993b8b9c74098accb4aa4b1e8cb10c04a  stockfish-master
+b0bb29ed956800b24f31b1b9b615b88b9d9bc8d75541e78df0b21a99ddd0272f  stockfish-bt4
 HASHES
 )
 "$tmp/fastchess" --version
