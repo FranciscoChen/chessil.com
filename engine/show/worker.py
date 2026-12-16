@@ -30,8 +30,8 @@ def install(name, expected, url, compressed=False):
     tmp.replace(path)
 
 
-assets = 'https://raw.githubusercontent.com/FranciscoChen/chessil.com/e26309a187aa0b2a64b43b6bfcefa5534544b651/engine/show/'
-install('stockfish-bt4', 'b0bb29ed956800b24f31b1b9b615b88b9d9bc8d75541e78df0b21a99ddd0272f', assets + 'stockfish-bt4.gz', compressed=True)
+assets = 'https://raw.githubusercontent.com/FranciscoChen/chessil.com/47523388cba63ea39ebbd09de992978c7f47ad69/engine/show/'
+install('stockfish-bt4', '9e7305071a5a344b8d29549515dee8022b29537cb38b294cc5d4e961a91ec675', assets + 'stockfish-bt4.gz', compressed=True)
 install('stockfish-master', '91399e4e3d7156b86b2cc95f1c7e022993b8b9c74098accb4aa4b1e8cb10c04a',
         assets + 'stockfish-master.gz', compressed=True)
 net = 'nn-f12a5c2e781c.nnue'
