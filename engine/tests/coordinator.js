@@ -15,7 +15,6 @@ const exec = promisify(execFile);
 const home = process.env.HOME;
 const cache = home+'/.cache/chessil-tests';
 const remote = '.cache/chessil-tests';
-const rounds = 32;
 const master = 'official-stockfish/Stockfish';
 const worker = fs.readFileSync(__dirname+'/worker.py','utf8');
 const ssh = ['-T','-oBatchMode=yes','-oConnectTimeout=8','-oStrictHostKeyChecking=yes',
@@ -77,18 +76,32 @@ function remoteCommand(host,command,options) {
 }
 const closed = child => new Promise(resolve=>{child.on('close',resolve);child.on('error',()=>resolve(-1));});
 
-async function push(host,binaries) {
-  for (const {sha,name} of binaries) {
-    const child = remoteCommand(host,`mkdir -p ${remote} && cd ${remote} && if [ -x ${name} ]; then cat >/dev/null; `+
-      `else gzip -dc > .${name}.part && chmod 755 .${name}.part && mv .${name}.part ${name}; fi`,{stdio:['pipe','ignore','ignore']});
-    child.stdin.on('error',()=>{});
-    fs.createReadStream(`${cache}/builds/${sha}/${name}.gz`).pipe(child.stdin);
-    if (await closed(child)!==0) throw Error('Upload to '+host+' failed');
+// Concurrent sessions can target the same host and binary; upload each once.
+const uploads = new Map();
+function upload(host,{sha,name}) {
+  const key = host+' '+name;
+  if (!uploads.has(key)) {
+    const done = (async()=>{
+      const child = remoteCommand(host,`mkdir -p ${remote} && cd ${remote} && if [ -x ${name} ]; then cat >/dev/null; `+
+        `else gzip -dc > .${name}.part && chmod 755 .${name}.part && mv .${name}.part ${name}; fi`,{stdio:['pipe','ignore','ignore']});
+      child.stdin.on('error',()=>{});
+      fs.createReadStream(`${cache}/builds/${sha}/${name}.gz`).pipe(child.stdin);
+      if (await closed(child)!==0) throw Error('Upload to '+host+' failed');
+    })();
+    uploads.set(key,done);
+    done.catch(()=>uploads.delete(key));
   }
+  return uploads.get(key);
 }
 
-const used = host => [...jobs.values()].filter(job=>job.host===host).length;
-const free = host => hosts.get(host).online ? hosts.get(host).slots-used(host) : 0;
+// Every slot is one single-core session. Hosts that just failed cool down.
+const sessions = new Set();
+const cooling = new Map();
+const used = host => [...sessions].filter(session=>session.host===host).length;
+const free = host => {
+  const info = hosts.get(host);
+  return info.online && !(cooling.get(host)>Date.now()) ? info.slots-used(host) : 0;
+};
 
 async function probe() {
   await Promise.all(fleet().map(async ({host})=>{
@@ -111,123 +124,167 @@ async function heartbeat() {
       [host,cores,slots,used(host),online]);
 }
 
-const setPhase = (id,phase,host=null) =>
-  db.query("UPDATE tests SET phase=$2,host=$3,updated=now() WHERE id=$1 AND state='active'",[id,phase,host]);
-
-async function acquire(test,job) {
-  let waiting = false;
-  while (!job.aborted) {
-    const [host] = [...hosts.keys()].filter(free).sort((a,b)=>free(b)-free(a));
-    if (host) {
-      job.host = host;
-      return host;
-    }
-    if (!waiting) await setPhase(test.id,'waiting');
-    waiting = true;
-    await sleep(5000);
-  }
+// Summarize a test's sessions as "host ×n · host" for the tests page.
+async function summarize(job) {
+  const counts = {};
+  for (const session of job.sessions) counts[session.host] = (counts[session.host]||0)+1;
+  const text = Object.entries(counts).map(([host,n])=>n>1 ? host+' ×'+n : host).join(' · ') || null;
+  await db.query("UPDATE tests SET phase=$2,host=$3,updated=now() WHERE id=$1 AND state='active'",
+    [job.test.id,job.ready ? (text ? 'running' : 'waiting') : 'building',text]);
 }
 
-// One SSH session plays up to `rounds` pairs; each finished pair is scored at once.
-async function play(test,job,host,stats,base,candidate) {
-  const args = {id:test.id,base:base.name,test:candidate.name,nets:[...new Set([...base.nets,...candidate.nets])],
-    tc:test.tc,seed:test.seed,start:stats.pairs+1,rounds};
-  const child = remoteCommand(host,`mkdir -p ${remote} && cd ${remote} && exec nice -n 10 timeout 21600 python3 -c `+
-    quote(worker)+' '+quote(JSON.stringify(args)),{stdio:['pipe','pipe','pipe']});
-  job.child = child;
-  let errors = '';
-  child.stderr.on('data',chunk=>{errors = (errors+chunk).slice(-4000);});
-  const done = closed(child);
-  let saved = 0;
+// Claim the lowest contiguous run of pair numbers that are neither scored nor claimed.
+// A pair number is also its opening number, so every pair is played once.
+function claim(job,rounds) {
+  let first = 1;
+  while (job.done.has(first) || job.claimed.has(first)) first++;
+  const slots = [];
+  for (let n=first; slots.length<rounds && !job.done.has(n) && !job.claimed.has(n); n++) slots.push(n);
+  for (const n of slots) job.claimed.add(n);
+  return slots;
+}
+
+async function record(job,pair,pgn) {
+  const {test,stats} = job;
+  const points = readPair(pgn);
+  if (job.done.has(pair) || job.finished) return;
+  job.done.add(pair);
+  stats.pairs++;
+  stats.bins[points[0]+points[1]]++;
+  for (const p of points) stats.ldw[p]++;
+  stats.llr = llr(stats.bins,test.elo0,test.elo1);
+  const decision = stats.llr>=bound ? 'accepted' : stats.llr<=-bound ? 'rejected' : null;
+  if (decision) job.finished = true;
+  await db.query(`WITH saved AS (INSERT INTO test_pairs(test,pair,pgn) VALUES($1,$2,$3))
+    UPDATE tests SET pairs=$4,bins=$5,ldw=$6,llr=$7,updated=now(),
+      result=coalesce($8,result),state=CASE WHEN $8::text IS NULL THEN state ELSE 'finished' END,
+      phase=CASE WHEN $8::text IS NULL THEN phase END,host=CASE WHEN $8::text IS NULL THEN host END
+    WHERE id=$1`,[test.id,pair,pgn,stats.pairs,stats.bins.slice(),stats.ldw.slice(),stats.llr,decision]);
+  if (decision) for (const session of job.sessions) session.child?.kill();
+}
+
+let runs = 0;
+async function session(job,host) {
+  const {test,base,candidate} = job;
+  const rounds = test.tc==='10+0.1' ? 16 : 4;
+  const slots = claim(job,rounds);
+  if (!slots.length) return;
+  const own = {job,host,child:null,preempted:false};
+  sessions.add(own);
+  job.sessions.add(own);
+  summarize(job).catch(console.error);
+  const saved = new Set();
+  let errors = '', code = -1;
   try {
-    for await (const line of createInterface({input:child.stdout})) {
-      const result = JSON.parse(line);
-      if ('nps' in result) {
-        await db.query('UPDATE tests SET nps=$2,clock=$3,updated=now() WHERE id=$1',[test.id,result.nps,result.tc]);
-        continue;
+    await Promise.all([upload(host,base),upload(host,candidate)]);
+    if (job.aborted || job.finished || own.preempted) return;
+    const args = {id:test.id,run:`${test.id}-${++runs}`,base:base.name,test:candidate.name,
+      nets:[...new Set([...base.nets,...candidate.nets])],tc:test.tc,seed:test.seed,start:slots[0],rounds:slots.length};
+    const child = own.child = remoteCommand(host,`mkdir -p ${remote} && cd ${remote} && exec nice -n 10 timeout 21600 python3 -c `+
+      quote(worker)+' '+quote(JSON.stringify(args)),{stdio:['pipe','pipe','pipe']});
+    child.stderr.on('data',chunk=>{errors = (errors+chunk).slice(-4000);});
+    const done = closed(child);
+    try {
+      for await (const line of createInterface({input:child.stdout})) {
+        const result = JSON.parse(line);
+        if ('nps' in result) {
+          await db.query('UPDATE tests SET nps=$2,clock=$3 WHERE id=$1',[test.id,result.nps,result.tc]);
+          continue;
+        }
+        const pair = slots[result.index];
+        if (!pair || saved.has(pair)) throw Error('Bad worker response');
+        saved.add(pair);
+        await record(job,pair,result.pgn);
+        if (job.finished) break;
       }
-      const pair = args.start+result.index;
-      if (pair!==stats.pairs+1) throw Error('Out of sequence');
-      const points = readPair(result.pgn);
-      stats.pairs = pair;
-      stats.bins[points[0]+points[1]]++;
-      for (const p of points) stats.ldw[p]++;
-      stats.llr = llr(stats.bins,test.elo0,test.elo1);
-      const decision = stats.llr>=bound ? 'accepted' : stats.llr<=-bound ? 'rejected' : null;
-      await db.query(`WITH saved AS (INSERT INTO test_pairs(test,pair,pgn) VALUES($1,$2,$3))
-        UPDATE tests SET pairs=$2,bins=$4,ldw=$5,llr=$6,updated=now(),
-          result=coalesce($7,result),state=CASE WHEN $7::text IS NULL THEN state ELSE 'finished' END,
-          phase=CASE WHEN $7::text IS NULL THEN phase END,host=CASE WHEN $7::text IS NULL THEN host END
-        WHERE id=$1`,[test.id,pair,result.pgn,stats.bins,stats.ldw,stats.llr,decision]);
-      saved++;
-      if (decision) {
-        job.finished = true;
-        break;
-      }
-    }
+    } catch (error) { errors += '\n'+error.message; }
+    child.kill();
+    code = await done;
   } catch (error) {
     errors += '\n'+error.message;
+  } finally {
+    for (const n of slots) job.claimed.delete(n);
+    sessions.delete(own);
+    job.sessions.delete(own);
+    if (!job.aborted && !job.finished && !own.preempted && !(code===0 && saved.size===slots.length)) {
+      console.error('Test',test.id,'on',host,'stopped early:',tail(errors));
+      job.failures = saved.size ? 0 : job.failures+1;
+      cooling.set(host,Date.now()+120000);
+      if (job.failures>=5) job.fail(new Failure('Workers keep failing\n'+tail(errors)));
+    } else if (saved.size) job.failures = 0;
+    summarize(job).catch(console.error);
   }
-  child.kill();
-  const code = await done;
-  return {saved,complete:job.finished || (code===0 && saved===rounds),errors};
 }
 
-async function runTest(test,job) {
-  await setPhase(test.id,'building');
-  const base = await build(master,test.base_sha);
-  if (test.base_bench===null) await db.query('UPDATE tests SET base_bench=$2 WHERE id=$1',[test.id,base.bench]);
-  const candidate = await build(test.repo,test.sha);
-  if (candidate.bench!==Number(test.bench))
-    throw new Failure(`Bench ${candidate.bench} does not match the submitted ${test.bench}`);
-  const stats = {pairs:test.pairs,bins:test.bins.slice(),ldw:test.ldw.slice(),llr:test.llr};
-  let host = null, failures = 0;
-  while (!job.aborted && !job.finished) {
-    if (!host) {
-      host = await acquire(test,job);
-      if (!host) return;
-      await setPhase(test.id,'running',host);
-      try { await push(host,[base,candidate]); }
-      catch (error) {
-        console.error('Test',test.id,error.message);
-        job.host = host = null;
-        await sleep(30000);
-        continue;
-      }
+// Share every free slot among ready tests, oldest first for the remainder.
+// A test below its share takes a slot from the test furthest above its own.
+function schedule() {
+  const ready = [...jobs.values()].filter(job=>job.ready && !job.aborted && !job.finished).sort((a,b)=>a.test.id-b.test.id);
+  if (!ready.length) return;
+  const total = [...hosts.keys()].reduce((sum,host)=>sum+free(host)+used(host),0);
+  const share = (job,i) => Math.floor(total/ready.length)+(i<total%ready.length ? 1 : 0);
+  ready.forEach((job,i)=>{job.share = share(job,i);});
+  for (const job of ready) {
+    while (job.sessions.size<job.share) {
+      const [host] = [...hosts.keys()].filter(free).sort((a,b)=>free(b)-free(a));
+      if (!host) break;
+      session(job,host);
     }
-    const {saved,complete,errors} = await play(test,job,host,stats,base,candidate);
-    if (job.aborted || complete) continue;
-    console.error('Test',test.id,'on',host,'stopped early:',tail(errors));
-    failures = saved ? 0 : failures+1;
-    if (failures>=3) throw new Failure('Worker failed on '+host+'\n'+tail(errors));
-    // Move to another host after a failed session.
-    job.host = host = null;
-    await sleep(30000);
   }
+  if ([...sessions].some(s=>s.preempted)) return;
+  const starved = ready.find(job=>job.sessions.size<job.share);
+  const rich = ready.filter(job=>job.sessions.size>job.share).sort((a,b)=>(b.sessions.size-b.share)-(a.sessions.size-a.share))[0];
+  if (starved && rich) {
+    const victim = [...rich.sessions].at(-1);
+    victim.preempted = true;
+    victim.child?.kill();
+  }
+}
+
+async function prepare(job) {
+  const {test} = job;
+  await summarize(job);
+  job.base = await build(master,test.base_sha);
+  if (test.base_bench===null) await db.query('UPDATE tests SET base_bench=$2 WHERE id=$1',[test.id,job.base.bench]);
+  job.candidate = await build(test.repo,test.sha);
+  if (job.candidate.bench!==Number(test.bench))
+    throw new Failure(`Bench ${job.candidate.bench} does not match the submitted ${test.bench}`);
+  const {rows} = await db.query('SELECT pair FROM test_pairs WHERE test=$1',[test.id]);
+  job.done = new Set(rows.map(row=>row.pair));
+  job.ready = true;
+  await summarize(job);
 }
 
 function launch(test) {
-  const job = {host:null,child:null,aborted:false,finished:false,
-    abort() { this.aborted = true; this.child?.kill(); }};
+  const job = {test,ready:false,aborted:false,finished:false,failures:0,sessions:new Set(),claimed:new Set(),done:new Set(),
+    stats:{pairs:test.pairs,bins:test.bins.slice(),ldw:test.ldw.slice(),llr:test.llr},
+    abort() { this.aborted = true; for (const s of this.sessions) s.child?.kill(); },
+    async fail(error) {
+      if (this.aborted) return;
+      this.abort();
+      console.error('Test',test.id,error);
+      const message = error instanceof Failure ? error.message : 'Coordinator error: '+error.message;
+      await db.query("UPDATE tests SET state='failed',error=$2,phase=NULL,host=NULL,updated=now() WHERE id=$1 AND state='active'",
+        [test.id,message]).catch(console.error);
+    }};
   jobs.set(test.id,job);
-  runTest(test,job).catch(async error=>{
-    console.error('Test',test.id,error);
-    const message = error instanceof Failure ? error.message : 'Coordinator error: '+error.message;
-    await db.query("UPDATE tests SET state='failed',error=$2,phase=NULL,host=NULL,updated=now() WHERE id=$1 AND state='active'",
-      [test.id,message]);
-  }).finally(async ()=>{
-    job.child?.kill();
-    jobs.delete(test.id);
-    await db.query("UPDATE tests SET phase=CASE WHEN state='active' THEN 'queued' END,host=NULL WHERE id=$1",[test.id])
-      .catch(error=>{console.error(error);process.exit(1);});
-  });
+  prepare(job).catch(error=>job.fail(error));
 }
 
 async function tick() {
   const {rows} = await db.query("SELECT * FROM tests WHERE state='active' ORDER BY id");
   const wanted = new Set(rows.map(row=>row.id));
-  for (const [id,job] of jobs) if (!wanted.has(id)) job.abort();
+  for (const [id,job] of jobs) {
+    if (wanted.has(id) && !job.finished) continue;
+    job.abort();
+    // Forget the job once its sessions have closed, so a resume starts cleanly.
+    if (!job.sessions.size) {
+      jobs.delete(id);
+      await db.query("UPDATE tests SET phase=CASE WHEN state='active' THEN 'queued' END,host=NULL WHERE id=$1",[id]);
+    }
+  }
   for (const test of rows) if (!jobs.has(test.id)) launch(test);
+  schedule();
 }
 
 async function main() {

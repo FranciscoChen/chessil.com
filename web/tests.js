@@ -74,7 +74,7 @@ exports.serve = async function(db,req,res,headers,userid) {
     }
     if (req.method==='POST' && path==='/admin/api/tests') return json(201,await create(db,req,userid));
     const pgn = /^\/admin\/api\/tests\/(\d{1,9})\/(\d{1,7})\.pgn$/.exec(path);
-    if (req.method==='GET' && pgn) {
+    if ((req.method==='GET' || req.method==='HEAD') && pgn) {
       const {rows} = await db.query('SELECT pgn FROM test_pairs WHERE test=$1 AND pair=$2',[pgn[1],pgn[2]]);
       if (!rows.length) return json(404,{error:'Pair not found'});
       res.writeHead(200,{...headers,'Content-Type':'application/x-chess-pgn','Cache-Control':'no-store',

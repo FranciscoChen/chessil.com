@@ -101,7 +101,9 @@
   const download = main.querySelector('[data-download]');
   download.onsubmit = event => {
     event.preventDefault();
-    location.href = `/admin/api/tests/${selected}/${Number(download.elements.pair.value)}.pgn`;
+    const url = `/admin/api/tests/${selected}/${Number(download.elements.pair.value)}.pgn`;
+    // Sessions finish pairs out of order, so a pair number may not be scored yet.
+    fetch(url,{method:'HEAD'}).then(response=>{ if (response.ok) location.href = url; else alert('That pair has not been played yet'); });
   };
 
   function renderDetail() {
@@ -144,11 +146,7 @@
       bin.style.setProperty('--fraction',100*count/top+'%');
     });
     const input = download.elements.pair;
-    if (test.pairs) {
-      if (!input.max || (input.value===input.max && document.activeElement!==input)) input.value = test.pairs;
-      input.max = test.pairs;
-      input.disabled = download.querySelector('button').disabled = false;
-    }
+    if (test.pairs) input.disabled = download.querySelector('button').disabled = false;
   }
 
   for (const button of main.querySelectorAll('[data-filter]')) button.onclick = () => {

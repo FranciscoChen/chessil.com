@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -48,7 +49,7 @@ with open('install.lock', 'a') as lock:
         install(net, net[3:15], 'https://tests.stockfishchess.org/api/nn/' + net)
 
 here = Path.cwd()
-run = here / f"run-{job['id']}"
+run = here / f"run-{job['run']}"
 run.mkdir(exist_ok=True)
 pgn = run / 'batch.pgn'
 base, test = str(here / job['base']), str(here / job['test'])
@@ -139,3 +140,4 @@ finally:
             match.wait(timeout=5)
         except subprocess.TimeoutExpired:
             os.killpg(match.pid, signal.SIGKILL)
+    shutil.rmtree(run, ignore_errors=True)
