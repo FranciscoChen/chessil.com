@@ -6,7 +6,7 @@ at submission time, using the same book, fastchess build, adjudication and clock
 as Show. STC is 10+0.1 with nElo [0, 2]. LTC is 60+0.6 with nElo [0.5, 2.5]. Both use α = β = 5%.
 
 `coordinator.js` runs on the web host as `chessil-tests-coordinator.service`. It builds each
-commit once with `make -j1 build ARCH=x86-64-bmi2` and an external NNUE, then rejects the test
+commit once with `make -j1 build ARCH=x86-64-bmi2 COMP=gcc COMPCXX=g++-12` and an external NNUE, then rejects the test
 if the bench does not match. Each test then runs on one core of one worker host
 (the Show inventory). Every host keeps one core free. The coordinator pushes the binaries
 over SSH. `worker.py` fetches the pinned fastchess, the book and the networks, then plays

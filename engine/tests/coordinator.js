@@ -54,7 +54,7 @@ async function compile(repo,sha) {
   } catch (error) { throw new Failure(`Download of ${repo}@${sha.slice(0,8)} failed`); }
   const src = work+'/src';
   try {
-    await exec('nice',['-n','19','make','-j1','build','ARCH=x86-64-bmi2','COMP=gcc'],
+    await exec('nice',['-n','19','make','-j1','build','ARCH=x86-64-bmi2','COMP=gcc','COMPCXX=g++-12'],
       {cwd:src,env:{...process.env,CXXFLAGS:'-DNNUE_EMBEDDING_OFF'},maxBuffer:1<<26,timeout:3600000});
   } catch (error) { throw new Failure(`Build of ${sha.slice(0,8)} failed\n`+tail(error.stderr||error.stdout)); }
   let bench;
