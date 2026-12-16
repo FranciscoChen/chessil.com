@@ -5,6 +5,7 @@
     <a class="ui-button ui-secondary" href="/admin/tests">All tests</a></header>
   <form class="ui-panel archive-card" data-new-test>
     <label class="ui-field">Repository <input name="repo" type="url" required placeholder="https://github.com/user/Stockfish/tree/branch" autocomplete="off" spellcheck="false"></label>
+    <label><input name="remember" type="checkbox"> Remember my repository</label>
     <label class="ui-field">Branch or commit <input name="branch" placeholder="Taken from the link when it includes one" autocomplete="off" spellcheck="false"></label>
     <label class="ui-field">Bench <input name="bench" required inputmode="numeric" pattern="\d{5,12}" autocomplete="off"></label>
     <label class="ui-field">Time control <select name="tc"><option value="stc">STC · 10+0.1 · [0, 2] nElo</option><option value="ltc">LTC · 60+0.6 · [0.5, 2.5] nElo</option></select></label>
