@@ -271,13 +271,17 @@ async function session(job,host) {
 
 // Share every free slot among ready tests, oldest first for the remainder.
 // A test below its share takes a slot from the test furthest above its own.
+// A test with every remaining pair claimed keeps its sessions, so its last
+// games finish, and the other tests share the rest.
 function schedule() {
   const ready = [...jobs.values()].filter(job=>job.ready && !job.aborted && !job.finished).sort((a,b)=>a.test.id-b.test.id);
-  if (!ready.length) return;
-  const total = [...hosts.keys()].reduce((sum,host)=>sum+free(host)+used(host),0);
-  const share = (job,i) => Math.floor(total/ready.length)+(i<total%ready.length ? 1 : 0);
-  ready.forEach((job,i)=>{job.share = share(job,i);});
-  for (const job of ready) {
+  const growing = ready.filter(open);
+  if (!growing.length) return;
+  const total = [...hosts.keys()].reduce((sum,host)=>sum+free(host)+used(host),0)
+    - ready.filter(job=>!open(job)).reduce((sum,job)=>sum+job.sessions.size,0);
+  const share = (job,i) => Math.floor(total/growing.length)+(i<total%growing.length ? 1 : 0);
+  growing.forEach((job,i)=>{job.share = share(job,i);});
+  for (const job of growing) {
     while (job.sessions.size<job.share && open(job)) {
       const [host] = [...hosts.keys()].filter(free).sort((a,b)=>free(b)-free(a));
       if (!host) break;
@@ -285,8 +289,8 @@ function schedule() {
     }
   }
   if ([...sessions].some(s=>s.preempted)) return;
-  const starved = ready.find(job=>job.sessions.size<job.share && open(job));
-  const rich = ready.filter(job=>job.sessions.size>job.share).sort((a,b)=>(b.sessions.size-b.share)-(a.sessions.size-a.share))[0];
+  const starved = growing.find(job=>job.sessions.size<job.share && open(job));
+  const rich = growing.filter(job=>job.sessions.size>job.share).sort((a,b)=>(b.sessions.size-b.share)-(a.sessions.size-a.share))[0];
   if (starved && rich) {
     const victim = [...rich.sessions].at(-1);
     victim.preempted = true;
