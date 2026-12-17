@@ -210,7 +210,7 @@ async function record(job,pair,pgn,perturbation) {
 
 let runs = 0;
 async function session(job,host) {
-  const {test,base,candidate} = job;
+  const {test,base,candidate,clock} = job;
   const rounds = test.tc==='10+0.1' ? 16 : 4;
   const slots = claim(job,rounds);
   if (!slots.length) return;
@@ -221,10 +221,10 @@ async function session(job,host) {
   const saved = new Set();
   let errors = '', code = -1, perturbation = null;
   try {
-    await Promise.all([upload(host,base),upload(host,candidate)]);
+    await Promise.all([upload(host,base),upload(host,candidate),upload(host,clock)]);
     if (job.aborted || job.finished || own.preempted) return;
-    const args = {id:test.id,run:`${test.id}-${++runs}`,base:base.name,test:candidate.name,
-      nets:[...new Set([...base.nets,...candidate.nets])],tc:test.tc,seed:test.seed,start:slots[0],rounds:slots.length};
+    const args = {id:test.id,run:`${test.id}-${++runs}`,base:base.name,test:candidate.name,clock:clock.name,
+      nets:[...new Set([...base.nets,...candidate.nets,...clock.nets])],tc:test.tc,seed:test.seed,start:slots[0],rounds:slots.length};
     if (test.kind==='spsa') {
       // One perturbation per session, at the iteration it starts from.
       perturbation = spsa.perturb(test.spsa,test.target,job.stats.pairs+1);
@@ -301,9 +301,11 @@ function schedule() {
 async function prepare(job) {
   const {test} = job;
   await summarize(job);
-  // SPSA plays the tuning branch against itself; SPRT plays it against master.
+  // Workers time their cores with master, whatever engine the test plays, so
+  // the clock scaling means the same for any engine. SPRT also plays it as base.
+  job.clock = await build(master,test.base_sha);
   if (test.kind!=='spsa') {
-    job.base = await build(master,test.base_sha);
+    job.base = job.clock;
     if (test.base_bench===null) await db.query('UPDATE tests SET base_bench=$2 WHERE id=$1',[test.id,job.base.bench]);
   }
   job.candidate = await build(test.repo,test.sha);

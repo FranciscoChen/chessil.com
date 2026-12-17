@@ -13,7 +13,9 @@ equally, so one test uses the whole fleet. A new test takes slots from tests abo
 share, and only the pair in progress on that slot is lost. Each session claims the lowest
 unplayed pair numbers (16 STC or 4 LTC pairs), which are also its opening numbers.
 `worker.py` fetches the pinned fastchess, the book and the networks, then plays its pairs with
-concurrency 1. Pairs are scored as they finish, in any order.
+concurrency 1. Each session scales the clock to its core's speed as timed by the master build,
+so any engine with Stockfish's build interface (`make build`, `src/stockfish`, `bench` printing
+`Nodes searched`) can be tested or tuned. Pairs are scored as they finish, in any order.
 
 Pause and stop close the SSH session, which ends fastchess on the worker. A resumed test
 replays only its unscored pairs with the same seed.

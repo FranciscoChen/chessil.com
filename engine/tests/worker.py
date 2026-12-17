@@ -52,18 +52,19 @@ here = Path.cwd()
 run = here / f"run-{job['run']}"
 run.mkdir(exist_ok=True)
 pgn = run / 'batch.pgn'
-base, test = str(here / job['base']), str(here / job['test'])
+base, test, clock = (str(here / job[name]) for name in ('base', 'test', 'clock'))
 
 
 def bench(depth):
-    result = subprocess.run([base, 'bench', '16', '1', str(depth), 'default', 'depth'], cwd=here,
+    result = subprocess.run([clock, 'bench', '16', '1', str(depth), 'default', 'depth'], cwd=here,
                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, check=True, timeout=300)
     nodes = int(re.search(r'Nodes searched\s*:\s*(\d+)', result.stderr)[1])
     ms = int(re.search(r'Total time .*:\s*(\d+)', result.stderr)[1])
     return 1000 * nodes / ms
 
 
-# Scale the nominal clock to this core's speed, as the Show series does.
+# Scale the nominal clock to this core's speed, as the Show series does, timed
+# with Stockfish master whatever engines play.
 bench(11)
 nps = bench(13)
 factor = 672000 / nps
