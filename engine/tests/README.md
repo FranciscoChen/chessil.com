@@ -7,8 +7,8 @@ as Show. STC is 10+0.1 with nElo [0, 2]. LTC is 60+0.6 with nElo [0.5, 2.5]. Bot
 
 `coordinator.js` runs on the web host as `chessil-tests-coordinator.service`. It builds each
 commit once with `make -j1 build ARCH=x86-64-bmi2 COMP=gcc COMPCXX=g++-12 EXTRALDFLAGS=-static` and an external NNUE, linked statically for older glibc workers, then rejects the test
-if the bench does not match. Worker hosts come from the Show inventory and each keeps one
-core free. Every free slot runs one single-core session. Active tests share all slots
+if the bench does not match. Worker hosts come from the Show inventory and each lends at most
+half its cores, at the lowest CPU and I/O priority. Every free slot runs one single-core session. Active tests share all slots
 equally, so one test uses the whole fleet. A new test takes slots from tests above their
 share, and only the pair in progress on that slot is lost. Each session claims the lowest
 unplayed pair numbers (16 STC or 4 LTC pairs), which are also its opening numbers.

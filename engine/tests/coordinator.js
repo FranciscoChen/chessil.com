@@ -129,8 +129,8 @@ async function probe() {
     try {
       const {stdout} = await exec('ssh',[...ssh,'ubuntu@'+host,'nproc'],{timeout:20000});
       const cores = Number(stdout);
-      // Keep one core free on every host for its own services.
-      hosts.set(host,{cores,slots:Math.max(1,cores-1),online:true});
+      // Use at most half of every host: the shared hosts run databases and mail.
+      hosts.set(host,{cores,slots:Math.max(1,Math.floor(cores/2)),online:true});
     } catch {
       hosts.set(host,{cores:0,slots:0,...hosts.get(host),online:false});
     }
@@ -221,7 +221,7 @@ async function session(job,host) {
       perturbation = spsa.perturb(test.spsa,test.target,job.stats.pairs+1);
       args.options = {Test:spsa.values(test.spsa,perturbation,1),Base:spsa.values(test.spsa,perturbation,-1)};
     }
-    const child = own.child = remoteCommand(host,`mkdir -p ${remote} && cd ${remote} && exec nice -n 10 timeout 21600 python3 -c `+
+    const child = own.child = remoteCommand(host,`mkdir -p ${remote} && cd ${remote} && exec nice -n 19 ionice -c 3 timeout 21600 python3 -c `+
       quote(worker)+' '+quote(JSON.stringify(args)),{stdio:['pipe','pipe','pipe']});
     child.stderr.on('data',chunk=>{errors = (errors+chunk).slice(-4000);});
     const done = closed(child);
