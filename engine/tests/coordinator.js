@@ -154,12 +154,21 @@ async function summarize(job) {
     [job.test.id,job.ready ? (text ? 'running' : 'waiting') : 'building',text]);
 }
 
+// The lowest pair number that is neither scored nor claimed.
+function unclaimed(job) {
+  let first = 1;
+  while (job.done.has(first) || job.claimed.has(first)) first++;
+  return first;
+}
+
+// A test near its target can run out of pairs to claim before it has its share of slots.
+const open = job => unclaimed(job) <= (job.test.target || Infinity);
+
 // Claim the lowest contiguous run of pair numbers that are neither scored nor claimed.
 // A pair number is also its opening number, so every pair is played once.
 function claim(job,rounds) {
   const last = job.test.target || Infinity;
-  let first = 1;
-  while (job.done.has(first) || job.claimed.has(first)) first++;
+  const first = unclaimed(job);
   const slots = [];
   for (let n=first; n<=last && slots.length<rounds && !job.done.has(n) && !job.claimed.has(n); n++) slots.push(n);
   for (const n of slots) job.claimed.add(n);
@@ -269,14 +278,14 @@ function schedule() {
   const share = (job,i) => Math.floor(total/ready.length)+(i<total%ready.length ? 1 : 0);
   ready.forEach((job,i)=>{job.share = share(job,i);});
   for (const job of ready) {
-    while (job.sessions.size<job.share) {
+    while (job.sessions.size<job.share && open(job)) {
       const [host] = [...hosts.keys()].filter(free).sort((a,b)=>free(b)-free(a));
       if (!host) break;
       session(job,host);
     }
   }
   if ([...sessions].some(s=>s.preempted)) return;
-  const starved = ready.find(job=>job.sessions.size<job.share);
+  const starved = ready.find(job=>job.sessions.size<job.share && open(job));
   const rich = ready.filter(job=>job.sessions.size>job.share).sort((a,b)=>(b.sessions.size-b.share)-(a.sessions.size-a.share))[0];
   if (starved && rich) {
     const victim = [...rich.sessions].at(-1);
