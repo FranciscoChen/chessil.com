@@ -9,7 +9,7 @@
     <label class="ui-field">Branch or commit <input name="branch" placeholder="Taken from the link when it includes one" autocomplete="off" spellcheck="false"></label>
     <label class="ui-field">Bench <input name="bench" required inputmode="numeric" pattern="\d{5,12}" autocomplete="off"></label>
     <label class="ui-field">Type <select name="kind"><option value="sprt">SPRT · branch vs. master</option><option value="spsa">SPSA · tune TUNE() parameters</option></select></label>
-    <label class="ui-field">Time control <select name="tc"><option value="stc">STC · 10+0.1 · [0, 2] nElo</option><option value="ltc">LTC · 60+0.6 · [0.5, 2.5] nElo</option></select></label>
+    <label class="ui-field">Time control <select name="tc"><option value="stc">STC · 10+0.1 · [0, 2] nElo</option><option value="bullet">Bullet · 10+0 · [0, 2] nElo</option><option value="ltc">LTC · 60+0.6 · [0.5, 2.5] nElo</option></select></label>
     <fieldset data-spsa hidden disabled>
       <label class="ui-field">Games <input name="games" type="number" min="2" max="800000" step="2" value="60000" required></label>
       <label class="ui-field">Parameters <textarea name="params" rows="8" required spellcheck="false" placeholder="name, value, min, max, c_end, r_end"></textarea></label>

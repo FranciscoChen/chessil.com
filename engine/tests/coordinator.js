@@ -211,7 +211,7 @@ async function record(job,pair,pgn,perturbation) {
 let runs = 0;
 async function session(job,host) {
   const {test,base,candidate,clock} = job;
-  const rounds = test.tc==='10+0.1' ? 16 : 4;
+  const rounds = test.tc==='60+0.6' ? 4 : 16;
   const slots = claim(job,rounds);
   if (!slots.length) return;
   const own = {job,host,child:null,preempted:false};

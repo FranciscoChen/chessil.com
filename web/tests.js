@@ -1,7 +1,7 @@
 // Admin engine tests API. Callers are verified admins; the coordinator does the work.
 const crypto = require('node:crypto');
 const spsa = require('../engine/tests/spsa');
-const presets = {stc:{tc:'10+0.1',elo:[0,2]},ltc:{tc:'60+0.6',elo:[0.5,2.5]}};
+const presets = {stc:{tc:'10+0.1',elo:[0,2]},bullet:{tc:'10+0',elo:[0,2]},ltc:{tc:'60+0.6',elo:[0.5,2.5]}};
 const summary = `id,kind,target,spsa,repo,ref,sha,bench,base_sha,base_bench,tc,elo0,elo1,info,seed,state,phase,result,error,host,nps,clock,
   pairs,bins,ldw,llr,created,updated`;
 
