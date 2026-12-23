@@ -260,10 +260,10 @@ async function session(job,host) {
         if (!pair || saved.has(pair)) throw Error('Bad worker response');
         saved.add(pair);
         await record(job,pair,result.pgn,perturbation);
-        if (job.finished) break;
+        if (job.finished) { child.kill(); break; }
       }
-    } catch (error) { errors += '\n'+error.message; }
-    child.kill();
+    } catch (error) { errors += '\n'+error.message; child.kill(); }
+    // Output ends just before ssh reports the exit status, so let it exit by itself.
     code = await done;
   } catch (error) {
     errors += '\n'+error.message;
