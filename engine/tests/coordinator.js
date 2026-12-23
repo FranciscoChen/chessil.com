@@ -144,8 +144,8 @@ async function probe() {
     try {
       const {stdout} = await exec('ssh',[...ssh,'ubuntu@'+host,'nproc'],{timeout:20000});
       const cores = Number(stdout);
-      // Use at most half of every host: the shared hosts run databases and mail.
-      hosts.set(host,{cores,slots:Math.max(1,Math.floor(cores/2)),online:true});
+      // Leave one core of every host free: the shared hosts run databases and mail.
+      hosts.set(host,{cores,slots:Math.max(1,cores-1),online:true});
     } catch {
       hosts.set(host,{cores:0,slots:0,...hosts.get(host),online:false});
     }
