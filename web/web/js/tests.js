@@ -16,6 +16,8 @@
     const error = form.querySelector('[data-form-error]');
     const tuning = form.querySelector('[data-spsa]');
     form.elements.kind.onchange = () => { tuning.hidden = tuning.disabled = form.elements.kind.value!=='spsa'; };
+    // A fast tune plays a fifth of the games.
+    form.elements.tc.onchange = () => { form.elements.games.value = form.elements.tc.value==='fast' ? 12000 : 60000; };
     fetch('/admin/api/tests/repository').then(response=>response.json()).then(({repository})=>{
       if (!repository || form.elements.repo.value) return;
       form.elements.repo.value = repository;
