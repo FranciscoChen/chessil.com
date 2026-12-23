@@ -48,6 +48,16 @@ function options(binary) {
   return [...uci.matchAll(/^option name (.+?) type /gm)].map(m=>m[1]);
 }
 
+// The programs in a directory, newest first.
+async function programs(dir) {
+  const found = [];
+  for (const name of await fsp.readdir(dir)) {
+    const stat = await fsp.stat(dir+'/'+name);
+    if (stat.isFile() && stat.mode&0o111) found.push({name,time:stat.mtimeMs});
+  }
+  return found.sort((a,b)=>b.time-a.time).map(file=>file.name);
+}
+
 async function compile(repo,sha) {
   // Static links run on every worker, whatever its glibc.
   const dir = `${cache}/static/${sha}`;
@@ -71,21 +81,26 @@ async function compile(repo,sha) {
       '_',`https://codeload.github.com/${repo}/tar.gz/${sha}`,work]);
   } catch (error) { throw new Failure(`Download of ${repo}@${sha.slice(0,8)} failed`); }
   const src = work+'/src';
+  const shipped = await programs(src);
   try {
     await exec('nice',['-n','19','make','-j1','build','ARCH=x86-64-bmi2','COMP=gcc','COMPCXX=g++-12','EXTRALDFLAGS=-static'],
       {cwd:src,env:{...process.env,CXXFLAGS:'-DNNUE_EMBEDDING_OFF'},maxBuffer:1<<26,timeout:3600000});
   } catch (error) { throw new Failure(`Build of ${sha.slice(0,8)} failed\n`+tail(error.stderr||error.stdout)); }
+  // The engine is the program the build added, whatever its name.
+  const engine = (await programs(src)).find(name=>!shipped.includes(name));
+  if (!engine) throw new Failure(`Build of ${sha.slice(0,8)} left no program in src`);
+  const built = src+'/'+engine;
   let bench;
   try {
-    const {stderr} = await exec(src+'/stockfish',['bench'],{cwd:src,timeout:600000});
+    const {stderr} = await exec(built,['bench'],{cwd:src,timeout:600000});
     bench = Number(/Nodes searched\s*:\s*(\d+)/.exec(stderr)[1]);
   } catch (error) { throw new Failure(`Bench of ${sha.slice(0,8)} failed\n`+tail(error.stderr)); }
   // SPSA checks its parameters against the engine's UCI options.
   const nets = (await fsp.readdir(src)).filter(name=>/^nn-[0-9a-f]{12}\.nnue$/.test(name));
-  const name = 'stockfish-'+sha.slice(0,12)+'-static';
+  const name = 'engine-'+sha.slice(0,12)+'-static';
   await fsp.mkdir(dir,{recursive:true});
-  await fsp.writeFile(`${dir}/${name}.gz`,zlib.gzipSync(await fsp.readFile(src+'/stockfish')));
-  const result = {repo,sha,name,bench,nets,options:options(src+'/stockfish')};
+  await fsp.writeFile(`${dir}/${name}.gz`,zlib.gzipSync(await fsp.readFile(built)));
+  const result = {repo,sha,name,bench,nets,options:options(built)};
   await fsp.writeFile(dir+'/build.json',JSON.stringify(result));
   await fsp.rm(work,{recursive:true,force:true});
   return result;
