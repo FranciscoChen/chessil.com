@@ -623,6 +623,10 @@ function route(filename, mime, ext, res, req, resHeaders, sessiondata) {
     requireAdmin(sessiondata, req, res, 'json', () => require('./tests').serve(lobbyDb, req, res, resHeaders, sessiondata[1]))
     return
   }
+  if (req.url === '/admin/api/selfplay' && req.method === 'GET') {
+    requireAdmin(sessiondata, req, res, 'json', () => require('./selfplay').serve(res, resHeaders))
+    return
+  }
   if (req.url === '/admin/user' && req.method === 'POST') {
     adminUser(filename, mime, ext, res, req, resHeaders, sessiondata)
     return

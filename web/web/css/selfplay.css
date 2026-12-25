@@ -1,0 +1,7 @@
+/* Selfplay viewer: no engine or book, so the move list takes the whole rail. */
+.game-page .selfplay .round__app{grid-template-areas:"board actions" "board moves";grid-template-rows:auto minmax(0,1fr)}
+.selfplay-bar{display:flex;align-items:center;gap:.25rem .75rem;flex-wrap:wrap;font-size:.9rem;color:var(--text2)}
+.selfplay-bar p{margin:0;flex:1 1 auto}
+.selfplay-bar span:not(:empty)::before{content:"· "}
+.selfplay-bar strong{color:var(--text)}
+@media(max-width:900px){.game-page .selfplay .round__app{grid-template-areas:"moves" "board" "actions";grid-template-rows:40px auto auto}}

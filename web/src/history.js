@@ -11,6 +11,8 @@ window.ChessilHistory=class ChessilHistory {
   },{signal});
  }
  reset(fen){this.positions=[fen];this.moves=[];this.ply=0;this.list.replaceChildren();this.update();}
+ // A finished line at once, opened at its start: the rail is brought up to date only once.
+ load(fen,plies){const update=this.update;this.update=()=>{};try{this.reset(fen);for(const [move,position,san] of plies)this.push(move,position,san);this.ply=0;}finally{this.update=update;}this.update();}
  push(move,fen,san){const before=this.positions.at(-1).split(' '),number=document.createElement('move-number');
   if(before[1]==='w'||!this.moves.length){number.textContent=before[5]+(before[1]==='b'?'…':'.');this.list.append(number);}
   this.moves.push(move);this.positions.push(fen);this.ply=this.moves.length;
