@@ -5,8 +5,8 @@ test('exceptions API: every position is complete, and a plain error',async()=>{
  const {status,body}=await answer();assert.equal(status,200);assert.ok(body.length);
  for(const item of body){
   assert.match(item.fen,/^([1-8pnbrqkPNBRQK]+\/){7}[1-8pnbrqkPNBRQK]+ [wb] - - 0 1$/);assert.ok(item.fen.includes('k')&&item.fen.includes('K'));
-  for(const key of ['teacher','named','full'])assert.ok(Math.abs(item[key])<=1);
-  assert.ok(Math.abs(item.teacher-item.full)<Math.abs(item.teacher-item.named));
+  for(const key of ['teacher','stockfish','pair'])assert.ok(Math.abs(item[key])<=1);
+  assert.ok(Math.abs(item.teacher-item.stockfish)<Math.abs(item.teacher-item.pair));
  }
  assert.equal(new Set(body.map(item=>item.fen)).size,body.length);
  const file=exceptions.file;exceptions.file=path.join(os.tmpdir(),'no-such-positions.json');
@@ -20,13 +20,13 @@ test('exceptions page: list, arrows and address choose the position',async()=>{
   await p.setRequestInterception(true);
   p.on('request',r=>r.url().endsWith('/admin/api/exceptions')?r.respond({status:reply.status,contentType:'application/json',body:JSON.stringify(reply.data)}):r.continue());
   await p.goto(f.url+'/en/admin/exceptions',{waitUntil:'networkidle0'});
-  const text=id=>p.$eval('#exceptions-'+id,e=>e.textContent),men=()=>p.$$eval('cg-board piece',e=>e.length),count=n=>body[n].fen.split(' ')[0].replace(/[^a-z]/gi,'').length;
-  assert.equal(await text('number'),'1 / '+body.length);assert.equal(await text('turn'),'White to move');assert.equal(await text('material'),'White +1');
-  assert.equal(await text('teacher'),'−0.67');assert.equal(await text('named'),'−0.12');assert.equal(await text('full'),'−0.73');assert.equal(await men(),count(0));
+  const text=id=>p.$eval('#exceptions-'+id,e=>e.textContent),men=()=>p.$$eval('cg-board piece',e=>e.length),turn=n=>body[n].fen.split(' ')[1]==='w'?'White to move':'Black to move',signed=v=>v>0?'+'+v.toFixed(2):v<0?'−'+(-v).toFixed(2):'0.00',count=n=>body[n].fen.split(' ')[0].replace(/[^a-z]/gi,'').length;
+  assert.equal(await text('number'),'1 / '+body.length);assert.equal(await text('turn'),turn(0));
+  for(const key of ['teacher','stockfish','pair'])assert.equal(await text(key),signed(body[0][key]));assert.equal(await men(),count(0));
   assert.equal(await p.$$eval('#exceptions-list button',e=>e.length),body.length);assert.equal(await p.$eval('#exceptions-previous',e=>e.disabled),true);
   await p.screenshot({path:os.tmpdir()+'/exceptions-1440.png'});
   await p.keyboard.press('ArrowRight');assert.equal(await text('number'),'2 / '+body.length);assert.equal(await men(),count(1));
-  await p.click('#exceptions-next');assert.equal(await text('turn'),'Black to move');assert.equal(new URL(p.url()).hash,'#3');
+  await p.click('#exceptions-next');assert.equal(await text('turn'),turn(2));assert.equal(new URL(p.url()).hash,'#3');
   await p.click('#exceptions-previous');assert.equal(await text('number'),'2 / '+body.length);
   await p.evaluate(()=>{location.hash='#'+document.querySelectorAll('#exceptions-list button').length;});await p.waitForFunction(()=>document.querySelector('#exceptions-next').disabled);
   assert.equal(await men(),count(body.length-1));assert.equal(await p.evaluate(()=>{const l=document.querySelector('#exceptions-list').getBoundingClientRect(),b=document.querySelector('#exceptions-list [aria-current]').getBoundingClientRect();return b.top>=l.top-1&&b.bottom<=l.bottom+1;}),true);

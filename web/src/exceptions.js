@@ -1,5 +1,5 @@
-/* Admin view of the positions where the evaluation's black box corrects its named
- * experts. One shared board; the list, the arrows and #number in the address choose. */
+/* Admin view of the positions the evaluation misjudges although Stockfish sees them
+ * without searching. One shared board; the list, the arrows and #number in the address choose. */
 document.addEventListener('DOMContentLoaded',async()=>{
 'use strict';
 const root=document.querySelector('[data-exceptions]');if(!root)return;
@@ -17,7 +17,7 @@ function show(index){
  $('number').textContent=(at+1)+' / '+list.length;
  $('turn').textContent=board.positionTurn==='w'?'White to move':'Black to move';
  $('material').textContent=item.material?(item.material>0?'White':'Black')+' +'+Math.abs(item.material):'Material level';
- for(const key of ['teacher','named','full'])$(key).textContent=signed(item[key]);
+ for(const key of ['teacher','stockfish','pair'])$(key).textContent=signed(item[key]);
  $('previous').disabled=!at;$('next').disabled=at===list.length-1;$('status').hidden=true;
  $('list').querySelector('[aria-current]')?.removeAttribute('aria-current');
  const button=$('list').querySelectorAll('button')[at],box=$('list');button.setAttribute('aria-current','true');

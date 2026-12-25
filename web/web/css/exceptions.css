@@ -1,4 +1,4 @@
-/* Black-box positions: the board, its three values and a numbered list. */
+/* Misjudged positions: the board, its three values and a numbered list. */
 .game-page .exceptions .round__app{grid-template-areas:"board actions" "board list";grid-template-rows:auto minmax(0,1fr)}
 .exceptions-info{font-size:.9rem;color:var(--text2)}
 .exceptions-info p{margin:0;overflow-wrap:anywhere}

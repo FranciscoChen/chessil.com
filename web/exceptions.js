@@ -1,4 +1,4 @@
-// Positions where the evaluation's black box corrects its named experts, for admins.
+// Positions the evaluation misjudges although Stockfish sees them without searching, for admins.
 // exceptions.json lies outside the public web folder; values are from White's side.
 const fs = require('node:fs/promises');
 const path = require('node:path');
