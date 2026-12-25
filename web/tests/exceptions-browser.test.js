@@ -5,8 +5,8 @@ test('exceptions API: every position is complete, and a plain error',async()=>{
  const {status,body}=await answer();assert.equal(status,200);assert.ok(body.length);
  for(const item of body){
   assert.match(item.fen,/^([1-8pnbrqkPNBRQK]+\/){7}[1-8pnbrqkPNBRQK]+ [wb] - - 0 1$/);assert.ok(item.fen.includes('k')&&item.fen.includes('K'));
-  for(const key of ['teacher','stockfish','pair'])assert.ok(Math.abs(item[key])<=1);
-  assert.ok(Math.abs(item.teacher-item.stockfish)<Math.abs(item.teacher-item.pair));
+  for(const key of ['teacher','stockfish','engine'])assert.ok(Math.abs(item[key])<=1);
+  assert.ok(Math.abs(item.teacher-item.stockfish)<Math.abs(item.teacher-item.engine));
  }
  assert.equal(new Set(body.map(item=>item.fen)).size,body.length);
  const file=exceptions.file;exceptions.file=path.join(os.tmpdir(),'no-such-positions.json');
@@ -22,7 +22,7 @@ test('exceptions page: list, arrows and address choose the position',async()=>{
   await p.goto(f.url+'/en/admin/exceptions',{waitUntil:'networkidle0'});
   const text=id=>p.$eval('#exceptions-'+id,e=>e.textContent),men=()=>p.$$eval('cg-board piece',e=>e.length),turn=n=>body[n].fen.split(' ')[1]==='w'?'White to move':'Black to move',signed=v=>v>0?'+'+v.toFixed(2):v<0?'−'+(-v).toFixed(2):'0.00',count=n=>body[n].fen.split(' ')[0].replace(/[^a-z]/gi,'').length;
   assert.equal(await text('number'),'1 / '+body.length);assert.equal(await text('turn'),turn(0));
-  for(const key of ['teacher','stockfish','pair'])assert.equal(await text(key),signed(body[0][key]));assert.equal(await men(),count(0));
+  for(const key of ['teacher','stockfish','engine'])assert.equal(await text(key),signed(body[0][key]));assert.equal(await men(),count(0));
   assert.equal(await p.$$eval('#exceptions-list button',e=>e.length),body.length);assert.equal(await p.$eval('#exceptions-previous',e=>e.disabled),true);
   await p.screenshot({path:os.tmpdir()+'/exceptions-1440.png'});
   await p.keyboard.press('ArrowRight');assert.equal(await text('number'),'2 / '+body.length);assert.equal(await men(),count(1));
