@@ -27,9 +27,15 @@ test('selfplay page: replays the latest game, reloads another and keeps the last
   await p.click('#ff');assert.deepEqual(await current(),['20']);assert.equal(await p.$eval('#fw',e=>e.disabled),true);
   await p.click('moves-list move-entry[ply="7"]');assert.deepEqual(await current(),['7']);
   await p.screenshot({path:os.tmpdir()+'/selfplay-1440.png'});
+  // Play from move 7 at 8x, stop, then play to the end; at the end it starts over.
+  const label=()=>p.$eval('#selfplay-play',e=>e.getAttribute('aria-label')),ply=async()=>Number((await current())[0]||0),wait=ms=>new Promise(r=>setTimeout(r,ms));
+  assert.equal(await label(),'Play');await p.select('#selfplay-speed','250');await p.click('#selfplay-play');assert.equal(await label(),'Stop');await wait(650);assert.equal(await ply(),9);
+  await p.select('#selfplay-speed','125');await wait(450);await p.click('#selfplay-play');const stopped=await ply();assert.ok(stopped>=11&&stopped<=13,'ply '+stopped);assert.equal(await label(),'Play');await wait(300);assert.equal(await ply(),stopped);
+  await p.click('#selfplay-play');await p.waitForFunction(()=>document.querySelector('#selfplay-play').title==='Play',{timeout:5000});assert.equal(await ply(),20);
+  await p.click('#selfplay-play');await wait(200);assert.ok(await ply()<=2);await p.screenshot({path:os.tmpdir()+'/selfplay-play.png'});
   reply.data={age:90000,...long};const before=Date.now();await p.click('#selfplay-next');
   await p.waitForFunction(n=>document.querySelectorAll('moves-list move-entry').length===n,{timeout:15000},long.moves.length);console.log(long.moves.length+' plies in '+(Date.now()-before)+' ms');
-  await p.click('#ff');await new Promise(r=>setTimeout(r,500));const seen=await p.evaluate(()=>{const l=document.querySelector('moves-list').getBoundingClientRect(),e=document.querySelector('.a1t').getBoundingClientRect(),m=document.querySelector('moves-panel').getBoundingClientRect(),b=document.querySelector('cg-board').getBoundingClientRect();return{visible:e.top>=l.top-1&&e.bottom<=l.bottom+1,fits:m.bottom<=b.bottom+2};});assert.deepEqual(seen,{visible:true,fits:true});
+  assert.equal(await label(),'Play');await p.click('#ff');await wait(500);const seen=await p.evaluate(()=>{const l=document.querySelector('moves-list').getBoundingClientRect(),e=document.querySelector('.a1t').getBoundingClientRect(),m=document.querySelector('moves-panel').getBoundingClientRect(),b=document.querySelector('cg-board').getBoundingClientRect();return{visible:e.top>=l.top-1&&e.bottom<=l.bottom+1,fits:m.bottom<=b.bottom+2};});assert.deepEqual(seen,{visible:true,fits:true});
   reply={status:503,data:{error:'The training game is unavailable. Try again.'}};await p.click('#selfplay-next');await p.waitForFunction(()=>!document.querySelector('#selfplay-status').hidden);
   assert.equal(await text('status'),'The training game is unavailable. Try again.');assert.equal(await p.$$eval('moves-list move-entry',e=>e.length),long.moves.length);
   for(const width of [320,390]){await p.setViewport({width,height:844});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}

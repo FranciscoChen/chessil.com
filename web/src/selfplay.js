@@ -15,6 +15,16 @@ function show(ply,previous=ply){
  board.render(boardgen(history.positions[ply]),move,Math.abs(ply-previous)===1);
  board.lastMove=history.moves[ply-1]||'';board.drawOverlays();
 }
+// Playing: a move every `speed` ms from the current one (from the start again at the end), until stopped or over.
+let timer=null;
+function playing(on){
+ clearInterval(timer);timer=on?setInterval(step,Number($('speed').value)):null;
+ const label=on?'Stop':'Play',button=$('play');button.setAttribute('aria-label',label);button.title=label;
+ button.querySelector('path').setAttribute('d',on?'M7 7h10v10H7z':'M7 5l12 7-12 7z');
+}
+function step(){if(history.ply<history.moves.length)history.select(history.ply+1);if(history.ply>=history.moves.length)playing(false);}
+$('play').onclick=()=>{if(timer)return playing(false);if(!history.moves.length)return;if(history.ply>=history.moves.length)history.select(0);playing(true);};
+$('speed').onchange=()=>{if(timer)playing(true);};
 const age=ms=>ms<60000?Math.max(0,Math.round(ms/1000))+' s ago':ms<3600000?Math.round(ms/60000)+' min ago':new Date(Date.now()-ms).toLocaleString();
 let request=0;
 async function load(){
@@ -28,7 +38,7 @@ async function load(){
    const pieces=boardgen(fen),legal=mg(fen);if(!legal.includes(move))throw Error('The game holds an invalid move.');
    const san=gensanbase(move,pieces,fen,legal);fen=ucifen(move,fen,pieces,{}).f;return [move,fen,san+gensancheck(mg(fen),fen)];
   });
-  history.load(data.fen,plies);show(0);
+  playing(false);history.load(data.fen,plies);show(0);
   $('result').textContent=data.result.replaceAll('1/2','½').replace('-','–');
   $('reason').textContent=data.reason;$('moves').textContent=Math.ceil(plies.length/2)+' moves';
   $('age').textContent=age(data.age);$('age').title=new Date(Date.now()-data.age).toLocaleString();

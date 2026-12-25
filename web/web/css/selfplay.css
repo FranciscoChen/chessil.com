@@ -4,4 +4,7 @@
 .selfplay-bar p{margin:0;flex:1 1 auto}
 .selfplay-bar span:not(:empty)::before{content:"· "}
 .selfplay-bar strong{color:var(--text)}
+.selfplay-bar p:first-child{flex-basis:100%}
+.selfplay-bar select{min-height:44px}
+.selfplay-bar>#selfplay-next{margin-left:auto}
 @media(max-width:900px){.game-page .selfplay .round__app{grid-template-areas:"moves" "board" "actions";grid-template-rows:40px auto auto}}
