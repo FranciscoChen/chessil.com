@@ -5,6 +5,7 @@ exports.render = function(name, language, query) {
  if(name==='engine-source')return require('./engine-source').render(language);
  if(name==='credits')return require('./credits').render(language);
  if(name==='selfplay')return require('./selfplay').render(language);
+ if(name==='exceptions')return require('./exceptions').render();
  if(name==='analysis')return require('./study').render(language);
  if(name==='game-history')return require('./components').historyRail(language);
  const t=copy[language]||copy.en; const lang=copy[language]?language:'en';

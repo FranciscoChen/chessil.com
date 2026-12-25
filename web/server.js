@@ -627,6 +627,10 @@ function route(filename, mime, ext, res, req, resHeaders, sessiondata) {
     requireAdmin(sessiondata, req, res, 'json', () => require('./selfplay').serve(res, resHeaders))
     return
   }
+  if (req.url === '/admin/api/exceptions' && req.method === 'GET') {
+    requireAdmin(sessiondata, req, res, 'json', () => require('./exceptions').serve(res, resHeaders))
+    return
+  }
   if (req.url === '/admin/user' && req.method === 'POST') {
     adminUser(filename, mime, ext, res, req, resHeaders, sessiondata)
     return

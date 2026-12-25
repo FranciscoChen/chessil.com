@@ -14,6 +14,7 @@ async function build(){
   'learning.min.js':['local-engine.js','../../tools/policy-book/polyglot-random.js','../../tools/policy-book/polyglot.js','opening-book.js','learning-navigation.js','learning-copy.js','lucena-defense.js','hint-toggle.js','learning.js'],
   'puzzles.min.js':['buffer.js','history.js','learning-navigation.js','hint-toggle.js','puzzles.js'],
   'selfplay.min.js':['history.js','selfplay.js'],
+  'exceptions.min.js':['exceptions.js'],
   'highlight.min.js':['highlight.js'],
   'timing.min.js':['timing.js'],
   'preferences.min.js':['sounds.js','preferences.js']

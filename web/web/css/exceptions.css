@@ -1,0 +1,17 @@
+/* Black-box positions: the board, its three values and a numbered list. */
+.game-page .exceptions .round__app{grid-template-areas:"board actions" "board list";grid-template-rows:auto minmax(0,1fr)}
+.exceptions-info{font-size:.9rem;color:var(--text2)}
+.exceptions-info p{margin:0;overflow-wrap:anywhere}
+.exceptions-info strong{color:var(--text)}
+.exceptions-info span:not(:empty)::before{content:"· "}
+.exceptions-info dl{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.6rem 0}
+.exceptions-info dt{font-size:.8rem}
+.exceptions-info dd{margin:0;font-size:1.2rem;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.exceptions-actions{display:flex;gap:.5rem}
+.exceptions-actions #exceptions-copy{margin-left:auto}
+#exceptions-list{grid-area:list;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;align-content:start}
+#exceptions-list h2{grid-column:1/-1;margin:.4rem 0 0;font-size:.8rem;color:var(--text2)}
+#exceptions-list button{min-height:44px;border:1px solid transparent;border-radius:6px;background:none;color:var(--text);font:inherit;cursor:pointer}
+#exceptions-list button:hover{border-color:currentColor}
+#exceptions-list button[aria-current]{border-color:currentColor;font-weight:700}
+@media(max-width:900px){.game-page .exceptions .round__app{grid-template-areas:"board" "actions" "list";grid-template-rows:auto}#exceptions-list{max-height:none}}
