@@ -142,10 +142,11 @@ const free = host => {
 async function probe() {
   await Promise.all(fleet().map(async ({host})=>{
     try {
-      const {stdout} = await exec('ssh',[...ssh,'ubuntu@'+host,'nproc'],{timeout:20000});
-      const cores = Number(stdout);
+      const {stdout} = await exec('ssh',[...ssh,'ubuntu@'+host,`nproc; [ ! -e ${remote}/reserved ] || echo reserved`],{timeout:20000});
+      const cores = parseInt(stdout);
       // Leave one core of every host free: the shared hosts run databases and mail.
-      hosts.set(host,{cores,slots:Math.max(1,cores-1),online:true});
+      // A host with the file `reserved` in its tests folder lends none, for example while it plays training games.
+      hosts.set(host,{cores,slots:stdout.includes('reserved') ? 0 : Math.max(1,cores-1),online:true});
     } catch {
       hosts.set(host,{cores:0,slots:0,...hosts.get(host),online:false});
     }
