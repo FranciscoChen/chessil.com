@@ -144,7 +144,6 @@ Hidden pages stop the worker and resume on return if it was running. At most 128
 position move-score maps and book lookup requests are cached. Stop retains the
 book, existing evaluations, and review findings.
 
-`engine-cards.js` holds the Engine and Book cards, shared with opening practice.
 `analysis-book.js` reuses keyed rows and ranks by policy wherever priors exist,
 including White to move at full move 9 (source ply 16). Without priors it ranks by mover-relative
 engine score. All legal moves remain selectable; absent policy displays a dash,

@@ -1,7 +1,7 @@
 # Learning workspaces
 
-`/training` is an editorial hub. Tutorial, endgames, tactics, strategy and opening
-practice have separate routes and the shared game-sized native board. The same
+Every section has its own route, reached from Train in the header (`ui/header.js`);
+`/training` redirects to the tutorial. All use the shared native board. The same
 library rail moves into a modal on mobile; it is never rendered twice.
 
 ## Ownership
@@ -9,7 +9,7 @@ library rail moves into a modal on mobile; it is never rendered twice.
 - `courses.js`, `course-endgames.js`, `course-strategy.js`: playable concept seeds,
   objectives and original coaching. Legacy `curriculum.js` arrays/IDs remain for
   saved progress and `/drills`. The API discovers new IDs recursively.
-- `ui/learning.js`, `src/learning.css`: hub and dense workspace layout.
+- `ui/learning.js`, `src/learning.css`: dense workspace layout.
 - `src/learning.js`: immutable FEN/history, lesson state, acknowledgements and
   objective gating. `src/board.js` still owns all input, dragging and animation.
 - `src/learning-navigation.js`: responsive library behavior shared with tactics.
@@ -31,11 +31,11 @@ board acknowledges and is then handled by the board, so it can start a drag. Gui
 routine hints use square highlights. Course notes live in `course-coaching.js` and can be tied to a specific move sequence.
 No polling/animation loop is added to pointer movement.
 
-Opening practice permits any legal move, either side, and 1–8 complete moves.
-The page always shows the name of the opening. The recommended move is the first
-choice of the BT4 book, and the engine's best move once the book ends. The Engine
-and Book cards are the analysis ones (`src/engine-cards.js`); opening rounds restart
-with the shared CSS countdown. Pause stops that countdown. Tactics retain their
+The openings page has its own layout (`ui/study.js`, `src/study.css`) around the
+shared board, history, Engine and Book cards, which exist once, in `analysis.js`.
+`src/openings.js` only adds the opponent, the recommended move (first choice of the
+BT4 book, then the engine) and rounds of 2–8 moves that restart after a countdown.
+Tactics retain their
 validated dataset replies, and advanced rule demonstrations retain their scripted
 responses, since changing those replies would change the exercise being taught.
 
@@ -44,7 +44,7 @@ responses, since changing those replies would change the exercise being taught.
 Seven short steps. `free` lessons show one piece alone on the board; it keeps the
 move, and after two moves the next piece follows without a dialog. The last step
 is a guided queen checkmate, then the celebration. `special` continues in the same
-style with castling, en passant and promotion; it is linked from the hub and the
+style with castling, en passant and promotion; it is linked from the header and the
 tutorial's celebration, not the course menu. `rules` follows it: stalemate,
 threefold repetition, insufficient material and the fifty-move rule, each played
 until the draw happens.

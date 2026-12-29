@@ -57,3 +57,14 @@
 
 .study-files{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
 .study-files output{font-size:.8rem;color:var(--text2)}
+
+/* Openings page: controls first, then moves, evaluation, book and engine. The
+ * cards are the analysis ones, unchanged; only their place differs. */
+.study-practice{display:flex;align-items:center;gap:.4rem}
+.study-practice select{width:auto;min-width:0;min-height:36px;padding:.25rem .4rem;font-size:.85rem}
+.study-practice .ui-icon-button{flex:none;width:36px;min-width:36px;height:36px;min-height:36px;padding:8px;border:1px solid var(--border);background:transparent;color:var(--text2)}
+.study-practice .ui-icon-button:hover,#practice-hint[aria-pressed="true"]{color:var(--link);background:var(--hover)}
+#practice-next{flex:1;min-width:0;display:flex;align-items:center;gap:.35rem;font-size:.8rem}#practice-next[hidden]{display:none}#practice-next .ui-meter{flex:1;min-width:0}
+.practice-page .book-panel{order:-1}
+@media(min-width:901px){.practice-page.study-page .round__app,.practice-page.study-page.analysis-open .round__app{grid-template-areas:"board actions" "board moves" "board evaluation" "board analysis";grid-template-rows:auto 11rem 31px minmax(0,1fr)}.practice-page.study-page .board-tools{grid-template-rows:minmax(0,1fr) auto}}
+@media(max-width:900px){.practice-page.study-page .round__app,.practice-page.study-page.analysis-open .round__app{grid-template-areas:"actions" "board" "moves" "evaluation" "analysis";grid-template-rows:auto auto 40px 31px auto}}

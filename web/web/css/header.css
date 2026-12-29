@@ -83,3 +83,9 @@ header #challenge-app { overflow:auto; }
 .site-header .game-menu-list:empty{display:none}
 
 .header-preference{display:flex;align-items:center;gap:.55rem;cursor:pointer}.header-preference input{flex:none;margin:0}
+
+/* Train opens its sections directly: a menu on desktop, a plain list in the phone menu. */
+.header-train #train-toggle { min-height:40px;padding:0 14px;border:0;border-radius:var(--radius);background:transparent;color:var(--text2);font:500 .85rem/1.4 var(--sans-font); }
+.header-train #train-toggle:hover,.header-train #train-toggle[aria-expanded="true"],.header-train:has(a[aria-current]) #train-toggle { color:var(--link);background:var(--hover); }
+@media(min-width:901px){.header-train{position:relative}.site-header .header-train>.dropdown{left:0;right:auto;width:220px}}
+@media(max-width:900px){.header-train #train-toggle{width:100%;min-height:48px;text-align:start;pointer-events:none;background:transparent!important}.site-header .header-train>.dropdown{display:block;position:static;width:auto;max-height:none;padding:0 0 0 14px;border:0;background:none;box-shadow:none;animation:none}.site-header .header-train a{min-height:42px!important}}

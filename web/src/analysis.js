@@ -6,9 +6,13 @@
 const study=!!window.ChessilStudy;if(!study)return;
 const reviewGame=!!new URLSearchParams(location.search).get('game'),freeStudy=!reviewGame;
 const initial='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-let panel,bookPanel,tools,engine,positions=[],history=[],scores=new Map(),findings=[],opened=false,engineReady=false,token=0,selected=-1,position=initial,exploring=false,autoplay=true,autoplayRun=null,scanning=false,internal=false,viewEpoch=0,suggestionView=false,guide=null,perspective='both',engineLoading=false,processed=new Set(),engineConfig='';
-let bookCard,explorationOrigin=null,playing=false,freshSearch=null,lineView;
-const {magnitude,whiteScore,scoreText,san,pvText,iconButton}=ChessilEngineCards;
+const key=fen=>{const fields=fen.split(' ').slice(0,4);if(fields[3]!=='-'&&!mg(fen).some(move=>move.slice(2,4)===fields[3]&&boardgen(fen)[move.slice(0,2)].p==='p'&&move[0]!==move[2]))fields[3]='-';return fields.join(' ');};
+const magnitude=score=>score.kind==='mate'?(score.value>0?100000-Math.min(99,score.value)*100:score.value<0?-100000+Math.min(99,-score.value)*100:-100000):score.value;
+const whiteScore=(score,fen)=>magnitude(score)*(fen.split(' ')[1]==='w'?1:-1);
+const scoreText=(score,fen)=>{if(!score)return '—';const sign=fen.split(' ')[1]==='w'?1:-1;if(score.kind==='mate')return (whiteScore(score,fen)>=0?'':'−')+'M'+Math.abs(score.value);const value=score.value*sign/100;return (value>0?'+':'')+value.toFixed(2);};
+let panel,bookPanel,tools,engine,positions=[],history=[],scores=new Map(),findings=[],book={},opened=false,engineReady=false,token=0,selected=-1,position=initial,exploring=false,autoplay=true,autoplayRun=null,scanning=false,internal=false,viewEpoch=0,suggestionView=false,guide=null,perspective='both',engineLoading=false,processed=new Set(),engineConfig='',bookEpoch=0;
+let selectedBook='',bookView,explorationOrigin=null,playing=false,freshSearch=null,linesExpanded=false;
+const engineRows=new Map(),compactView=matchMedia('(max-width:900px)');
 const engineSignature=settings=>JSON.stringify(Object.fromEntries(['engine','network','policy','multiPV','hash','threads'].map(key=>[key,settings[key]])));
 const moveScores=new Map(),bookEvaluated=new Set();
 const stablePlan=new ChessilStablePlan();let planArrows=[],threat=null,guidancePosition='',planTimer;
@@ -41,6 +45,8 @@ function changePerspective(){
  const orientation=perspective==='both'?(playerside==='b'?'b':'w'):perspective;
  orientReview(orientation);renderDetails();threatFor='';if(engineReady)queuePosition();
 }
+function san(move,fen){try{return gensanbase(move,boardgen(fen),fen,mg(fen));}catch(_){return move;}}
+function pvText(pv,fen){const out=[];for(const move of pv.slice(0,8)){if(!mg(fen).includes(move))break;out.push(san(move,fen));fen=ucifen(move,fen,boardgen(fen),{}).f;}return out.join(' ');}
 function clearGuide(){guide?.close();guide=null;suggestionView=false;movesList?.querySelectorAll('.analysis-marker[aria-current]').forEach(el=>el.removeAttribute('aria-current'));}
 function annotate(finding){boardView.annotations=finding?[{square:history[finding.ply-1].slice(0,2),type:'error'},{square:history[finding.ply-1].slice(2,4),type:'error'},...finding.alternatives[0].pv[0].match(/.{2}/g).slice(0,2).map(square=>({square,type:'suggestion'}))]:[];boardView.drawOverlays();}
 function evalDisplay(){
@@ -53,12 +59,27 @@ function evalDisplay(){
  $('q').textContent=result.q===null?'—':(result.q>0?'+':'')+result.q.toFixed(2);
  $('q').title='Expected outcome: win minus loss (−1 to +1)';
 }
+function linesDisplay(){
+ const settings=ChessilPreferences.get().analysis,lines=(scores.get(position)||[]).slice(0,settings.multiPV),visible=linesExpanded?settings.multiPV:Math.min(settings.multiPV,compactView.matches?1:3);
+ panel.style.setProperty('--engine-visible-lines',visible);const toggle=$('lines-toggle');toggle.hidden=!lines.some(line=>line.pv.length)||settings.multiPV<=(compactView.matches?1:3);toggle.setAttribute('aria-expanded',String(linesExpanded));toggle.setAttribute('aria-label',linesExpanded?'Collapse engine variations':'Expand engine variations');
+ const current=lines[0],nodes=current?.nodes||0;const count=nodes>=1000000?(nodes/1000000).toFixed(1)+'M':nodes>=1000?Math.round(nodes/1000)+'k':String(nodes);
+ $('metrics').textContent=current?'d'+current.depth+' · '+count:'';$('metrics').title=current?'Depth '+current.depth+' · '+nodes.toLocaleString()+' nodes':'';
+ const keep=new Set();for(const line of lines){if(!line.pv.length)continue;const move=line.pv[0];keep.add(move);let row=engineRows.get(move);if(!row){const button=document.createElement('button'),value=document.createElement('strong'),moves=document.createElement('span');button.type='button';button.className='engine-line';button.append(value,moves);button.onclick=()=>play(move);row={button,value,moves};engineRows.set(move,row);}
+ const text=scoreText(line,perspective==='b'?position.replace(/ [wb] /,position.split(' ')[1]==='w'?' b ':' w '):position),moves=pvText(line.pv,position);if(row.value.textContent!==text)row.value.textContent=text;if(row.moves.textContent!==moves)row.moves.textContent=moves;row.button.title=text+' '+moves;
+ }
+ for(const [move,row] of engineRows)if(!keep.has(move)){row.button.remove();engineRows.delete(move);}let before=$('lines').firstElementChild;for(const line of lines){const row=engineRows.get(line.pv[0]);if(!row)continue;if(row.button===before)before=before.nextElementSibling;else $('lines').insertBefore(row.button,before);}
+}
 
-const bookDisplay=()=>{
- if(!bookCard)return;
- const fresh=engineReady&&freshSearch?.fen===position&&freshSearch.epoch===viewEpoch&&freshSearch.run===token;
- return bookCard.render({positions:[...ChessilStudy.positions().slice(0,a1ti),position],lines:moveScores.has(position)?[...moveScores.get(position).values()]:scores.get(position)||[],current:fresh?freshSearch.lines:[],perspective});
-};
+function bookNameTooltip(){
+ const name=$('book-name'),eco=$('book-eco');if(!name?.isConnected)return;
+ const rect=name.getBoundingClientRect(),wrapped=rect.height>parseFloat(getComputedStyle(name).lineHeight)+1||rect.top>eco.getBoundingClientRect().top+2;
+ if(name.textContent&&wrapped){name.title=name.textContent;name.setAttribute('role','button');name.tabIndex=0;}else{window.ChessilTooltip?.close(name);name.removeAttribute('title');name.removeAttribute('role');name.removeAttribute('tabindex');name.removeAttribute('aria-expanded');}
+}
+async function bookDisplay(){
+ if(!bookPanel||bookPanel.hidden||!bookView)return;
+ const epoch=++bookEpoch,fen=position;const catalog=await ChessilPreferences.engineCatalog().catch(()=>null);if(epoch!==bookEpoch)return;if(!catalog){$('book-note').textContent='Book choices unavailable';return;}const chosen=catalog.books?.find(item=>item.id===ChessilPreferences.get().analysis.book)||catalog.books?.[0];if(chosen&&chosen.id!==selectedBook){bookView.epoch++;selectedBook=chosen.id;bookView=new ChessilAnalysisBook($('book-moves'),new ChessilOpeningBook(chosen.manifest),{play,scoreText:(score,fen,side)=>scoreText(score,side==='b'?fen.replace(/ [wb] /,fen.split(' ')[1]==='w'?' b ':' w '):fen)});} let names=book[key(fen)]?.names;const ancestry=ChessilStudy.positions();for(let ply=a1ti-1;!names?.length&&ply>=0;ply--)names=book[key(ancestry[ply])]?.names;const opening=names?.[0];$('book-eco').textContent=opening?.[0]||'';if($('book-name').textContent!==(opening?.[1]||'')){$('book-name').textContent=opening?.[1]||'';requestAnimationFrame(bookNameTooltip);}$('book-header').hidden=false;bookPanel.setAttribute('aria-busy','true');
+ try{const result=await bookView.render({fen,ply:a1ti,lines:moveScores.has(fen)?[...moveScores.get(fen).values()]:scores.get(fen)||[],current:engineReady&&freshSearch?.fen===fen&&freshSearch.epoch===viewEpoch&&freshSearch.run===token?freshSearch.lines:[],perspective});if(epoch!==bookEpoch)return;$('book-prior-label').classList.toggle('is-unavailable',!result.hasPolicy);$('book-prior-label').setAttribute('aria-label',result.hasPolicy?'Lc0 policy probabilities':'Lc0 policy probabilities unavailable');bookPanel.classList.toggle('is-empty',!result.moves.length);bookPanel.setAttribute('aria-busy','false');bookPanel.title=result.name+' · '+($('book-moves').dataset.ranking==='policy'?'policy order':'engine order');$('book-note').textContent='';}catch(_){if(epoch===bookEpoch){bookPanel.setAttribute('aria-busy','false');$('book-note').textContent='Book unavailable';}}
+}
 function guidance(){
  clearTimeout(planTimer);
  const settings=ChessilPreferences.get().analysis,score=scores.get(position)?.[0],side=perspective==='both'?position.split(' ')[1]:perspective,identity=position+'|'+side;
@@ -68,7 +89,6 @@ function guidance(){
  for(const [id,enabled] of [['plan-toggle',settings.plan],['threat-toggle',settings.threat]])if($(id)){$(id).setAttribute('aria-pressed',String(enabled));$(id).classList.toggle('is-active',enabled);}
 }
 function decorateHistory(){for(const item of findings){const entry=movesList?.querySelector(`move-entry[ply="${item.ply}"]`);if(!entry)continue;if(included(item))entry.dataset.analysis=item.type;else delete entry.dataset.analysis;if(entry.querySelector('.analysis-marker'))continue;const marker=document.createElement('button');marker.type='button';marker.className='analysis-marker';marker.dataset.ply=item.ply;marker.textContent=item.symbol;marker.title=item.description;marker.hidden=!included(item);marker.setAttribute('aria-label','Review suggestion before '+san(history[item.ply-1],positions[item.ply-1]));marker.onclick=event=>{event.stopPropagation();pause();reveal(findings.indexOf(item));};entry.append(marker);}}
-const linesDisplay=()=>lineView.render(scores.get(position)||[],position,perspective);
 function renderDetails(){decorateHistory();evalDisplay();linesDisplay();bookDisplay();controls();guidance();}
 function reveal(index){if(index<0||index>=findings.length)return;cancelCountdown();clearGuide();selected=index;const item=findings[index],move=history[item.ply-1];internal=true;const restored=original(item.ply-1);internal=false;if(!restored)return;position=positions[item.ply-1];exploring=false;viewEpoch++;annotate(item);
  suggestionView=true;
@@ -107,7 +127,7 @@ async function open(review=true){
  processed=new Set();scores=new Map();findings=[];movesList.querySelectorAll('.analysis-marker').forEach(el=>el.remove());movesList.querySelectorAll('[data-analysis]').forEach(entry=>{delete entry.dataset.analysis;entry.removeAttribute('title');entry.removeAttribute('aria-label');});selected=-1;autoplay=review&&!freeStudy;scanning=review&&!freeStudy;perspective=playerside==='w'||playerside==='b'?playerside:'both';$('perspective').value=perspective;orientReview(perspective==='both'?(playerside==='b'?'b':'w'):perspective);position=positions[a1ti];panel.hidden=false;bookPanel.hidden=false;tools.hidden=false;document.body.classList.add('analysis-open');
  boardView.state=()=>({fen:ChessilStudy.position(),moves:mg(ChessilStudy.position()),turn:ChessilStudy.position().split(' ')[1],side:ChessilStudy.position().split(' ')[1],connected:opened,finished:false,watcher:false});boardView.submit=move=>{queueMicrotask(()=>play(move));return true;};
  showActual(review&&!freeStudy?history.length:a1ti);$('progress').max=history.length;$('progress').value=0;$('explanation').textContent='Reviewing from the end. Review moments appear between the recorded moves.';$('alternatives').replaceChildren();status('Loading local Stockfish and neural network…');controls();
- ChessilEngineCards.loadNames().then(bookDisplay);await startEngine();
+ loadBookNames();await startEngine();
 
 }
 let engineLimitTimer,idlePosition='',idleSince=0,idleMinutes;
@@ -140,33 +160,68 @@ async function evaluateStudy(){
  finally{studySearching=false;if(studyQueued&&engineReady&&opened)evaluateStudy();}
 }
 function stopEngine(message='Engine stopped. Book exploration and saved evaluations remain available.'){clearTimeout(engineLimitTimer);clearTimeout(threatRefreshTimer);threatRefreshTimer=null;clearTimeout(planTimer);studyQueued=false;boardView.setArrows([]);boardView.setThreat();token++;viewEpoch++;engine?.close();engineReady=false;engineLoading=false;scanning=false;pause();status(message);controls();bookDisplay();}
+// Opening practice asks for moves here. A stopped engine is loaded for that move only.
+let starting;
+async function bestMove(fen,history){
+ const options={history,nodes:1000000000,movetime:700};
+ if(engineLoading)await starting.catch(()=>{});
+ if(!engineReady){const helper=new ChessilLocalEngine();try{await helper.load(ChessilPreferences.get().analysis);return await helper.bestMove(fen,options);}finally{helper.close();}}
+ engine.interruptContinuous();
+ try{return await engine.bestMove(fen,options);}finally{if(engineReady)queuePosition();}
+}
+window.ChessilAnalysis={bestMove,async bookMove(fen,ply){const {moves}=await bookView.book.lookup(fen,ply);return moves.length?moves.reduce((best,move)=>move[2]>best[2]?move:best)[0]:null;}};
 async function startEngine(){
  if(!opened||engineReady||engineLoading)return;
  const settings=ChessilPreferences.get().analysis,signature=engineSignature(settings);
  if(engineConfig&&signature!==engineConfig){scores.clear();moveScores.clear();bookEvaluated.clear();processed.clear();findings=[];selected=-1;movesList.querySelectorAll('.analysis-marker').forEach(el=>el.remove());movesList.querySelectorAll('[data-analysis]').forEach(el=>delete el.dataset.analysis);$('progress').value=0;clearGuide();annotate(null);}
- engineConfig=signature;const run=++token;engineLoading=true;engine=new ChessilLocalEngine();status('Starting local engine…');controls();
- try{const manifest=await engine.load(settings);if(run!==token)return;engineLoading=false;engineReady=true;armEngineIdle(true);updateEngineName();renderDetails();
+ engineConfig=signature;const run=++token;engineLoading=true;engine=new ChessilLocalEngine();starting=engine.load(settings);status('Starting local engine…');controls();
+ try{const manifest=await starting;if(run!==token)return;engineLoading=false;engineReady=true;armEngineIdle(true);updateEngineName();renderDetails();
   if(reviewGame)scan(run).catch(error=>{if(run===token&&engineReady){scanning=false;status(error.message);}});
   queuePosition();
  }catch(error){if(run===token){engineLoading=false;scanning=false;engineReady=false;status(error.message+' Press Start engine to retry.');pause();engine?.close();controls();}}
 }
 
-const updateEngineName=()=>ChessilEngineCards.engineName(()=>engineReady?engine:null);
+async function updateEngineName(){
+ await ChessilPreferences.ready;
+ const settings=ChessilPreferences.get().analysis;
+ const active=engineReady?engine:null;
+ const id=active?.engineId||settings.engine;
+ const policy=active?.policyId||settings.policy;
+ const query=new URLSearchParams({engine:id,policy,threads:String(active?.settings.threads||settings.threads)});
+ if(active?.manifest.simd===false)query.set('variant','scalar');
+ $('source').href='/'+(document.documentElement.lang||'en')+'/engine-source?'+query;
+ try{
+  const catalog=await ChessilPreferences.engineCatalog();
+  const latest=ChessilPreferences.get().analysis;
+  if(active!==(engineReady?engine:null)||(!active&&(latest.engine!==id||latest.policy!==policy)))return;
+  const selected=catalog.engines.find(item=>item.id===id);
+  const name=active?.engineName||(selected&&ChessilPreferences.engineBuild(selected,policy).name)||id;
+  $('book-engine-label').textContent=name.replace(/^Stockfish\s+(\S+).*$/,'SF $1');
+  $('engine-name').textContent=name;$('engine-name').title=name;
+ }catch(_){$('engine-name').textContent=id;}
+}
+function loadBookNames(){if(Object.keys(book).length)return;fetch('/engine/openings.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{book=data;bookDisplay();}).catch(()=>{});}
 function returnToGame(){pause();exploring=false;const ply=explorationOrigin??(suggestionView?findings[selected].ply:a1ti);explorationOrigin=null;clearGuide();original(ply);}
 function update(){if(panel&&!opened&&ChessilStudy.ready)open(false);}
 
 document.addEventListener('DOMContentLoaded',()=>{
  if(!document.querySelector('moves-panel'))return;
- panel=ChessilEngineCards.engine({actions:`${iconButton('plan-toggle','plan','Show stable plan')}${iconButton('threat-toggle','threat','Show immediate threat')}`,view:`<div class="analysis-view-options"><label class="ui-field" for="analysis-perspective">Point of view<select id="analysis-perspective" aria-label="Point of view"><option value="w">White</option><option value="b">Black</option><option value="both">Both sides</option></select></label><button id="study-flip" data-board-flip type="button" class="ui-icon-button analysis-icon" aria-label="Flip board" title="Flip board">${ChessilIcons.svg('flip')}</button></div>`});
- bookCard=new ChessilEngineCards.Book(play);bookPanel=bookCard.panel;lineView=new ChessilEngineCards.Lines(panel,play);
+ const iconButton=(id,name,label)=>`<button id="analysis-${id}" type="button" class="ui-icon-button analysis-icon" aria-label="${label}" title="${label}">${ChessilIcons.svg(name)}</button>`;
+ panel=document.createElement('section');panel.id='analysis-panel';panel.className='analysis-panel engine-card';panel.setAttribute('aria-label','Engine');panel.innerHTML=`<div class="engine-toolbar">${iconButton('engine-toggle','play','Start engine')}${iconButton('plan-toggle','plan','Show stable plan')}${iconButton('threat-toggle','threat','Show immediate threat')}<span class="engine-identity"><span id="analysis-engine-name" class="engine-name"></span><span id="analysis-metrics" class="engine-metrics"></span></span><button id="analysis-options-toggle" type="button" class="ui-icon-button analysis-icon" aria-label="Analysis options" title="Analysis options" aria-expanded="false" aria-controls="analysis-options">${ChessilIcons.svg('options')}</button></div><div id="analysis-options" class="engine-options-reveal" inert><div class="engine-options-clip"><div class="analysis-view-options"><label class="ui-field" for="analysis-perspective">Point of view<select id="analysis-perspective" aria-label="Point of view"><option value="w">White</option><option value="b">Black</option><option value="both">Both sides</option></select></label><button id="study-flip" data-board-flip type="button" class="ui-icon-button analysis-icon" aria-label="Flip board" title="Flip board">${ChessilIcons.svg('flip')}</button></div><div id="analysis-options-fields"></div><a id="analysis-source" class="analysis-source-link" href="/en/engine-source">View source</a></div></div><p id="analysis-status" class="analysis-sr-only" role="status"></p><div id="analysis-lines" aria-label="Engine variations"></div><button id="analysis-lines-toggle" type="button" class="engine-expand ui-icon-button" aria-label="Expand engine variations" aria-expanded="false" aria-controls="analysis-lines">${ChessilIcons.svg('chevron')}</button>`;
+ let optionsRendered=false;
+ bookPanel=document.createElement('section');bookPanel.id='analysis-book-panel';bookPanel.className='book-panel';bookPanel.setAttribute('aria-label','Opening book');bookPanel.innerHTML='<header id="analysis-book-header" class="book-header" title=""><span class="book-opening"><span id="analysis-book-eco"></span><span id="analysis-book-name" data-tap-tooltip></span></span><span id="analysis-book-prior-label" class="book-source-label">Lc0</span><span id="analysis-book-engine-label" class="book-source-label"></span></header><div id="analysis-book-moves" aria-label="Book moves"></div><small id="analysis-book-note" role="status"></small>';
+ const bookNameObserver=new ResizeObserver(bookNameTooltip);bookNameObserver.observe(bookPanel.querySelector('.book-opening'));window.addEventListener('pagehide',()=>bookNameObserver.disconnect(),{once:true});
  tools=document.createElement('div');tools.className='board-tools';tools.hidden=true;tools.append(panel,bookPanel);document.querySelector('.round__app').append(tools);
+ bookView=new ChessilAnalysisBook($('book-moves'),new ChessilOpeningBook(),{play,scoreText:(score,fen,side)=>scoreText(score,side==='b'?fen.replace(/ [wb] /,fen.split(' ')[1]==='w'?' b ':' w '):fen)});
 
  const review=document.createElement('section');review.className='review-tools';review.setAttribute('aria-label','Review controls');review.innerHTML=`<div class="analysis-controls">${iconButton('previous','previous','Previous review moment')}${iconButton('autoplay','play','Play backward')}${iconButton('next','next','Next review moment')}${iconButton('return','return','Return to game position')}</div><progress id="analysis-progress" class="ui-progress" max="1" value="0" aria-label="Review progress"></progress><div id="analysis-countdown" hidden><span data-countdown></span><div class="ui-meter"><span class="ui-meter-fill"></span></div></div><p id="analysis-explanation" class="analysis-sr-only"></p><div id="analysis-alternatives"></div>`;
  document.querySelector('.study-actions').prepend(review);
  const evaluation=document.createElement('div');evaluation.className='board-evaluation';evaluation.setAttribute('aria-label','Position evaluation');evaluation.innerHTML='<strong id="analysis-score">—</strong><span id="analysis-q" class="analysis-q">—</span><div id="analysis-eval" class="analysis-eval" role="img" aria-label="Position evaluation"><span id="analysis-eval-white"></span></div><div id="analysis-wdl"></div>';document.querySelector('.round__app').append(evaluation);
- 
+ $('lines-toggle').onclick=()=>{linesExpanded=!linesExpanded;linesDisplay();};compactView.addEventListener('change',linesDisplay);
  $('plan-toggle').onclick=()=>{ChessilPreferences.update({analysis:{plan:!ChessilPreferences.get().analysis.plan}});if(engineReady)queuePosition();};$('threat-toggle').onclick=()=>{threatFor='';ChessilPreferences.update({analysis:{threat:!ChessilPreferences.get().analysis.threat}});if(engineReady)queuePosition();};
  $('engine-toggle').onclick=()=>engineReady||engineLoading?stopEngine():startEngine();$('perspective').onchange=changePerspective;$('previous').onclick=()=>{pause();reveal(adjacent(-1));};$('next').onclick=()=>{pause();reveal(adjacent(1));};$('autoplay').onclick=()=>{if(autoplay)pause();else{autoplay=true;controls();if(a1ti===0)showActual(history.length);schedule();}};$('return').onclick=returnToGame;
+ $('options-toggle').disabled=true;ChessilPreferences.ready.then(()=>{$('options-toggle').disabled=false;});
+ $('options-toggle').onclick=()=>{const expanded=$('options-toggle').getAttribute('aria-expanded')!=='true';$('options-toggle').setAttribute('aria-expanded',String(expanded));$('options').classList.toggle('is-expanded',expanded);$('options').inert=!expanded;if(expanded&&!optionsRendered){optionsRendered=true;ChessilPreferences.renderEngineOptions($('options-fields'),{compact:true}).then(success=>{if(!success)optionsRendered=false;});}};
  updateEngineName();
  history=uci.slice();positions=ChessilStudy.positions();position=positions[a1ti];if(freeStudy){review.hidden=true;review.querySelector('.analysis-controls').hidden=true;$('progress').hidden=true;}controls();update();renderDetails();
 
@@ -174,9 +229,9 @@ document.addEventListener('DOMContentLoaded',()=>{
 document.addEventListener('chessil:game-state',update);
 document.addEventListener('chessil:study-loaded',()=>{history=uci.slice();positions=ChessilStudy.positions();position=positions[a1ti];update();renderDetails();if(new URLSearchParams(location.search).get('review')==='1')open();});
 let guidanceSettings='';
-document.addEventListener('chessil:book-updated',()=>{if(bookCard)bookCard.selected='';if(opened)bookDisplay();});
+document.addEventListener('chessil:book-updated',()=>{selectedBook='';if(opened)bookDisplay();});
 document.addEventListener('chessil:engine-updated',()=>{engineConfig='updated';if(engineReady||engineLoading){stopEngine();startEngine();}});
-document.addEventListener('chessil:preferences',()=>{const settings=ChessilPreferences.get().analysis,flags=JSON.stringify([settings.plan,settings.threat]),changed=guidanceSettings!==flags;guidanceSettings=flags;if(panel){updateEngineName();if(opened)guidance();}if(opened&&bookCard.selected!==settings.book)bookDisplay();if(opened&&idleMinutes!==settings.idleMinutes)armEngineIdle();if(opened&&engineConfig!==engineSignature(settings)){const running=engineReady||engineLoading;stopEngine();if(running)startEngine();}else if(opened&&engineReady&&changed){threatFor='';queuePosition();}});
+document.addEventListener('chessil:preferences',()=>{const settings=ChessilPreferences.get().analysis,flags=JSON.stringify([settings.plan,settings.threat]),changed=guidanceSettings!==flags;guidanceSettings=flags;if(panel){updateEngineName();if(opened)guidance();}if(opened&&selectedBook!==settings.book)bookDisplay();if(opened&&idleMinutes!==settings.idleMinutes)armEngineIdle();if(opened&&engineConfig!==engineSignature(settings)){const running=engineReady||engineLoading;stopEngine();if(running)startEngine();}else if(opened&&engineReady&&changed){threatFor='';queuePosition();}});
 document.addEventListener('chessil:review',()=>{if(internal||!panel)return;if(!opened){if(freeStudy){history=uci.slice();positions=ChessilStudy.positions();}position=ChessilStudy.position();return;}pause();if(!playing)explorationOrigin=null;exploring=ChessilStudy.inVariation();if(freeStudy){history=uci.slice();positions=ChessilStudy.positions();}position=ChessilStudy.position();viewEpoch++;clearGuide();annotate(null);$('alternatives').replaceChildren();renderDetails();if(engineReady)queuePosition();});
 document.addEventListener('chessil:history-rendered',()=>{decorateHistory();if(suggestionView&&findings[selected])movesList.querySelector(`.analysis-marker[data-ply="${findings[selected].ply}"]`)?.setAttribute('aria-current','step');guide?.update();});
 let resumeAfterHidden=false;document.addEventListener('visibilitychange',()=>{if(document.hidden){resumeAfterHidden=engineReady||engineLoading;if(resumeAfterHidden)stopEngine();}else if(resumeAfterHidden){resumeAfterHidden=false;startEngine();}});
