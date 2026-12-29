@@ -64,7 +64,6 @@ cg-board[data-orientation="b"]~coords coord:nth-child(even){color:var(--coord-on
 .board-cue-turn[data-edge="bottom"]{right:0;bottom:0}.board-cue-turn[data-edge="top"]{left:0;top:0;transform:rotate(180deg)}
 .board-cue-turn[hidden]{display:none}
 .board-cue-turn svg{display:block;width:100%;height:100%;fill:currentColor}
-.board-cue-turn path+path{fill:none;stroke:var(--link);stroke-width:2}
 .board-arrows{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:hidden}
 .board-arrow{stroke:var(--link);stroke-width:.1;stroke-linecap:round;opacity:var(--arrow-opacity,.6);animation:board-arrow-arrive .3s ease-out both;animation-delay:calc(var(--arrow-order)*45ms)}
 .arrow-head-plan{fill:var(--link)}.board-arrow.plan-first{stroke:var(--board-hover-border,#c66e45)}.arrow-head-plan-first{fill:var(--board-hover-border,#c66e45)}

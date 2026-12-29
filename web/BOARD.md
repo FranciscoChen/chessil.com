@@ -219,15 +219,10 @@ of orientation. Their font scales from the existing .7rem mobile minimum to
 1rem on larger boards. With Black at the bottom, file letters occupy square
 upper-right corners and rank numbers occupy lower-left corners.
 
-The shared context layer shows a crown for the player's color and a smaller
-triangle for the side to move. The user-side crown uses a theme-accent
-backplate and a glyph matching the user’s piece color. The turn indicator uses
-the moving side’s piece color for both its backplate and glyph, with the theme
-accent (`--link`) for its border and glyph outline. Both badges anchor to h1 for White and a8 for Black. They stack inward from
-the board edge (turn above crown at the bottom, below crown at the top), with
-responsive sizes that fit the home square even on narrow mobile boards. Their
-board edges follow orientation; spectators
-have no own-side crown. The arrival pulse animates only opacity and transform. `syncContext` caches orientation/side/turn so an
+The shared context layer shows the side to move as a plain triangle in that side's
+piece color, without a border. It fills the bottom right corner when the viewer's
+side moves and the top left corner otherwise, below the pieces.
+`syncContext` caches orientation/side/turn so an
 unchanged render makes no DOM mutations. Coordinates move from right/bottom to
 left/top when flipped. `setArrows` owns a cached, pointer-transparent SVG layer
 for analysis plan arrows; dragging never rebuilds it. `setThreat` marks the from

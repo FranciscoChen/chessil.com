@@ -219,7 +219,7 @@ window.ChessilBoard = class ChessilBoard {
   const wrap=this.root.parentElement;wrap.querySelectorAll('coords.files coord').forEach((el,i)=>el.textContent=String.fromCharCode(this.orientation==='w'?97+i:104-i));wrap.querySelectorAll('coords.ranks coord').forEach((el,i)=>el.textContent=this.orientation==='w'?8-i:i+1);
   if(!this.showContext)return;
   // A corner triangle on the mover's edge; pieces are drawn above it.
-  if(!this.context){this.context=document.createElement('span');this.context.className='board-cue-turn';this.context.setAttribute('role','img');this.context.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M16 0v16H0z"/><path d="M16 0 0 16"/></svg>';this.root.append(this.context);}
+  if(!this.context){this.context=document.createElement('span');this.context.className='board-cue-turn';this.context.setAttribute('role','img');this.context.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M16 0v16H0z"/></svg>';this.root.append(this.context);}
   const cue=this.context;cue.hidden=!['w','b'].includes(turn);cue.dataset.side=turn||'';cue.dataset.edge=turn===this.orientation?'bottom':'top';cue.setAttribute('aria-label',turn==='b'?'Black to move':'White to move');
  }
  drawOverlays() {
