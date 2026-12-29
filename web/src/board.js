@@ -211,13 +211,14 @@ window.ChessilBoard = class ChessilBoard {
   this.arrows.forEach((arrow,index)=>{if(!/^[a-h][1-8]$/.test(arrow.from)||!/^[a-h][1-8]$/.test(arrow.to)||!['plan','setup','threat'].includes(arrow.type))return;const from=this.point(arrow.from),to=this.point(arrow.to),line=svg('line'),planIndex=(this.arrows.slice(0,index).filter(item=>item.type==='plan').length),type=arrow.type==='plan'&&planIndex===0?'plan-first':arrow.type;line.setAttribute('x1',from[0]+.5);line.setAttribute('y1',from[1]+.5);line.setAttribute('x2',to[0]+.5);line.setAttribute('y2',to[1]+.5);line.setAttribute('marker-end','url(#'+id+'-'+type+')');line.classList.add('board-arrow',arrow.type);if(type==='plan-first')line.classList.add('plan-first');line.style.setProperty('--arrow-order',index);if(arrow.type==='plan')line.style.setProperty('--arrow-opacity',[.9,.72,.54,.38][Math.min(3,planIndex)]);const title=svg('title');title.textContent=arrow.label||arrow.type;line.append(title);layer.append(line);});this.arrowLayer=layer;this.root.append(layer);
  }
  syncContext(){
-  const state=this.state(),side=this.contextSide===undefined?(state.watcher?null:state.side):this.contextSide,turn=this.positionTurn||state.turn||state.fen?.split(' ')[1];
-  const contextKey=[this.orientation,side,turn].join(':');if(this.contextKey===contextKey)return;this.contextKey=contextKey;
+  const state=this.state(),turn=this.positionTurn||state.turn||state.fen?.split(' ')[1];
+  const contextKey=[this.orientation,turn].join(':');if(this.contextKey===contextKey)return;this.contextKey=contextKey;
   this.root.dataset.orientation=this.orientation;
   const wrap=this.root.parentElement;wrap.querySelectorAll('coords.files coord').forEach((el,i)=>el.textContent=String.fromCharCode(this.orientation==='w'?97+i:104-i));wrap.querySelectorAll('coords.ranks coord').forEach((el,i)=>el.textContent=this.orientation==='w'?8-i:i+1);
   if(!this.showContext)return;
-  if(!this.context){this.context=document.createElement('span');this.context.className='board-context';this.context.innerHTML='<span class="board-cue board-cue-own"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 8 4 3 4-6 4 6 4-3-2 11H6zM6 21h12M12 2v4M10 4h4"/></svg></span><span class="board-cue board-cue-turn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 11 5-7 5 7z"/></svg></span>';this.root.append(this.context);}
-  const own=this.context.firstElementChild,indicator=this.context.lastElementChild;own.hidden=!['w','b'].includes(side);own.dataset.side=side||'';own.dataset.edge=side===this.orientation?'bottom':'top';own.setAttribute('aria-label',side==='b'?'Your side: Black':'Your side: White');own.title=own.getAttribute('aria-label');indicator.hidden=!['w','b'].includes(turn);indicator.dataset.side=turn||'';indicator.dataset.edge=turn===this.orientation?'bottom':'top';indicator.setAttribute('aria-label',turn==='b'?'Black to move':'White to move');indicator.title=indicator.getAttribute('aria-label');
+  // A corner triangle on the mover's edge; pieces are drawn above it.
+  if(!this.context){this.context=document.createElement('span');this.context.className='board-cue-turn';this.context.setAttribute('role','img');this.context.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M16 0v16H0z"/><path d="M16 0 0 16"/></svg>';this.root.append(this.context);}
+  const cue=this.context;cue.hidden=!['w','b'].includes(turn);cue.dataset.side=turn||'';cue.dataset.edge=turn===this.orientation?'bottom':'top';cue.setAttribute('aria-label',turn==='b'?'Black to move':'White to move');
  }
  drawOverlays() {
   const wanted=new Set(),fragment=document.createDocumentFragment();

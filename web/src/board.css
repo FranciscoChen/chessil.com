@@ -55,20 +55,13 @@ cg-board[data-orientation="b"]~coords.ranks coord{text-align:left;justify-conten
 cg-board[data-orientation="b"]~coords.files coord{text-align:right}
 cg-board[data-orientation="b"]~coords coord:nth-child(odd){color:var(--coord-on-light,#1d2a32);text-shadow:0 1px 1px #ffffff70}
 cg-board[data-orientation="b"]~coords coord:nth-child(even){color:var(--coord-on-dark,#f8f1e0);text-shadow:0 1px 2px #132129b0}
-.board-context{--cue-own-size:min(22px,5.3%);--cue-turn-size:min(14px,3.3%);position:absolute;inset:0;pointer-events:none;z-index:6}
-.board-cue{--cue-outline:var(--piece-black);position:absolute;display:grid;place-items:center;box-sizing:border-box;color:var(--piece-white);background:var(--link);border:1px solid var(--link2);border-radius:50%;box-shadow:0 1px 4px #0006}
-.board-cue[data-side="b"]{--cue-outline:var(--piece-white);color:var(--piece-black)}
-.board-cue-own{width:var(--cue-own-size);height:var(--cue-own-size)}
-.board-cue-own[data-edge="bottom"]{bottom:2px;right:2px}.board-cue-own[data-edge="top"]{top:2px;left:2px}
-.board-cue svg{width:70%;height:70%;fill:currentColor;stroke:var(--cue-outline);stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
-.board-cue-turn{width:var(--cue-turn-size);height:var(--cue-turn-size);background:currentColor;border-color:var(--link)}
-.board-cue-turn[data-edge="top"]{top:calc(4px + var(--cue-own-size));left:calc(2px + (var(--cue-own-size) - var(--cue-turn-size))/2);transform:rotate(180deg)}
-.board-cue-turn[data-edge="bottom"]{bottom:calc(4px + var(--cue-own-size));right:calc(2px + (var(--cue-own-size) - var(--cue-turn-size))/2)}
-.board-cue-turn svg{stroke:var(--link)}
-.board-context [hidden]{display:none!important}
-.board-cue-own::after{content:"";position:absolute;inset:-4px;border:2px solid #fff;border-radius:50%;pointer-events:none;animation:board-side-arrive 1.8s ease-out 2}
-@keyframes board-side-arrive{0%,100%{opacity:0;transform:scale(.9)}45%{opacity:.9;transform:scale(1.3)}}
-@media(prefers-reduced-motion:reduce){.board-cue,.board-cue::after{animation:none;transition:none}}
+/* Side to move: a triangle filling the outer corner of the mover's edge, below the pieces. */
+.board-cue-turn{position:absolute;z-index:1;width:clamp(9px,4.6%,36px);aspect-ratio:1;color:var(--piece-white);pointer-events:none}
+.board-cue-turn[data-side="b"]{color:var(--piece-black)}
+.board-cue-turn[data-edge="bottom"]{right:0;bottom:0}.board-cue-turn[data-edge="top"]{left:0;top:0;transform:rotate(180deg)}
+.board-cue-turn[hidden]{display:none}
+.board-cue-turn svg{display:block;width:100%;height:100%;fill:currentColor}
+.board-cue-turn path+path{fill:none;stroke:var(--link);stroke-width:4}
 .board-arrows{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:hidden}
 .board-arrow{stroke:var(--link);stroke-width:.1;stroke-linecap:round;opacity:var(--arrow-opacity,.6);animation:board-arrow-arrive .3s ease-out both;animation-delay:calc(var(--arrow-order)*45ms)}
 .board-arrow.setup{stroke:var(--attention,#d49c50);stroke-width:.08;opacity:.45;stroke-dasharray:.16 .12}

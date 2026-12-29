@@ -28,7 +28,7 @@ test('live mini boards share SSE, follow positions/clocks, remove ended games an
   f.move('e7e5');await p.waitForSelector('[data-live-board] .live-board-clocks .is-turn[data-side="w"]');assert.match(await p.$eval('.live-board-clocks',e=>e.textContent),/4:5\d/);await p.screenshot({path:'/tmp/live-landing-desktop.png',fullPage:true});
   const tilt=await p.$eval('.ui-live-art .live-board-frame',frame=>getComputedStyle(frame).transform);
   assert.match(tilt,/^matrix3d/);
-  assert.equal(await landingBoard.$('.board-context'),null);
+  assert.equal(await landingBoard.$('.board-cue-turn'),null);
   f.game.state=7;
   await p.waitForSelector('[data-development-board][href$="lobby?mode=watch"]');
   assert.equal(await landingBoard.$eval('[data-square="e5"]',el=>el.isConnected),true);

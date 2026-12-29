@@ -256,7 +256,7 @@ hover/focus styling never imitates the enabled state. Preference writes retain
 actionable errors but omit success/saving messages.
 
 Piece input always uses the actual side to move; review perspective and original
-player identity independently control orientation, annotations, scores and cues.
+player identity independently control orientation, annotations and scores.
 White and Black can therefore be moved in either chosen point of view.
 
 ## Threaded builds and source presentation

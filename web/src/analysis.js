@@ -38,11 +38,7 @@ function schedule(){
  }});
 }
 function showActual(ply){clearGuide();internal=true;const restored=original(ply);internal=false;if(!restored)return;exploring=false;position=positions[a1ti];viewEpoch++;annotate(null);$('alternatives').replaceChildren();$('explanation').textContent=a1ti?'Position after move '+Math.ceil(a1ti/2)+'.':'Starting position. Review complete.';renderDetails();if(engineReady)queuePosition();}
-function orientReview(side){
- boardView.contextSide=perspective==='both'?(['w','b'].includes(playerside)?playerside:null):perspective;
- boardView.setOrientation(side);
- boardView.syncContext();
-}
+function orientReview(side){boardView.setOrientation(side);}
 function changePerspective(){
  perspective=$('perspective').value;pause();selected=-1;if(ChessilStudy.inVariation())renderDetails();else showActual(a1ti);
  findings.forEach(item=>{const entry=movesList.querySelector(`move-entry[ply="${item.ply}"]`),marker=entry?.querySelector('.analysis-marker');if(marker)marker.hidden=!included(item);if(entry){if(included(item))entry.dataset.analysis=item.type;else delete entry.dataset.analysis;}});
