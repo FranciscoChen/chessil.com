@@ -10,7 +10,7 @@ const lang=document.documentElement.lang,words={en:{tap:'Tap to continue',retry:
 const locale = { en: 0, es: 1, zh: 2 }[lang] ?? 0;
 const localize = translations => translations?.[locale];
 const coaching = window.ChessilLearningCopy;
-let lessons=[],lesson,fen=initial,side='w',moves=[],counts=new Map(),humanMoves=0,generation=0,busy=false,ended=false,awaiting=null,guide=null,engine=null,engineReady=null,engineSignature='',coordinatePhase='free',target=null,seenCheck=false,seenCues=new Set(),progress={},account=null,saving=Promise.resolve(),lastResult=null,book=null,openingTimer,autoplay;
+let lessons=[],lesson,fen=initial,side='w',moves=[],counts=new Map(),generation=0,busy=false,ended=false,awaiting=null,guide=null,engine=null,engineReady=null,engineSignature='',seenCues=new Set(),progress={},account=null,saving=Promise.resolve(),lastResult=null,book=null,openingTimer,autoplay;
 let teachingDefense=false,hintRequest=null;
 const boardRoot=app.querySelector('cg-board'),anchor=app.querySelector('.learning-anchor'),storage='chessil.training.v1';
 function status(message=''){$('status').textContent=message;}
@@ -87,7 +87,7 @@ function reconnect(){
  retry();
 }
 function remember(){const key=ChessilPosition.key(fen);counts.set(key,(counts.get(key)||0)+1);}
-function apply(move){const pieces=boardgen(fen),capture=pieces[move.slice(2,4)]?.p!==' '||pieces[move.slice(0,2)]?.p==='p'&&move[0]!==move[2];fen=ucifen(move,fen,pieces,{}).f;moves.push(move);remember();clearGuide();paint(move,true);ChessilSound?.play(capture?'capture':'move');}
+function apply(move){const pieces=boardgen(fen),capture=pieces[move.slice(2,4)]?.p!==' '||pieces[move.slice(0,2)]?.p==='p'&&move[0]!==move[2];fen=ucifen(move,fen,pieces,{}).f;if(lesson.mode==='free')fen=fen.replace(/ [wb] (\S+) \S+/,' '+side+' $1 -');moves.push(move);remember();clearGuide();paint(move,true);ChessilSound?.play(capture?'capture':'move');}
 function title(item) { return localize(item.coaching?.titles) || item.title; }
 function intro(item) { return localize(item.coaching?.intro) || item.intro; }
 function cueMove(move) {
@@ -143,13 +143,12 @@ function select(item,{restart=false}={}){
  else if(engineReady)engineReady.then(instance=>{
   if(engine===instance&&!instance.closed)instance.worker.postMessage('ucinewgame');
  }).catch(()=>{});
- generation++;retryEngine=null;hintRequest=null;autoplay?.cancel();if($('autoplay'))$('autoplay').hidden=true;clearTimeout(openingTimer);view.cancel();view.acknowledge();clearGuide();ChessilResult.close();lesson=item;teachingDefense=item.id==='endgame-lucena';fen=item.setup?.fen||item.fen||initial;side=section==='openings'?$('side').value:item.side||fen.split(' ')[1];moves=[];counts=new Map();remember();humanMoves=0;busy=false;ended=false;awaiting=null;target=null;coordinatePhase='free';seenCheck=false;seenCues=new Set();lastResult=null;$('result').hidden=true;$('reconnect').hidden=true;
+ generation++;retryEngine=null;hintRequest=null;autoplay?.cancel();if($('autoplay'))$('autoplay').hidden=true;clearTimeout(openingTimer);view.cancel();view.acknowledge();clearGuide();ChessilResult.close();lesson=item;teachingDefense=item.id==='endgame-lucena';fen=item.setup?.fen||item.fen||initial;side=section==='openings'?$('side').value:item.side||fen.split(' ')[1];moves=[];counts=new Map();remember();busy=false;ended=false;awaiting=null;seenCues=new Set();lastResult=null;$('result').hidden=true;$('reconnect').hidden=true;
  view.setOrientation(side);paint();$('title').textContent=title(item);$('mobile-title').textContent=title(item);$('source').textContent=item.source||'';status('');library();if(section!=='openings'){const url=new URL(location.href);url.searchParams.set('lesson',item.id);history.replaceState(null,'',url);}
  // Warm up only lessons that need search. An idle engine survives lesson changes.
- if(item.mode!=='guided'&&item.mode!=='coordinates')getEngine().catch(()=>{});
+ if(item.mode!=='guided'&&item.mode!=='free')getEngine().catch(()=>{});
  if(section==='openings'){$('book').replaceChildren();$('engine-lines').textContent='';turn();updateTools();return;}
- const begin=()=>{if(item.secondIntro)callout(item.secondIntro.square,localize(coaching.diagonal),{ack:()=>turn()});else turn();};
- const introduce=()=>restart?turn():callout(focus(),intro(item)||title(item),{ack:begin});
+ const introduce=()=>restart?turn():callout(focus(),intro(item)||title(item),{ack:turn});
  if(!item.setup){introduce();return;}
  busy=true;
  const token=generation;
@@ -172,26 +171,34 @@ function result(outcome){
  const complete=outcome.reason==='Concept practised';
  const won=outcome.winner===side,draw=outcome.winner===null,success=complete||lesson.mode==='guided'||(lesson.goal==='hold'?(won||draw):lesson.goal==='draw'?draw:won);
  ended=true;busy=false;awaiting=null;clearGuide();if(success)save();ChessilSound?.play('end');
+ if(section==='tutorial'){lastResult=celebrate;$('result').hidden=false;celebrate();return;}
  lastResult=()=>ChessilResult.show({outcome:complete?'success':won?'win':draw?'draw':'loss',reason:outcome.reason,score:complete?'':draw?'½–½':outcome.winner==='w'?'1–0':'0–1',actions:[{label:words.retry,run:restartLesson},{label:words.next,primary:true,disabled:!success,run:next}]});$('result').hidden=false;lastResult();
 }
-function terminal(){if(lesson.mode==='coordinates')return false;const outcome=ChessilPosition.outcome(fen,counts.get(ChessilPosition.key(fen)));if(!outcome)return false;
- if(lesson.teachCheck&&outcome.reason==='Checkmate'&&outcome.winner===side){callout(king(side==='w'?'b':'w'),localize(coaching.mate),{ack:()=>result(outcome)});}
- else if(section==='tutorial'&&outcome.reason==='Stalemate'){callout(king(fen.split(' ')[1]),localize(coaching.stalemate),{ack:()=>result(outcome)});}
- else if(lesson.captureText&&outcome.winner===null&&outcome.reason==='Insufficient material'){callout(king(),localize(coaching[{p:'caught',b:'bishop',n:'knight'}[lesson.piece]||'caught']),{ack:()=>result(outcome)});}
- else result(outcome);return true;
+function celebrate(){
+ const open=path=>location.assign('/'+lang+path);
+ const dialog=ChessilResult.show({outcome:'win',title:localize(coaching.complete),reason:localize(coaching.mate),actions:[
+  {label:localize(coaching.again),run:()=>select(lessons[0])},
+  {label:localize(coaching.endgames),run:()=>open('/training/endgames')},
+  {label:localize(coaching.play),primary:true,run:()=>open('/easy')}
+ ]});
+ const confetti=document.createElement('div');confetti.className='learning-confetti';confetti.setAttribute('aria-hidden','true');
+ for(let i=0;i<48;i++){const paper=document.createElement('i');paper.style.cssText=`left:${Math.random()*100}%;--drift:${Math.random()*30-15}vw;--spin:${Math.random()*1440-720}deg;animation-delay:${Math.random()*.9}s;animation-duration:${2.2+Math.random()*1.6}s`;confetti.append(paper);}
+ dialog.append(confetti);
+}
+function terminal(){const outcome=ChessilPosition.outcome(fen,counts.get(ChessilPosition.key(fen)));if(!outcome)return false;result(outcome);return true;}
+// The piece keeps the move. After its second one the next piece follows by itself.
+function free(){
+ if(moves.length<2){busy=false;hint();return;}
+ busy=true;save();const token=generation;setTimeout(()=>{if(token===generation)next();},ChessilPreferences.duration()+600);
 }
 function guided(){const expected=lesson.moves[moves.length];if(!expected){result(ChessilPosition.outcome(fen,counts.get(ChessilPosition.key(fen)))||{winner:side,reason:'Concept practised'});return;}if(fen.split(' ')[1]!==side){busy=true;const token=generation;setTimeout(()=>{if(token!==generation)return;apply(expected);busy=false;turn();},250);}else if(hintsEnabled())cueMove(expected);}
-function randomTarget(){const options=mg(fen).filter(move=>boardgen(fen)[move.slice(0,2)].p==='k');return options[Math.floor(Math.random()*options.length)];}
-function coordinateLesson(){
- if(coordinatePhase==='free'&&humanMoves>=4){target=randomTarget();coordinatePhase='file';const file=target[2],rank=target[3];callout(target.slice(2,4),localize(coaching.file(file)),{areas:Array.from({length:8},(_,i)=>file+(i+1)),ack:()=>{coordinatePhase='rank';callout(target.slice(2,4),localize(coaching.rank(rank)),{areas:[...'abcdefgh'].map(f=>f+rank),ack:()=>{coordinatePhase='square';callout(target.slice(2,4),localize(coaching.square(file, rank)),{areas:[file+rank],ack:()=>{coordinatePhase='target';if(hintsEnabled())cueMove(target);}});}});}});}
- else if(coordinatePhase==='recall-ready'){target=randomTarget();coordinatePhase='recall';callout(king(),localize(coaching.recall(target.slice(2,4))),{ack:hint});}
- else hint();
-}
 async function turn(){
- if(ended||awaiting)return;if(teachPosition()||terminal())return;
+ if(ended||awaiting)return;
+ if(lesson.mode==='free'){free();return;}
+ if(teachPosition()||terminal())return;
  if(lesson.mode==='guided'){guided();return;}
  if(section==='openings'&&moves.length>=Number($('depth').value)*2){openingComplete();return;}
- if(fen.split(' ')[1]===side){busy=false;if(lesson.mode==='coordinates')coordinateLesson();else hint();return;}
+ if(fen.split(' ')[1]===side){busy=false;hint();return;}
  busy=true;const token=generation,position=fen;
  try{
   const candidates=teachingDefense?ChessilLucenaDefense(position):[];
@@ -204,15 +211,8 @@ async function turn(){
 function attempt(move){
  if(busy||ended||awaiting||fen.split(' ')[1]!==side||!mg(fen).includes(move)){view.acknowledge();return;}
  if(lesson.mode==='guided'&&move!==lesson.moves[moves.length]){view.acknowledge();if(hintsEnabled())cueMove(lesson.moves[moves.length]);return;}
- if(lesson.mode==='coordinates'&&target&&move!==target){view.acknowledge();if(hintsEnabled())cueMove(target);return;}
- const coordinateTarget=lesson.mode==='coordinates'&&target&&move===target;
- apply(move);humanMoves++;
- if(coordinateTarget){target=null;if(coordinatePhase==='target')coordinatePhase='recall-ready';else{result({winner:side,reason:'Concept practised'});return;}}
- if(lesson.mode!=='guided'&&terminal())return;
- if(lesson.teachCheck&&!seenCheck&&incheck(fen)){
-  const queen=Object.keys(boardgen(fen)).find(s=>boardgen(fen)[s].p==='q'&&boardgen(fen)[s].c===side),safe=queen&&!mg(fen).some(m=>m.slice(2,4)===queen);
-  if(safe){seenCheck=true;callout(king(side==='w'?'b':'w'),localize(coaching.check),{ack:()=>turn()});return;}
- }
+ apply(move);
+ if(!['guided','free'].includes(lesson.mode)&&terminal())return;
  turn();updateTools();
 }
 function hint(){
@@ -222,11 +222,7 @@ function hint(){
   if(move)cueMove(move);
   return;
  }
- if(lesson.mode==='coordinates'){
-  if(target)cueMove(target);
-  else {view.guidance={from:king()};view.drawOverlays();}
-  return;
- }
+ if(lesson.mode==='free'){view.guidance={from:focus()};view.drawOverlays();return;}
  const token=generation,position=fen;
  if(hintRequest?.position===position&&hintRequest.token===token){
   if(hintRequest.move)cueMove(hintRequest.move);
@@ -259,7 +255,7 @@ ChessilLearningNavigation.mount(app,'learning');
 document.addEventListener('chessil:preferences',()=>{view.drawOverlays();if(engineSignature&&signature()!==engineSignature){generation++;dropEngine();busy=false;if(!awaiting&&!ended)turn();}book=null;});
 window.addEventListener('pagehide',()=>{autoplay?.cancel();generation++;clearTimeout(openingTimer);dropEngine();clearGuide();view.cancel();});window.addEventListener('pageshow',event=>{if(event.persisted&&lesson)select(lesson);});
 // Read-only diagnostic snapshot is useful for accessibility and integration tests.
-window.ChessilLearning={snapshot:()=>({lesson:lesson?.id,fen,side,moves:moves.slice(),busy,awaiting:!!awaiting,ended,phase:coordinatePhase,target})};
+window.ChessilLearning={snapshot:()=>({lesson:lesson?.id,fen,side,moves:moves.slice(),busy,awaiting:!!awaiting,ended})};
 (async()=>{try{await ChessilPreferences.ready;const response=await fetch('/api/training/curriculum');if(!response.ok)throw Error('Lessons could not load.');const data=await response.json();lessons=section==='openings'?[{id:'opening-drill',title:'Opening practice',fen:initial,goal:'hold'}]:data.courses[section];
  try{const saved=await fetch('/api/training/progress');if(saved.ok){const state=await saved.json();account=!!state.account;progress=account?state.progress||{}:JSON.parse(localStorage.getItem(storage)||'{}');}}catch(_){account=null;}
  const id=new URL(location.href).searchParams.get('lesson');select(lessons.find(l=>l.id===id)||lessons[0]);

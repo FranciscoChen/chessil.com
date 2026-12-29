@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const courses=require('../training/curriculum').courses,context={window:{}};vm.createContext(context);vm.runInContext(fs.readFileSync(require.resolve('../src/chess-rules'),'utf8')+'\n'+fs.readFileSync(require.resolve('../src/chess-outcome'),'utf8'),context);
-test('new course seeds are legal, nonterminal (except intentional bare kings), and scripted rules are executable',()=>{
- const ids=new Set();for(const [section,lessons] of Object.entries(courses))for(const lesson of lessons){assert.ok(!ids.has(lesson.id));ids.add(lesson.id);let fen=lesson.fen;const board=context.boardgen(fen);assert.equal(Object.values(board).filter(p=>p.p==='k').length,2,lesson.id);const opposite=fen.split(' ');opposite[1]=opposite[1]==='w'?'b':'w';assert.equal(context.incheck(opposite.join(' ')),false,lesson.id);assert.ok(context.mg(fen).length,lesson.id);
- if(lesson.mode!=='coordinates')assert.equal(context.window.ChessilPosition.outcome(fen),null,lesson.id);
+test('new course seeds are legal, nonterminal (except lone tutorial pieces), and scripted rules are executable',()=>{
+ const ids=new Set();for(const [section,lessons] of Object.entries(courses))for(const lesson of lessons){assert.ok(!ids.has(lesson.id));ids.add(lesson.id);let fen=lesson.fen;const board=context.boardgen(fen);if(lesson.mode!=='free')assert.equal(Object.values(board).filter(p=>p.p==='k').length,2,lesson.id);const opposite=fen.split(' ');opposite[1]=opposite[1]==='w'?'b':'w';assert.equal(context.incheck(opposite.join(' ')),false,lesson.id);assert.ok(context.mg(fen).length,lesson.id);
+ if(lesson.mode!=='free')assert.equal(context.window.ChessilPosition.outcome(fen),null,lesson.id);
  if(lesson.mode==='guided'){for(const move of lesson.moves){assert.ok(context.mg(fen).includes(move),lesson.id+': '+move);fen=context.ucifen(move,fen,context.boardgen(fen),{}).f;}}
  if(lesson.history){fen=lesson.history.reduce((f,m)=>{assert.ok(context.mg(f).includes(m));return context.ucifen(m,f,context.boardgen(f),{}).f;},'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');assert.equal(fen,lesson.fen);}
  }

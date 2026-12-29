@@ -31,3 +31,12 @@
  border-color: var(--border);
  color: var(--text2);
 }
+
+/* Tutorial finish: paper falls once in front of the page, never catching input. */
+.learning-confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.learning-confetti i{position:absolute;top:-1.5rem;width:.55rem;height:.9rem;border-radius:1px;background:var(--link);animation:learning-confetti linear both}
+.learning-confetti i:nth-child(3n+1){background:var(--attention)}
+.learning-confetti i:nth-child(3n+2){background:#d9a441}
+.learning-confetti i:nth-child(4n){height:.55rem;border-radius:50%}
+@keyframes learning-confetti{85%{opacity:1}to{transform:translate(var(--drift),105vh) rotate(var(--spin));opacity:0}}
+@media(prefers-reduced-motion:reduce){.learning-confetti{display:none}}

@@ -19,7 +19,6 @@ library rail moves into a modal on mobile; it is never rendered twice.
   the custom starting FEN and move history, or actual startpos history for the
   AlphaZero game positions. No engine-server work is requested.
 - `src/chess-outcome.js`: local terminal rules. Server games remain authoritative.
-  The bare-kings coordinate exercise intentionally bypasses dead-material endings.
 - `src/results.js`: common outcome dialog for local lessons, puzzles and games.
   A failed lesson cannot enable Continue. Rule demonstrations use Lesson complete,
   rather than incorrectly claiming a game was won.
@@ -37,9 +36,16 @@ with the shared CSS countdown. Pause stops that countdown. Tactics retain their
 validated dataset replies, and advanced rule demonstrations retain their scripted
 responses, since changing those replies would change the exercise being taught.
 
+## Tutorial
+
+Seven short steps. `free` lessons show one piece alone on the board; it keeps the
+move, and after two moves the next piece follows without a dialog. The last step
+is a guided queen checkmate, then the celebration. Castling, en passant,
+promotion and draw rules stay in the `/drills` rules lessons.
+
 ## Content validation
 
-All starting positions have two legal kings, no pre-existing check against the
+Except for the lone tutorial pieces, all starting positions have two legal kings, no pre-existing check against the
 nonmoving side, and at least one legal move. Scripted demonstrations and actual
 game histories are replayed by the shared rules in `learning-data.test.js`.
 

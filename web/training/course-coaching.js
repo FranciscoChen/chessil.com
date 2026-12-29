@@ -183,83 +183,34 @@ Object.assign(lessons, {
 });
 
 Object.assign(lessons, {
- 'learn-king-coordinates': [
-  ['Your king and the board','Tu rey y el tablero','认识王和棋盘'],
-  ['Your king can step one square in any direction. The two kings may never stand next to each other. Take a few steps with your king and see where it can go.',
-   'Tu rey puede dar un paso en cualquier dirección. Los dos reyes nunca pueden estar juntos. Prueba a mover tu rey unas cuantas veces y fíjate adónde puede ir.',
-   '王每次可以朝任意方向走一格，但两个王不能紧挨着。先用你的王走几步，看看它能到哪些格子。']
+ 'piece-rook': [
+  ['The rook','La torre','认识车'],
+  ['This is a rook. It moves in straight lines. Move it twice.','Esta es la torre. Se mueve en línea recta. Muévela dos veces.','这是车，走直线。请走两步。']
  ],
- 'learn-stop-the-pawn': [
-  ['Catch the runaway pawn','Atrapa el peón al paso','追上逃跑的兵'],
-  ['The black pawn is headed for the bottom row. If it gets there, it can become a queen. Take a diagonal path with your king so you can move across the board and toward the pawn’s destination at the same time.',
-   'El peón negro se dirige a la última fila. Si llega, puede convertirse en dama. Lleva tu rey en diagonal para cruzar el tablero y acercarte al destino del peón a la vez.',
-   '黑兵正往棋盘底线走。走到底就能升后。让白王斜着追，这样既能向左靠近黑兵，也能向下接近它的终点。']
+ 'piece-bishop': [
+  ['The bishop','El alfil','认识象'],
+  ['This is a bishop. It moves diagonally. Move it twice.','Este es el alfil. Se mueve en diagonal. Muévelo dos veces.','这是象，走斜线。请走两步。']
  ],
- 'learn-queen-and-mate': [
-  ['The queen, check and checkmate','La dama, el jaque y el mate','后、将军与将杀'],
-  ['Your queen moves any number of clear squares in a straight line, including diagonally. She can take away several of the black king’s choices at once. Keep her out of its reach until your king can protect her.',
-   'Tu dama recorre tantas casillas libres como quieras en fila, columna o diagonal. Puede quitarle varias salidas al rey negro a la vez. Déjala fuera de su alcance hasta que tu rey pueda protegerla.',
-   '后能沿横线、纵线或斜线走任意多格，但不能越过棋子。它能同时封住黑王的好几条路。在白王能保护它之前，别让黑王轻易吃到它。']
+ 'piece-queen': [
+  ['The queen','La dama','认识后'],
+  ['This is the queen, the strongest piece. She moves straight or diagonally. Move her twice.','Esta es la dama, la pieza más fuerte. Se mueve en línea recta o en diagonal. Muévela dos veces.','这是后，最强的棋子，直线和斜线都能走。请走两步。']
  ],
- 'learn-pawn-promotion': [
-  ['Promote your pawn','Corona tu peón','让兵升变'],
-  ['A pawn may take two steps from its starting square if both squares ahead are clear. When this pawn reaches a8, you can trade it for a queen, rook, bishop or knight. A queen is usually the easiest piece to checkmate with.',
-   'Un peón puede avanzar dos casillas desde su posición inicial si las dos están libres. Al llegar a a8, puedes cambiarlo por dama, torre, alfil o caballo. Con la dama suele ser más fácil dar mate.',
-   '兵从起点出发时，如果前面两格都空着，可以一次走两格。这个兵到了 a8，可以换成后、车、象或马。通常用后最容易将杀。']
+ 'piece-king': [
+  ['The king','El rey','认识王'],
+  ['This is the king. He moves one square in any direction. Move him twice.','Este es el rey. Avanza una casilla en cualquier dirección. Muévelo dos veces.','这是王，每次朝任意方向走一格。请走两步。']
  ],
- 'learn-pawn-captures': [
-  ['Pawns capture diagonally','Los peones capturan en diagonal','兵斜着吃子'],
-  ['Look at the two pawns on the a-file. The white pawn on a6 cannot step into a7 because another pawn is there. A pawn can only move straight ahead into an empty square.',
-   'Mira los dos peones de la columna a. El peón blanco de a6 no puede entrar en a7 porque ya hay un peón allí. Un peón solo avanza de frente si la casilla está vacía.',
-   '看看 a 纵线的两个兵。a7 已经被黑兵占住，a6 的白兵就不能直走过去。兵只能直着走进空格。']
+ 'piece-knight': [
+  ['The knight','El caballo','认识马'],
+  ['This is a knight. It jumps in an L: two squares, then one to the side. Move it twice.','Este es el caballo. Salta en L: dos casillas y una hacia el lado. Muévelo dos veces.','这是马，走“L”形：先走两格，再向旁边走一格。请走两步。']
  ],
- 'learn-rook-and-mate': [
-  ['The rook and king work together','La torre y el rey trabajan juntos','王与车配合'],
-  ['A rook travels along a row or column. Once the black pawn is gone, try using the rook to mark off a row the black king cannot cross. Your king can come closer while the rook keeps that boundary.',
-   'La torre se mueve por filas y columnas. Cuando desaparezca el peón negro, prueba a usarla para cerrar una fila que el rey negro no pueda cruzar. Tu rey podrá acercarse mientras la torre mantiene la barrera.',
-   '车沿横线或纵线走。吃掉黑兵后，试着用车封住一条横线，让黑王过不来。车守住这条线时，白王就能一步步靠近。']
+ 'piece-pawn': [
+  ['The pawn','El peón','认识兵'],
+  ['This is a pawn. It moves forward, two squares at first if you like, and captures diagonally. Move it twice.','Este es el peón. Avanza de frente, dos casillas la primera vez si quieres, y captura en diagonal. Muévelo dos veces.','这是兵，向前走，第一步可以走两格，吃子时走斜线。请走两步。']
  ],
- 'learn-bishop': [
-  ['The bishop stays on its color','El alfil permanece en su color','象只走同色格'],
-  ['Follow the diagonal from your bishop on d4 through c3 to b2. It can capture the pawn there in one move. The pawn on a4 is on the other color, so your king may have to help.',
-   'Sigue la diagonal de tu alfil desde d4, pasando por c3, hasta b2. Puede tomar ese peón de una sola jugada. El peón de a4 está en el otro color, así que quizá necesites la ayuda del rey.',
-   '从 d4 的白象沿斜线看过去，经过 c3 就到 b2，象一步就能吃掉那里的兵。a4 的兵在另一种颜色的格子上，所以可能要请白王帮忙。']
- ],
- 'learn-knight': [
-  ['The knight jumps','El caballo salta','马可以跳过棋子'],
-  ['From d5, count two columns left and one row down. That takes your knight to b4, where it can capture. A knight can jump over pieces, but its landing square must be empty or hold an enemy piece.',
-   'Desde d5, cuenta dos columnas a la izquierda y una fila hacia abajo. Tu caballo llega a b4 y puede capturar. El caballo salta por encima de las piezas, pero solo puede caer en una casilla vacía u ocupada por una pieza rival.',
-   '从 d5 往左数两列，再向下数一行，就是 b4。白马可以跳到那里吃兵。马能越过棋子，但落点必须是空格，或者有对方的棋子。']
- ],
- 'learn-en-passant': [
-  ['En passant','Captura al paso','吃过路兵'],
-  ['Black’s pawn just went two squares from d7 to d5, passing d6. Your pawn on e5 may capture it as if it had stopped on d6. This special capture is only available now.',
-   'El peón negro acaba de avanzar dos casillas de d7 a d5, pasando por d6. Tu peón de e5 puede tomarlo como si se hubiera detenido en d6. Esta captura especial solo vale ahora.',
-   '黑兵刚从 d7 一步走到 d5，经过 d6。e5 的白兵可以像黑兵只走到 d6 那样吃掉它。这个机会只在紧接着的一步有效。']
- ],
- 'learn-castle-king': [
-  ['Castle kingside','Enroque corto','王翼易位'],
-  ['Castling moves two pieces at once. Move your king from e1 to g1 and the rook will land on f1. Neither piece may have moved before, the path must be empty, and the king cannot start in, cross or land in check.',
-   'Con el enroque mueves dos piezas a la vez. Lleva el rey de e1 a g1 y la torre quedará en f1. Ninguna de las dos piezas puede haberse movido antes, el camino debe estar libre y el rey no puede salir de un jaque, atravesarlo ni quedar en él.',
-   '易位一步能动两枚棋子。把王从 e1 走到 g1，车就会到 f1。王和车此前都不能动过，中间要空着；王不能在被将军时易位，也不能经过或到达受攻击的格子。']
- ],
- 'learn-castle-queen': [
-  ['Castle queenside','Enroque largo','后翼易位'],
-  ['Move the king from e1 to c1. The rook from a1 lands next to it on d1. The king never steps onto b1, but b1 still has to be empty for the rook to pass.',
-   'Mueve tu rey de e1 a c1. La torre de a1 quedará a su lado en d1. El rey no pisa b1, pero esa casilla debe estar libre para que pase la torre.',
-   '把王从 e1 走到 c1，a1 的车会来到它旁边的 d1。王虽不经过 b1，但车要经过，所以 b1 也必须空着。']
- ],
- 'learn-repetition': [
-  ['Threefold repetition','Triple repetición','三次重复局面'],
-  ['Follow the kings back and forth. A position repeats when the same pieces are on the same squares, the same side is to move, and the same moves are available, including castling and en passant. The third occurrence can be a draw.',
-   'Sigue el recorrido de ida y vuelta de los reyes. La posición se repite si las piezas ocupan las mismas casillas, le toca mover al mismo bando y se conservan las mismas opciones, incluidos el enroque y la captura al paso. La tercera vez puede dar tablas.',
-   '让两个王来回走。棋子摆法、轮到哪方走，以及易位和吃过路兵等走棋权利都相同，才算同一局面。第三次出现时可以判和。']
- ],
- 'learn-stalemate': [
-  ['Stalemate is a draw','El ahogado son tablas','逼和是和棋'],
-  ['Look at the black king in the corner. Move your queen to c7 and see what happens when it is Black’s turn.',
-   'Mira al rey negro en la esquina. Lleva tu dama a c7 y observa qué ocurre cuando les toca mover a las negras.',
-   '看看角落里的黑王。把白后走到 c7，再看轮到黑方走时会发生什么。']
+ 'first-checkmate': [
+  ['Checkmate','Jaque mate','将杀黑王'],
+  ['Now win a game! Trap the black king: move your queen to b7.','¡Ahora gana una partida! Encierra al rey negro: lleva tu dama a b7.','现在来赢一盘！困住黑王：把后走到 b7。'],
+  {line:['b1b7','h8g8'], square:'b7', text:['The king is trapped. Move your queen to g7, next to him. Your king protects her.','El rey está encerrado. Lleva tu dama a g7, a su lado. Tu rey la protege.','黑王被困住了。把后走到 g7，贴近黑王，你的王会保护她。']}
  ]
 });
 
