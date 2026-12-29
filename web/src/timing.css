@@ -13,7 +13,3 @@
 @keyframes ui-timed-fill { from { transform:scaleX(0); } to { transform:scaleX(1); } }
 @keyframes ui-countdown { from { transform:translateY(0); } to { transform:translateY(calc(var(--ui-steps) * -1.5em)); } }
 @keyframes ui-loading { from { transform:translateX(-100%); } to { transform:translateX(350%); } }
-@media(prefers-reduced-motion:reduce) {
- .ui-timed .ui-meter-fill { animation-timing-function:steps(1,end); }
- .ui-meter[data-mode="loading"] .ui-meter-fill { animation:none;width:100%;opacity:.6; }
-}

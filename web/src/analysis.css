@@ -78,7 +78,6 @@ cg-board square.annotation-error{z-index:3;background:#d5404059;box-shadow:inset
 cg-board square.annotation-suggestion{z-index:3;--ui-highlight-fill:#ffffff26}
 .game-page .board-tools{min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:8px}
 @media(max-width:900px){.game-page .board-tools{max-height:none;overflow:visible}}
-@media(prefers-reduced-motion:reduce){.engine-options-reveal{transition:none}}
 
 .engine-options-reveal.is-expanded~#analysis-lines,.engine-options-reveal.is-expanded~.engine-expand{display:none}
 

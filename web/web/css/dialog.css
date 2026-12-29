@@ -48,7 +48,6 @@ body.site-dialog-open { overflow:hidden; }
  .dialog-field { font-size:.8rem; }
  .dialog-field input,.dialog-field select { font-size:1rem; }
 }
-@media(prefers-reduced-motion:reduce) { .ui-button { transition:none; } }
 /* Native dialogs form a separate layout root; size controls including their borders. */
 .site-dialog, .site-dialog * { box-sizing:border-box; }
 

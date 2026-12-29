@@ -3,7 +3,6 @@
 (()=>{
 'use strict';
 let current=null;
-const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const words={en:{next:'Next',done:'Done',skip:'Skip tour'},es:{next:'Siguiente',done:'Listo',skip:'Omitir guía'},zh:{next:'下一步',done:'完成',skip:'跳过引导'}};
 const copy=()=>words[document.documentElement.lang]||words.en;
 function show(target,{text='',step='',nextLabel=copy().next,onNext,onClose,actions=true,placement='auto',subtle=false,areas=[],container=null,highlight=true,boundary=null,dismissible=true}={}){
@@ -21,7 +20,7 @@ function show(target,{text='',step='',nextLabel=copy().next,onNext,onClose,actio
  const holes=[target,...areas.map(area=>typeof area==='string'?document.querySelector(area):area)].filter(Boolean).map(element=>{const rect=svg('rect');rect.setAttribute('fill','black');mask.append(rect);return {element,rect};});
 
  const letters=Array.from(text);let count=0;
- function type(direction,done){clearTimeout(timer);if(reduced()){count=direction>0?letters.length:0;if(box)box.querySelector('p').textContent=letters.slice(0,count).join('');done?.();return;}
+ function type(direction,done){clearTimeout(timer);
   const tick=()=>{if(closed)return;count=Math.max(0,Math.min(letters.length,count+direction));box.querySelector('p').textContent=letters.slice(0,count).join('');if(direction>0?count<letters.length:count>0)timer=setTimeout(tick,direction>0?24:12);else done?.();};tick();
  }
  const close=()=>{if(closed)return;closed=true;clearTimeout(timer);abort.abort();observer?.disconnect();shade.remove();overlay.remove();box?.remove();if(current===handle)current=null;};

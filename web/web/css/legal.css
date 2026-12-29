@@ -38,4 +38,3 @@
 @keyframes document-target{from{background:var(--hover)}to{background:transparent}}
 @media(min-width:901px){.ui-document-sidebar details>summary{list-style:none;pointer-events:none}}
 @media(max-width:900px){.ui-document-layout{grid-template-columns:minmax(0,1fr);gap:1.5rem;margin-top:1rem}.ui-document-sidebar{position:static;max-height:none;padding:.75rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg2)}.ui-document-sidebar summary{margin:0!important}.ui-document-sidebar details[open]>summary{margin-bottom:.75rem!important}.ui-document-toc{grid-template-columns:repeat(2,minmax(0,1fr))}.ui-document-header{padding-bottom:1.5rem}.ui-document .legal-cards{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.ui-document *{animation:none!important;scroll-behavior:auto}}

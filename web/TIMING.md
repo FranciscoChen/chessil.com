@@ -28,9 +28,7 @@ require a bar. Reusing a container cancels its earlier run. Formatting and digit
 markup are prepared once; CSS steps move the digit strip once per second.
 Durations are whole seconds, bounded to 1–3600. CSS custom properties carry
 `--ui-duration` and `--ui-steps`. Animated bars use transforms rather than width.
-Reduced motion keeps stepped digits and the correct elapsed duration; loading
-bars become steady and timed bars update at completion. Screen readers get a
-stable timer label instead of an announcement every second.
+Screen readers get a stable timer label instead of an announcement every second.
 
 Training autoplay and puzzle rush use this API. The rush controller retains an
 absolute deadline to reject moves after expiry even if the tab is suspended.

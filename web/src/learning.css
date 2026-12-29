@@ -13,7 +13,6 @@
 }
 .learning-lesson-group:first-child { margin-top: 0; }
 @media(max-width:900px){.ui-page.learning-page{width:var(--chess-board-size);max-width:calc(100% - 1rem);padding-top:.3rem}.learning-workspace{display:block}.learning-workspace>.learning-sidebar{display:none}.learning-mobile-bar{display:flex;align-items:center;gap:.2rem;margin-bottom:.25rem;min-height:2.5rem}.learning-mobile-bar h1{font-size:.9rem;line-height:1.2;margin:0 auto 0 0}.learning-mobile-bar .ui-icon-button{width:2.25rem;min-width:2.25rem;min-height:2.25rem;padding:.45rem}.learning-courses{grid-template-columns:1fr}.learning-home{padding-block:1.5rem!important}.learning-course{padding:1.1rem}.learning-callout{max-width:calc(100vw - 2rem);padding:.65rem!important}.learning-callout p{font-size:.8rem}}
-@media(prefers-reduced-motion:reduce){.learning-continue{animation:none}.learning-course{transition:none}}
 
 .learning-callout[data-awaiting=false]{pointer-events:none}.learning-sidebar .ui-field select{max-width:100%}.learning-sidebar moves-panel{min-height:4rem;max-height:12rem;overflow:auto}.learning-sidebar .ui-field{gap:.35rem}.learning-sidebar .ui-actions{gap:.4rem}
 
@@ -39,4 +38,3 @@
 .learning-confetti i:nth-child(3n+2){background:#d9a441}
 .learning-confetti i:nth-child(4n){height:.55rem;border-radius:50%}
 @keyframes learning-confetti{85%{opacity:1}to{transform:translate(var(--drift),105vh) rotate(var(--spin));opacity:0}}
-@media(prefers-reduced-motion:reduce){.learning-confetti{display:none}}

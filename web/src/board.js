@@ -9,7 +9,7 @@ window.ChessilBoard = class ChessilBoard {
   this.orientation='w';this.pending=null;this.lastMove='';this.premove='';this.hover=null;this.guidance=null;this.overlay=new Map();this.trail=[];
   this.showContext=showContext;
   this.abort=new AbortController();const options={signal:this.abort.signal};
-  this.reduced=()=>{this.cancel();for(const piece of this.pieces.values())piece.getAnimations().forEach(animation=>animation.cancel());};document.addEventListener('chessil:preferences',this.reduced,options);
+  const settle=()=>{this.cancel();for(const piece of this.pieces.values())piece.getAnimations().forEach(animation=>animation.cancel());};document.addEventListener('chessil:preferences',settle,options);
   if(readOnly){
    root.setAttribute('aria-hidden','true');
    return;

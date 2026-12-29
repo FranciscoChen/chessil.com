@@ -25,7 +25,6 @@ cg-board square.last-move { background:var(--last-square,#e9b45b55);box-shadow:i
 /* A faint last-move color runs across the squares in between, one after another. */
 cg-board square.move-trail { background:var(--last-square,#e9b45b55);opacity:0;animation:board-move-trail .6s ease-out calc(var(--trail-step)*60ms); }
 @keyframes board-move-trail { from { opacity:.75; } to { opacity:0; } }
-@media(prefers-reduced-motion:reduce) { cg-board square.move-trail { animation:none; } }
 cg-board square.selected { background:var(--selected-square,#86c5e566); }
 cg-board square.move-dest { z-index:3;background:radial-gradient(circle,var(--hint-square,#183d4877) 0 16%,transparent 18%); }
 cg-board square.capture-dest { background:radial-gradient(circle,transparent 0 59%,var(--hint-square,#183d4877) 61% 69%,transparent 71%); }
@@ -72,7 +71,6 @@ cg-board[data-orientation="b"]~coords coord:nth-child(even){color:var(--coord-on
 .board-arrow.threat{stroke:#e65743;stroke-width:.16;opacity:.85}
 .arrow-head-plan{fill:var(--link)}.board-arrow.plan-first{stroke:var(--board-hover-border,#c66e45)}.arrow-head-plan-first{fill:var(--board-hover-border,#c66e45)}.arrow-head-setup{fill:var(--attention,#d49c50)}.arrow-head-threat{fill:#e65743}
 @keyframes board-arrow-arrive{from{opacity:0}to{}}
-@media(prefers-reduced-motion:reduce){.board-arrow{animation:none}}
 
 /* The renderer owns its accessibility text in every host, including previews. */
 .board-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

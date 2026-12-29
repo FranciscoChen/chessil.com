@@ -22,7 +22,7 @@ content hashes invalidate browser caches after deployment.
 | `src/board.css` | Geometry, square overlays, board palettes and board-only layers |
 | `src/classic-pieces.css` | Existing game SVGs, retained as Classic |
 | `src/sculpted-pieces.css` | Landing-page vector set, retained as Sculpted |
-| `src/preferences.js` | Settings UI, persistence, account/guest selection and reduced motion |
+| `src/preferences.js` | Settings UI, persistence, and account/guest selection |
 | `src/preferences.css` | Shared settings panel, game dialog and promotion dialog |
 | `src/sounds.js` | Web Audio palettes, event envelopes and gesture unlocking |
 | `shared/ui-preferences.js` | Server and generated-browser allowlist/defaults |
@@ -87,8 +87,7 @@ another. Dragged pieces follow the pointer directly. Legal drops stay at their d
 while awaiting confirmation, including when sliding is disabled. Confirmation
 never slides an already dropped piece back from its origin. Replay/snapshots snap to
 position and stay silent. User speeds are off, 100, 180 or 320 ms. The server
-accepts a validated 0–600 ms value. `prefers-reduced-motion` always takes priority
-and cancels active animations. Animation never changes protocol timing or clocks.
+accepts a validated 0–600 ms value. Animation never changes protocol timing or clocks.
 
 Board palettes: follow the site theme, Ivory Study, Midnight Observatory or
 Walnut. Piece sets: Classic and Sculpted. These choices are independent, and
@@ -133,7 +132,7 @@ asset hashes. No game/engine protocol or service update is needed for this board
 checks the real minified browser assets against an isolated local WebSocket
 fixture. It covers click/drag, illegal drops, scroll/resize, premoves, keyboard
 input, last moves, castling/EP/underpromotion, cancellation, Black touch input,
-spectators, reduced motion, replay, theme persistence and distinct sound cues.
+spectators, replay, theme persistence and distinct sound cues.
 Preference tests verify user isolation and validation. Start-position legal move
 counts include depth 3 (8902). These checks do not prove every chess position or
 browser bug-free; server-side move validation remains the final authority.
@@ -165,7 +164,7 @@ No native cursor replacement, parallel mobile implementation or device heuristic
 
 Clocks cache their elements, write only changed labels, and skip hidden documents.
 The real time source remains the server timestamp; visibility changes repaint
-immediately. Reduced motion and each user's slide duration remain authoritative.
+immediately. Each user's slide duration remains authoritative.
 
 Browser regressions exercise a board outside the game-page shell, 6x CPU
 throttling, zero DOM mutations/computed-style reads for unchanged snapshots,
@@ -223,8 +222,7 @@ accent (`--link`) for its border and glyph outline. Both badges anchor to h1 for
 the board edge (turn above crown at the bottom, below crown at the top), with
 responsive sizes that fit the home square even on narrow mobile boards. Their
 board edges follow orientation; spectators
-have no own-side crown. The arrival pulse animates only opacity and transform
-and respects reduced motion. `syncContext` caches orientation/side/turn so an
+have no own-side crown. The arrival pulse animates only opacity and transform. `syncContext` caches orientation/side/turn so an
 unchanged render makes no DOM mutations. Coordinates move from right/bottom to
 left/top when flipped. `setArrows` owns a cached, pointer-transparent SVG layer
 for analysis plan, setup, and threat arrows; dragging never rebuilds it.

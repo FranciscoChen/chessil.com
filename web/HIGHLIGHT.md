@@ -32,8 +32,7 @@ current lesson; tour persistence remains local to the browser.
 
 Callouts use shared fonts, colors and buttons. Highlights do not intercept input;
 Escape dismisses a positioned callout; inline lesson text stays in place. Screen readers receive the complete text rather than
-individual character changes. Reduced motion shows the complete text immediately
-and slows the essential white fade to one cycle every two seconds.
+individual character changes.
 
 Board guidance uses existing square overlays with the same `ui-highlight` class,
 without creating a positioned overlay, observer or timer for each square. Pointer input
@@ -61,4 +60,4 @@ Every `.ui-highlight` also draws an outer white outline that contracts into its
 bounds over the pulse cycle. The pseudo-element inherits the cue's corner shape;
 positioned overlays copy the target's border radius on layout updates. Outline
 ink does not expand layout or scroll bounds, including board-edge squares. The
-contraction uses CSS keyframes; reduced motion retains the fade without contraction.
+contraction uses CSS keyframes.

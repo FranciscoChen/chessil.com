@@ -230,7 +230,7 @@ await t.test('board renderer special moves and promotion chooser use the same ma
  assert.deepEqual(errors,[]);
 });
 
-await t.test('touch input works as Black; spectators cannot submit; reduced motion cancels sliding',async()=>{
+await t.test('touch input works as Black; spectators cannot submit',async()=>{
  fixture.game.history=[];fixture.game.times=[];fixture.game.events='';fixture.game.state=0;fixture.game.side='b';
  await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
  await page.goto(fixture.url+'/game/verify001',{waitUntil:'networkidle0'});await page.waitForFunction(()=>gameConnectionReady);
@@ -238,10 +238,6 @@ await t.test('touch input works as Black; spectators cannot submit; reduced moti
  async function blackSquare(name){return page.evaluate(name=>{const r=boardView.root.getBoundingClientRect(),[x,y]=boardView.point(name);return {x:r.x+(x+.5)*r.width/8,y:r.y+(y+.5)*r.height/8};},name);}
  for(const square of ['e7','e5']){const p=await blackSquare(square);await page.touchscreen.tap(p.x,p.y);}await waitMoves(2);
  assert.deepEqual(await page.$$eval('square.last-move',nodes=>nodes.map(n=>n.dataset.square)),['e7','e5']);
- await page.evaluate(()=>ChessilPreferences.update({slide:320}));
- await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
- assert.equal(await page.evaluate(()=>ChessilPreferences.duration()),0);
- fixture.move('g1f3');await waitMoves(3);assert.equal(await page.$eval('piece[data-square="f3"]',el=>el.getAnimations().length),0);
  fixture.game.side='s';
  await page.goto(fixture.url+'/game/verify001',{waitUntil:'networkidle0'});await page.waitForFunction(()=>gameConnectionReady);
  const before=fixture.game.history.length;await click('a2');await click('a4');assert.equal(fixture.game.history.length,before);

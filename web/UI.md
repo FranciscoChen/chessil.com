@@ -103,7 +103,7 @@ Reusable primitives: `.ui-button` with primary/secondary/quiet/danger variants,
 The live board remains `cg-board`; shared board colors also apply there.
 Layout primitives: `.ui-grid`, `.ui-grid-two`, `.ui-workbench`,
 `.ui-sidebar-layout`, `.ui-report`. Z layers are named variables; dialogs use
-native browser top-layer behavior. Reduced-motion preferences disable motion.
+native browser top-layer behavior. The site does not follow the device's reduced-motion setting.
 
 Study, puzzle, archive and research routes currently provide UI and honest
 empty states. They do not implement analysis engines, generated content,
