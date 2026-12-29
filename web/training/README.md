@@ -46,17 +46,29 @@ tutorial's celebration, not the course menu. `rules` follows it: stalemate,
 threefold repetition, insufficient material and the fifty-move rule, each played
 until the draw happens.
 
+## Endgames
+
+`/training/endgames` is a chooser (`ui/endgames.js`, `src/endgames.js`); with
+`?lesson=` it opens the shared practice board. `course-endgames.js` holds three
+levels of practice games against the engine:
+
+- Beginner: queen or rook against the lone king, a new random position each time.
+- Intermediate: four fixed pawn and rook endings.
+- Advanced: the most frequent endings with extra material in 121,332 rated Lichess
+  games (January 2013), counted once per game at seven pieces or fewer. Every
+  position was reached in one of those games and is a Syzygy win for the player
+  with at least two winning first moves.
+
+Restart repeats the same position; after a win, New position deals another.
+
 ## Content validation
 
 Except for the lone tutorial pieces, all starting positions have two legal kings, no pre-existing check against the
 nonmoving side, and at least one legal move. Scripted demonstrations and actual
 game histories are replayed by the shared rules in `learning-data.test.js`.
 
-The Lucena and Philidor seeds were transcribed from the supplied Müller/Lamprecht
-PDF (diagrams 6.35 and 6.33). Their win/draw outcomes, and the key-squares pawn
-ending, were independently checked against the seven-piece Syzygy API. The queen, rook and pawn endings use Capablanca’s examples 4, 1 and 6. The two
-bishops and bishop-and-knight lessons use diagrams 1.03 and 1.04 from
-Müller/Lamprecht. Original practice positions identify their own provenance. Strategy histories were transcribed and legally replayed from the
+The Lucena and Philidor seeds are standard positions; their outcomes, and the king
+and pawn ending, were checked against the seven-piece Syzygy API. Strategy histories were transcribed and legally replayed from the
 supplied Game Changer PDF: AlphaZero–Stockfish 8, London 2018, Carlsbad, Python
 squeeze and king-attack examples. Explanations are original, not copied book text.
 The PDFs are not application assets and are not included in the build.

@@ -6,11 +6,11 @@ document.addEventListener('DOMContentLoaded',()=>{
 const app=document.querySelector('#learning-app');if(!app)return;
 const $=id=>document.getElementById('learning-'+id),section=app.dataset.section;
 const initial='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const lang=document.documentElement.lang,words={en:{tap:'Tap to continue',retry:'Retry',next:'Continue'},es:{tap:'Toca para continuar',retry:'Reintentar',next:'Continuar'},zh:{tap:'轻触继续',retry:'重试',next:'继续'}}[lang]||{tap:'Tap to continue',retry:'Retry',next:'Continue'};
+const lang=document.documentElement.lang,words={en:{tap:'Tap to continue',retry:'Retry',next:'Continue',another:'New position'},es:{tap:'Toca para continuar',retry:'Reintentar',next:'Continuar',another:'Nueva posición'},zh:{tap:'轻触继续',retry:'重试',next:'继续',another:'新的局面'}}[lang]||{tap:'Tap to continue',retry:'Retry',next:'Continue',another:'New position'};
 const locale = { en: 0, es: 1, zh: 2 }[lang] ?? 0;
 const localize = translations => translations?.[locale];
 const coaching = window.ChessilLearningCopy, celebration = coaching[section];
-let lessons=[],lesson,fen=initial,side='w',moves=[],counts=new Map(),generation=0,busy=false,ended=false,awaiting=null,guide=null,engine=null,engineReady=null,engineSignature='',seenCues=new Set(),progress={},account=null,saving=Promise.resolve(),lastResult=null,book=null,openingTimer,autoplay;
+let lessons=[],lesson,start=initial,fen=initial,side='w',moves=[],counts=new Map(),generation=0,busy=false,ended=false,awaiting=null,guide=null,engine=null,engineReady=null,engineSignature='',seenCues=new Set(),progress={},account=null,saving=Promise.resolve(),lastResult=null,book=null,openingTimer,autoplay;
 let teachingDefense=false,hintRequest=null;
 const boardRoot=app.querySelector('cg-board'),anchor=app.querySelector('.learning-anchor'),storage='chessil.training.v1';
 function status(message=''){$('status').textContent=message;}
@@ -57,7 +57,7 @@ async function search(playMove=false,searchmoves=[]){
  const position=fen,token=generation;
  const options={
   history:lesson.history?[...lesson.history,...moves]:moves.slice(),
-  startFen:lesson.history?null:lesson.fen||initial,
+  startFen:lesson.history?null:start,
   multiPV:1,nodes:1000000000,movetime:700,searchmoves
  };
  const instance=await getEngine();
@@ -137,13 +137,28 @@ function library() {
  list.replaceChildren(contents);
 }
 function save(){if(!lesson||section==='openings')return;progress[lesson.id]={stage:3,completed:true,updatedAt:Date.now()};library();if(account===false){try{localStorage.setItem(storage,JSON.stringify(progress));}catch(_){status('Browser storage is unavailable; progress lasts for this visit.');}}else if(account===true){const record={lessonId:lesson.id,...progress[lesson.id]};saving=saving.catch(()=>{}).then(async()=>{const response=await fetch('/api/training/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(record)});if(!response.ok)throw Error('Progress could not sync.');}).catch(error=>status(error.message));}else status('Progress could not sync; it is kept for this visit.');}
-function select(item,{restart=false}={}){
+// White, to move, always wins with a queen or rook against the lone king.
+function deal(piece){
+ for(;;){
+  const free=[...Array(64).keys()],squares=['K',piece.toUpperCase(),'k'].map(p=>[free.splice(Math.floor(Math.random()*free.length),1)[0],p]);
+  const cells=Array(64).fill(' ');for(const [square,p] of squares)cells[square]=p;
+  const kings=[squares[0][0],squares[2][0]],distance=Math.max(Math.abs((kings[0]&7)-(kings[1]&7)),Math.abs((kings[0]>>3)-(kings[1]>>3)));
+  const rows=Array.from({length:8},(_,row)=>cells.slice(row*8,row*8+8).join('').replace(/ +/g,gap=>gap.length)).join('/');
+  if(distance>1&&!incheck(rows+' b - - 0 1'))return rows+' w - - 0 1';
+ }
+}
+function position(item){
+ if(item.random)return deal(item.random);
+ if(!item.positions)return item.fen||initial;
+ const others=item.positions.filter(fen=>fen!==start);return others[Math.floor(Math.random()*others.length)];
+}
+function select(item,{restart=false,fresh=!restart}={}){
  if(!item)return;
  if(busy||engine?.active)dropEngine();
  else if(engineReady)engineReady.then(instance=>{
   if(engine===instance&&!instance.closed)instance.worker.postMessage('ucinewgame');
  }).catch(()=>{});
- generation++;retryEngine=null;hintRequest=null;autoplay?.cancel();if($('autoplay'))$('autoplay').hidden=true;clearTimeout(openingTimer);view.cancel();view.acknowledge();clearGuide();ChessilResult.close();lesson=item;teachingDefense=item.id==='endgame-lucena';fen=item.setup?.fen||item.fen||initial;side=section==='openings'?$('side').value:item.side||fen.split(' ')[1];moves=[];counts=new Map();remember();busy=false;ended=false;awaiting=null;seenCues=new Set();lastResult=null;$('result').hidden=true;$('reconnect').hidden=true;
+ generation++;retryEngine=null;hintRequest=null;autoplay?.cancel();if($('autoplay'))$('autoplay').hidden=true;clearTimeout(openingTimer);view.cancel();view.acknowledge();clearGuide();ChessilResult.close();lesson=item;teachingDefense=item.id==='endgame-lucena';if(fresh)start=position(item);fen=item.setup?.fen||start;side=section==='openings'?$('side').value:item.side||fen.split(' ')[1];moves=[];counts=new Map();remember();busy=false;ended=false;awaiting=null;seenCues=new Set();lastResult=null;$('result').hidden=true;$('reconnect').hidden=true;
  view.setOrientation(side);paint();$('title').textContent=title(item);$('mobile-title').textContent=title(item);$('source').textContent=item.source||'';status('');library();if(section!=='openings'){const url=new URL(location.href);url.searchParams.set('lesson',item.id);history.replaceState(null,'',url);}
  // Warm up only lessons that need search. An idle engine survives lesson changes.
  if(item.mode!=='guided'&&item.mode!=='free')getEngine().catch(()=>{});
@@ -166,12 +181,13 @@ function select(item,{restart=false}={}){
  },180);
 }
 function restartLesson(){select(lesson,{restart:true});}
-function next(){const index=lessons.indexOf(lesson);if(index+1<lessons.length)select(lessons[index+1]);else{ChessilResult.show({outcome:'success',title:'Collection complete',reason:'You can revisit any lesson from the library.',actions:[{label:words.retry,run:()=>select(lessons[0])},{label:'Training',primary:true,run:()=>location.assign('/'+lang+'/training')}]});}}
+function anotherPosition(){select(lesson,{restart:true,fresh:true});}
+function next(){const index=lessons.indexOf(lesson);if(index+1<lessons.length)select(lessons[index+1]);else if(section==='endgames')location.assign('/'+lang+'/training/endgames');else{ChessilResult.show({outcome:'success',title:'Collection complete',reason:'You can revisit any lesson from the library.',actions:[{label:words.retry,run:()=>select(lessons[0])},{label:'Training',primary:true,run:()=>location.assign('/'+lang+'/training')}]});}}
 function result(outcome){
  const complete=outcome.reason==='Concept practised';
  const won=outcome.winner===side,draw=outcome.winner===null,success=complete||lesson.mode==='guided'||(lesson.goal==='hold'?(won||draw):lesson.goal==='draw'?draw:won);
  ended=true;busy=false;awaiting=null;clearGuide();if(celebration){advance();return;}if(success)save();
- lastResult=()=>ChessilResult.show({outcome:complete?'success':won?'win':draw?'draw':'loss',reason:outcome.reason,score:complete?'':draw?'½–½':outcome.winner==='w'?'1–0':'0–1',actions:[{label:words.retry,run:restartLesson},{label:words.next,primary:true,disabled:!success,run:next}]});$('result').hidden=false;lastResult();
+ lastResult=()=>ChessilResult.show({outcome:complete?'success':won?'win':draw?'draw':'loss',reason:outcome.reason,score:complete?'':draw?'½–½':outcome.winner==='w'?'1–0':'0–1',actions:[success&&(lesson.random||lesson.positions)?{label:words.another,run:anotherPosition}:{label:words.retry,run:restartLesson},{label:words.next,primary:true,disabled:!success,run:next}]});$('result').hidden=false;lastResult();
 }
 // Short courses move on by themselves and celebrate once, at the end.
 function advance(){

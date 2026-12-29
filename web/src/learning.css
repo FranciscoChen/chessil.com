@@ -38,3 +38,16 @@
 .learning-confetti i:nth-child(3n+2){background:#d9a441}
 .learning-confetti i:nth-child(4n){height:.55rem;border-radius:50%}
 @keyframes learning-confetti{85%{opacity:1}to{transform:translate(var(--drift),105vh) rotate(var(--spin));opacity:0}}
+
+/* Endgame chooser: one row per level, the level on the left, boards on the right. */
+.endgames-page{max-width:76rem!important;padding-block:1.5rem 4rem!important}
+.endgames-page>header{margin-bottom:1.5rem}.endgames-page h1{margin:0 0 .35rem;font-size:clamp(1.8rem,3vw,2.6rem)}.endgames-page p{margin:0;color:var(--text2);line-height:1.55}
+.endgame-level{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:1.5rem 2rem;padding-block:1.5rem;border-top:1px solid var(--border)}
+.endgame-level h2{margin:0 0 .4rem;font-size:1.3rem;color:var(--link)}.endgame-level p{font-size:.9rem}
+.endgame-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+.endgame-card{display:flex;flex-direction:column;gap:.3rem;padding:.6rem;color:var(--text);text-decoration:none;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);transition:border-color .18s,background .18s}
+.endgame-card:hover,.endgame-card:focus-visible{border-color:var(--link);background:var(--hover)}
+.endgame-board{display:block;position:relative;aspect-ratio:1;margin-bottom:.3rem;border-radius:var(--radius);overflow:hidden;isolation:isolate}.endgame-board cg-board{pointer-events:none}
+.endgame-card strong{line-height:1.3}.endgame-goal{margin-top:auto;font-size:.85rem;color:var(--link)}.endgame-goal[data-goal="draw"]{color:var(--text2)}
+@media(max-width:900px){.endgames-page{padding-top:1rem!important}.endgame-level{grid-template-columns:1fr;gap:.9rem}}
+@media(max-width:600px){.endgame-cards{grid-template-columns:1fr 1fr;gap:.6rem}}

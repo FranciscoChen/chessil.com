@@ -1,19 +1,41 @@
 'use strict';
-// Standard instructional seeds; original explanations of the cited concepts.
+/* Practice games against the engine, in three levels.
+ * `random` deals a new legal position with that piece against the lone king.
+ * `positions` were reached in rated Lichess games and are tablebase wins. */
+const beginner=['Beginner','Principiante','初级'],intermediate=['Intermediate','Intermedio','中级'],advanced=['Advanced','Avanzado','高级'];
 module.exports=[
- {id:'endgame-queen-net',title:'King and queen: shrink the box',fen:'8/8/8/4k3/8/8/8/4K2Q w - - 0 1',side:'w',piece:'q',goal:'win',intro:'Use the queen to confine the king, bring your king closer, and only then deliver mate. Leave a legal escape square until you are ready to checkmate.',source:'Capablanca, Fundamentos del ajedrez, example 4, pp. 11–12'},
- {id:'endgame-rook-box',title:'King and rook: cut off an edge',fen:'7k/8/8/8/8/8/8/R6K w - - 0 1',side:'w',piece:'r',goal:'win',intro:'Use the rook to cut off a rank or file. Your king takes away escape squares so the rook can checkmate along the edge.',source:'Capablanca, Fundamentos del ajedrez, example 1, pp. 7–8'},
- {id:'endgame-key-squares',title:'The king leads the pawn',fen:'8/8/5k2/8/5K2/8/4P3/8 w - - 0 1',side:'w',piece:'k',goal:'win',intro:'Do not rush the pawn. Use opposition and the key squares in front of it to move your king through first. Then escort the pawn to promotion.',source:'Capablanca, Fundamentos del ajedrez, example 6, pp. 13–14'},
- {id:'endgame-rook-pawn-draw',title:'A rook pawn and the corner',fen:'k7/8/P7/1K6/8/8/8/8 b - - 0 1',side:'b',piece:'k',goal:'draw',intro:'Keep your king in the promotion corner. A rook pawn can leave the stronger side with no way to force you out without stalemate.',source:'Müller & Lamprecht, Fundamental Chess Endings, pawn endings; standard rook-pawn motif'},
- {id:'endgame-lucena',title:'Lucena: build a bridge',fen:'5K2/3k1P2/8/8/8/8/6r1/4R3 w - - 0 1',side:'w',piece:'r',goal:'win',intro:'Your king blocks the pawn’s promotion square. Cut off the defending king, prepare a rook bridge, then bring your king out and block the checks.',source:'Müller & Lamprecht, Fundamental Chess Endings, diagram 6.35, p. 178'},
- {id:'endgame-philidor',title:'Philidor: keep the sixth rank',fen:'1r3k2/R7/8/4PK2/8/8/8/8 b - - 0 1',side:'b',piece:'r',goal:'draw',intro:'Keep the attacking king off your third rank (White’s sixth). When the pawn advances and loses its shelter, check from behind with enough distance.',source:'Müller & Lamprecht, Fundamental Chess Endings, diagram 6.33, pp. 177–178'},
- {id:'endgame-two-bishops',title:'Two bishops: control both colors',fen:'4k3/8/8/8/8/8/8/2B1KB2 w - - 0 1',side:'w',piece:'b',goal:'win',intro:'The bishops control opposite square colors. Work with your king to push the opposing king toward an edge, keeping the bishops protected.',source:'Müller & Lamprecht, Fundamental Chess Endings, diagram 1.03, p. 17'},
- {id:'endgame-bishop-knight',title:'Bishop and knight: the right corner',fen:'5k2/5N2/5K2/5B2/8/8/8/8 w - - 0 1',side:'w',piece:'b',goal:'win',intro:'The king, bishop and knight must cooperate. Drive the defender toward a corner of the bishop’s color. Use Hint when you need help with the forcing route.',source:'Müller & Lamprecht, Fundamental Chess Endings, diagram 1.04, p. 18'},
- {id:'endgame-rook-bishop-vs-rook-knight',fen:'1R6/6pk/7p/8/n4B2/1p5P/3K2P1/1r6 w - - 0 1',side:'w',piece:'b',goal:'hold',source:'Müller & Lamprecht, Fundamental Chess Endings, diagram 8.24, p. 309'},
- {id:'endgame-rooks-pawn-majority',fen:'8/8/4kp2/1R6/4P1K1/5P2/8/r7 w - - 0 1',side:'w',piece:'r',goal:'hold',source:'Müller & Lamprecht, Fundamental Chess Endings, diagram 6.95, p. 209'},
- {id:'endgame-double-rooks-seventh',fen:'r5k1/p2R3p/1p4p1/4R3/8/1KP5/1P3rPP/8 w - - 0 1',side:'w',piece:'r',focus:'e5',goal:'win',source:'Müller & Lamprecht, Fundamental Chess Endings, diagram 6.167, p. 249'},
- {id:'endgame-bishop-against-knight',fen:'2K5/3P4/2nk4/8/8/2B5/8/8 w - - 0 1',side:'w',piece:'b',goal:'win',source:'Müller & Lamprecht, Fundamental Chess Endings, diagram 5.01, p. 132'},
- {id:'endgame-pawn-fortress',fen:'6k1/4K2p/7P/8/8/8/6P1/8 w - - 0 1',side:'w',piece:'p',focus:'g2',goal:'hold',source:'Müller & Lamprecht, Fundamental Chess Endings, diagram 2.31C, p. 35'},
- {id:'endgame-queen-checks-and-promotion',fen:'8/6P1/8/4Q3/K7/8/6q1/1k6 w - - 0 1',side:'w',piece:'q',goal:'win',source:'Müller & Lamprecht, Fundamental Chess Endings, diagram 9.23, p. 321'},
- {id:'endgame-rook-bishop-cochrane-defense',fen:'4k3/R7/8/4K3/4B3/8/4r3/8 b - - 0 1',side:'b',piece:'r',goal:'hold',source:'Müller & Lamprecht, Fundamental Chess Endings, diagram 8.08, p. 299'}
+ {id:'endgame-queen-net',group:beginner,random:'q',fen:'8/8/8/4k3/8/8/8/4K2Q w - - 0 1',piece:'q',goal:'win'},
+ {id:'endgame-rook-box',group:beginner,random:'r',fen:'8/8/3k4/8/8/8/8/R3K3 w - - 0 1',piece:'r',goal:'win'},
+ {id:'endgame-key-squares',group:intermediate,fen:'8/8/5k2/8/5K2/8/4P3/8 w - - 0 1',piece:'k',goal:'win'},
+ {id:'endgame-rook-pawn-draw',group:intermediate,fen:'k7/8/P7/1K6/8/8/8/8 b - - 0 1',piece:'k',goal:'draw'},
+ {id:'endgame-lucena',group:intermediate,fen:'5K2/3k1P2/8/8/8/8/6r1/4R3 w - - 0 1',piece:'r',goal:'win'},
+ {id:'endgame-philidor',group:intermediate,fen:'1r3k2/R7/8/4PK2/8/8/8/8 b - - 0 1',piece:'r',goal:'draw'},
+ {id:'endgame-pawns-3v2',group:advanced,fen:'8/8/8/3p1p2/2k2Pp1/6P1/4K3/8 b - - 0 1',piece:'p',goal:'win',positions:[
+  '8/8/8/3p1p2/2k2Pp1/6P1/4K3/8 b - - 0 1',
+  '8/pp6/2p2K2/1P1k4/8/P7/8/8 b - - 0 1',
+  '8/8/8/1K3p1p/1P3k1P/5P2/8/8 w - - 0 1',
+  '8/8/1p3k2/1P3pp1/8/4K1P1/8/8 b - - 0 1',
+  '8/8/8/pK2k3/4p3/4P3/P5P1/8 w - - 0 1'
+ ]},
+ {id:'endgame-pawns-2v1',group:advanced,fen:'8/p7/7p/8/K7/1P4k1/8/8 b - - 0 1',piece:'p',goal:'win',positions:[
+  '8/p7/7p/8/K7/1P4k1/8/8 b - - 0 1',
+  '8/6k1/8/4p2K/7P/6P1/8/8 w - - 0 1',
+  '8/8/8/1p6/5pk1/2P5/6K1/8 b - - 0 1',
+  '8/1k6/1p6/1P6/2PK4/8/8/8 w - - 0 1',
+  '8/8/2K5/1p2k3/8/1P5P/8/8 w - - 0 1'
+ ]},
+ {id:'endgame-rook-2v1',group:advanced,fen:'8/8/2p5/4K1P1/kp6/6R1/8/5r2 b - - 0 1',piece:'r',goal:'win',positions:[
+  '8/8/2p5/4K1P1/kp6/6R1/8/5r2 b - - 0 1',
+  '8/5p2/6pk/1r6/8/7K/1P3R2/8 b - - 0 1',
+  '8/8/3p4/5p1R/1P3k2/8/3r4/4K3 b - - 0 1',
+  '8/8/4kpK1/7R/5P2/6P1/8/4r3 w - - 0 1',
+  '8/R6p/8/6k1/2r2p2/8/1P6/1K6 b - - 0 1'
+ ]},
+ {id:'endgame-rook-2v0',group:advanced,fen:'8/8/p4k2/5p2/8/r5R1/5K2/8 b - - 0 1',piece:'r',goal:'win',positions:[
+  '8/8/p4k2/5p2/8/r5R1/5K2/8 b - - 0 1',
+  '8/3k4/5RK1/8/5P2/6P1/8/7r w - - 0 1',
+  '8/8/4k2r/6R1/5PKP/8/8/8 w - - 0 1',
+  '8/8/3pk3/4p2r/8/8/2KR4/8 b - - 0 1',
+  '8/8/5r2/8/3k4/6PK/R6P/8 w - - 0 1'
+ ]}
 ];

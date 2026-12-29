@@ -4,122 +4,44 @@
 // so a note about a book continuation cannot fire in an unrelated variation.
 const lessons = {
  'endgame-queen-net': [
-  ['King and queen', 'Rey y dama', '王后对单王'],
-  ['Capablanca moves the queen from h1 to c6. Trace the squares she covers from there. The black king has less room even though it is not in check. This gives your king time to come closer.',
-   'Capablanca mueve la dama de h1 a c6. Fíjate en las casillas que domina desde allí. El rey negro tiene menos espacio aunque no esté en jaque. Así, tu rey gana tiempo para acercarse.',
-   '卡帕布兰卡先把后从 h1 走到 c6。看看后从那里守住了哪些格子。黑王虽然没有被将军，能走的地方却少了。白王就有时间靠近。'],
-  {line:['h1c6','e5d4'], square:'e1', text:[
-   'The queen is already doing her job. In the book White brings the king to d2 instead of giving another queen move. The two pieces can take away more squares together.',
-   'La dama ya cumple su tarea. En el libro, las blancas acercan el rey a d2 en vez de volver a mover la dama. Juntas, las dos piezas pueden quitarle más salidas al rey negro.',
-   '后已经守住了许多格子。书里接着把白王走到 d2，让后留在原处。王和后一起，能封住更多的逃生格。']}
+  ['Queen checkmate','Mate con dama','后的将杀'],
+  ['Checkmate the lone king with your queen and king. Be careful not to stalemate him.','Da mate al rey solo con tu dama y tu rey. Cuidado con ahogarlo.','用后和王将杀单王。小心不要逼和。']
  ],
  'endgame-rook-box': [
-  ['King and rook', 'Rey y torre', '王车对单王'],
-  ['Put the rook on a7. The black king can still walk along the top row, but it cannot cross the seventh rank. Bring your king forward while the rook holds that line.',
-   'Pon la torre en a7. El rey negro aún puede caminar por la última fila, pero no puede cruzar la séptima. Acerca tu rey mientras la torre vigila esa línea.',
-   '把车摆到 a7。黑王还能沿最上面一行走，却过不了第七横线。让车守住这条线，白王趁机靠近。'],
-  {line:['a1a7','h8g8'], square:'h1', text:[
-   'The black king went to g8. Capablanca replies by moving the white king to g2. Working up the same file helps the white king get close enough to cover escapes when the rook gives check.',
-   'El rey negro fue a g8. Capablanca responde llevando el rey blanco a g2. Subir por la misma columna ayuda al rey blanco a acercarse lo suficiente para cubrir las salidas cuando la torre dé jaque.',
-   '黑王走到 g8。卡帕布兰卡把白王走到 g2，沿同一条纵线靠近。等车将军时，白王就能守住黑王的逃生格。']}
+  ['Rook checkmate','Mate con torre','车的将杀'],
+  ['Checkmate the lone king with your rook and king. Drive him to the edge first.','Da mate al rey solo con tu torre y tu rey. Primero llévalo al borde.','用车和王将杀单王。先把他赶到棋盘边上。']
  ],
  'endgame-key-squares': [
-  ['The king leads the pawn', 'El rey guía al peón', '王在兵前开路'],
-  ['Your pawn on e2 is safe behind your king. Start by moving the king from f4 to e4. Capablanca advances the king as far as it can safely go while the pawn is still protected. Then the pawn can catch up.',
-   'Tu peón de e2 está seguro detrás del rey. Empieza llevando el rey de f4 a e4. Capablanca adelanta el rey todo lo posible mientras el peón está a salvo. Después avanza el peón.',
-   'e2 的白兵在王身后很安全。先把王从 f4 走到 e4。只要兵还是安全的，卡帕布兰卡就尽量让王先往前走，再让兵跟上。'],
-  {line:['f4e4','f6e6'], square:'e2', text:[
-   'The kings face each other across e5, so your king cannot go straight ahead. Move the pawn one square to e3. That hands Black the move without giving up your king’s place in front.',
-   'Los reyes están frente a frente, con e5 en medio. Tu rey no puede seguir de frente. Avanza el peón una casilla hasta e3. Así les toca mover a las negras y tu rey sigue delante.',
-   '两王隔着 e5 正对，白王不能再直走。把兵推进一格到 e3。这样轮到黑方走，而白王还能留在前面。']}
+  ['King and pawn','Rey y peón','王和单兵'],
+  ['Win by turning your pawn into a queen. Bring your king in front of the pawn first.','Gana convirtiendo tu peón en dama. Primero pon tu rey delante del peón.','让兵升变为后来取胜。先让王走到兵的前面。']
  ],
  'endgame-rook-pawn-draw': [
-  ['The pawn on the edge', 'El peón del borde', '边兵与角落'],
-  ['Your black king stands on a8, where White’s pawn must go to become a queen. Stay near that corner. The white king cannot step next to yours to push it away, and the pawn cannot drive you out of a8 by moving straight ahead.',
-   'Tu rey negro está en a8, la casilla a la que el peón blanco debe llegar para convertirse en dama. Quédate cerca. El rey blanco no puede ponerse al lado del tuyo para echarlo, y el peón no puede expulsarte avanzando de frente.',
-   '白兵必须走到 a8 才能升变。让黑王留在这个角落附近。白王不能贴到黑王身边把它赶走，白兵也不能靠直走把守在 a8 的王赶出去。']
+  ['Stop the edge pawn','Frena el peón del borde','挡住边兵'],
+  ['You play Black. Hold the draw by keeping your king in the corner.','Juegas con negras. Consigue tablas manteniendo tu rey en la esquina.','你执黑棋。把王守在角落里，就能守和。']
  ],
  'endgame-lucena': [
-  ['Lucena position', 'Posición de Lucena', '卢塞纳局面'],
-  ['The pawn on f7 is one step from becoming a queen, but your king is standing on f8. If your king steps aside too soon, the black rook can chase it with checks. First give check with your rook from d1 to send the black king away.',
-   'Al peón de f7 le falta un paso para convertirse en dama, pero tu rey ocupa f8. Si se aparta demasiado pronto, la torre negra podrá perseguirlo a base de jaques. Primero da jaque con tu torre desde d1 para alejar al rey negro.',
-   'f7 的兵再走一步就能升后，可白王正站在 f8。如果白王急着让路，黑车就会连续将军。先把白车走到 d1 将军，把黑王赶远。'],
-  {line:['e1d1','d7c7'], square:'d1', text:[
-   'Now lift the rook to d4. From that row it can slide across and stand between your king and the checking rook. That is the “bridge”: the rook gives your king shelter so the pawn can reach f8.',
-   'Ahora sube la torre a d4. Desde esa fila podrá cruzar y ponerse entre tu rey y la torre que da jaque. A eso se le llama «puente»: la torre protege al rey para que el peón llegue a f8.',
-   '现在把白车提到 d4。它可以沿第四横线横移，挡在白王和将军的黑车之间。这就是所谓的「搭桥」：车给王挡将，让兵有机会走到 f8。']},
-  {line:['e1d1','d7c6'], square:'f8', text:[
-   'The black king has gone to c6. Your king can now step to e7 and guard the pawn from beside it. That frees f8 without leaving the pawn alone.',
-   'El rey negro ha ido a c6. Tu rey ya puede pasar a e7 y proteger el peón desde al lado. Así deja libre f8 sin abandonar el peón.',
-   '黑王走到了 c6。白王现在可以走到 e7，从旁边护住兵。这样既让出了 f8，又没有丢下白兵。']}
+  ['Lucena position','Posición de Lucena','卢塞纳局面'],
+  ['Your pawn is one step from becoming a queen. Use your rook to shelter your king from checks as he steps out.','A tu peón le falta un paso para ser dama. Usa la torre para proteger a tu rey de los jaques cuando salga.','你的兵只差一步就能升后。王走出来时，用车替他挡住将军。']
  ],
  'endgame-philidor': [
-  ['Philidor position', 'Posición de Philidor', '菲利多局面'],
-  ['You are defending with Black. Put the rook on b6. Along that row it stops the white king from coming forward. Wait for the e-pawn to advance before sending the rook behind White’s king to give checks.',
-   'Defiendes con negras. Coloca la torre en b6. Desde esa fila impide que avance el rey blanco. Espera a que el peón de e avance antes de llevar la torre detrás del rey blanco para darle jaques.',
-   '你执黑防守。先把车放到 b6，用第六横线挡住白王。等 e 兵向前走后，再把车移到白王后方连续将军。'],
-  {line:['b8b6','e5e6'], square:'e6', text:[
-   'The pawn has stepped ahead of its king. It can no longer shield the king from checks from below. Drop the rook back to b1 so it can give those checks from a distance.',
-   'El peón se ha adelantado a su rey. Ya no lo protege de los jaques desde abajo. Retira la torre a b1 para poder dar esos jaques desde lejos.',
-   '白兵已经走到王的前面，挡不住从下方来的将军了。把黑车撤到 b1，准备从远处将军。']}
+  ['Philidor position','Posición de Philidor','菲利多局面'],
+  ['You play Black. Hold the draw: keep your rook on the sixth rank until the pawn moves forward, then check from behind.','Juegas con negras. Consigue tablas: deja la torre en la sexta fila hasta que avance el peón y luego da jaques por detrás.','你执黑棋，目标是守和。把车放在第六横线，等兵前进后，再从后方将军。']
  ],
- 'endgame-two-bishops': [
-  ['King and two bishops', 'Rey y dos alfiles', '王与双象'],
-  ['Move the bishop from f1 to h3. After Black’s king steps to e7 in the book, the bishop from c1 goes to f4. Trace their neighboring diagonals. The black king cannot cross them, so your own king can walk up to help.',
-   'Mueve el alfil de f1 a h3. En el libro, tras ir el rey negro a e7, el alfil de c1 va a f4. Sigue las dos diagonales vecinas: el rey negro no puede cruzarlas, así que tu rey puede acercarse para ayudar.',
-   '先把 f1 的象走到 h3。书里黑王走到 e7 后，c1 的象再走到 f4。看看这两条相邻的斜线：黑王过不来，白王就能一步步靠近。']
+ 'endgame-pawns-3v2': [
+  ['Three pawns against two','Tres peones contra dos','三兵对两兵'],
+  ['You have an extra pawn and a winning position. Use your king and make a new queen.','Tienes un peón de más y la posición está ganada. Usa tu rey y corona una dama.','你多一个兵，已是必胜局面。发挥王的作用，升变出新的后。']
  ],
- 'endgame-bishop-knight': [
-  ['King, bishop and knight', 'Rey, alfil y caballo', '王、象与马'],
-  ['The black king is already on the edge near h8. That corner is dark, but your bishop moves on light squares. Send the bishop from f5 to h7 to keep the king from going toward h8. Your aim is to guide it toward a8, where the bishop can help give mate.',
-   'El rey negro ya está en el borde, cerca de h8. Esa esquina es oscura y tu alfil va por casillas claras. Lleva el alfil de f5 a h7 para cerrar el camino hacia h8. Guía al rey hacia a8, donde el alfil sí podrá ayudar a dar mate.',
-   '黑王已在边上，靠近深色角 h8，你的象却只走浅色格。先把象从 f5 走到 h7，堵住通往 h8 的路。争取把黑王赶到浅色角 a8，象才帮得上忙。'],
-  {line:['f5h7','f8e8'],square:'f7',text:[
-   'The black king has started moving left. Jump the knight to e5 to cover d7. That closes a route back toward the middle while you guide the king along the edge.',
-   'El rey negro ha empezado a ir hacia la izquierda. Salta con el caballo a e5 para vigilar d7. Así cierras un camino hacia el centro mientras llevas al rey por el borde.',
-   '黑王开始往左走了。把马跳到 e5，守住 d7。这样就能堵住黑王返回中央的一条路，继续沿着边线赶它。']}
+ 'endgame-pawns-2v1': [
+  ['Two pawns against one','Dos peones contra uno','两兵对一兵'],
+  ['You are winning with two pawns against one. Turn one of them into a queen.','Vas ganando con dos peones contra uno. Convierte uno de ellos en dama.','你以两兵对一兵，已是必胜局面。让其中一个兵升变为后。']
  ],
- 'endgame-rook-bishop-vs-rook-knight': [
-  ['Bishop against knight with rooks', 'Alfil contra caballo con torres', '车象对车马'],
-  ['Black’s b3-pawn is close to promotion. Try Be5. Your bishop can cover squares on both wings while the knight at the edge of the board has trouble finding a useful post. Hold the position.',
-   'El peón negro de b3 está cerca de coronar. Prueba Ae5. Tu alfil puede cubrir casillas en ambos flancos, mientras al caballo del borde le cuesta encontrar una casilla útil. Mantén la posición.',
-   'b3 的黑兵快要升变了。试走象到 e5。白象能兼顾两翼，边线上的黑马却很难找到好位置。目标是守住局面。']
+ 'endgame-rook-2v1': [
+  ['Rooks, two pawns against one','Torres, dos peones contra uno','车兵残局：两兵对一兵'],
+  ['Both sides have a rook, and you have an extra pawn. This position is winning: convert it.','Cada bando tiene una torre y tú un peón de más. La posición está ganada: conviértela.','双方各有一车，你多一个兵。这是必胜局面，把它赢下来。']
  ],
- 'endgame-rooks-pawn-majority': [
-  ['Rook ending with an extra pawn', 'Final de torres con un peón de más', '多一兵的车残局'],
-  ['White has two pawns to one, but the black king is already in front of them. Start with Rb6+ to push it away. Keep the rook active and look for a chance for your king to advance.',
-   'Las blancas tienen dos peones contra uno, pero el rey negro ya está delante de ellos. Empieza con Tb6+ para apartarlo. Mantén la torre activa y busca una oportunidad para avanzar con el rey.',
-   '白方二兵对一兵，但黑王已经挡在兵前。先车到 b6 将军，赶开黑王。保持车的活跃，再找机会推进白王。']
- ],
- 'endgame-double-rooks-seventh': [
-  ['Double rooks on the seventh rank', 'Dos torres en séptima', '双车占据第七横线'],
-  ['Your rook on d7 already reaches behind Black’s pawns. Bring the second rook to e7. The two rooks can work together against the king on the back rank, even while Black’s rook attacks your pawns.',
-   'Tu torre de d7 ya está detrás de los peones negros. Lleva la segunda torre a e7. Las dos pueden coordinarse contra el rey de la última fila aunque la torre negra ataque tus peones.',
-   'd7 的白车已经深入黑兵后方，把另一辆车也调到 e7。即使黑车在攻击你的兵，双车也能配合威胁底线上的黑王。']
- ],
- 'endgame-bishop-against-knight': [
-  ['Bishop and passed pawn against knight', 'Alfil y peón pasado contra caballo', '象与通路兵对马'],
-  ['Your king is keeping Black away from d8. Start with Bb4+ to drive the defending king farther from the pawn. The bishop can change the line of attack while the white pawn stays ready to promote.',
-   'Tu rey mantiene al negro lejos de d8. Empieza con Ab4+ para alejar al rey defensor del peón. El alfil puede cambiar la línea de ataque mientras el peón sigue listo para coronar.',
-   '白王挡住了黑王接近 d8 的路。先象到 b4 将军，赶远黑王。白象能调整攻击方向，让白兵继续等待升变机会。']
- ],
- 'endgame-pawn-fortress': [
-  ['Pawn fortress at the edge', 'Fortaleza de peones en el borde', '边线兵的堡垒'],
-  ['The h6-pawn blocks the h7-pawn. Try g4 and see why an extra pawn cannot break this corner setup. When the white king takes away all the black king’s moves without giving check, the result is stalemate.',
-   'El peón de h6 bloquea al de h7. Prueba g4 y observa por qué el peón de más no rompe esta defensa de esquina. Si el rey blanco quita todas las jugadas negras sin dar jaque, es ahogado.',
-   'h6 白兵和 h7 黑兵互相挡住。试着走 g4，看看多一个兵为什么也打不开这个角落。白王封住黑方所有合法步却没有将军时，就是逼和。']
- ],
- 'endgame-queen-checks-and-promotion': [
-  ['Queen checks before promotion', 'Da jaques antes de coronar', '先用后将军再升变'],
-  ['Your g7-pawn is one square from promotion, but the black queen can cause trouble with checks. Start with Qb8+. The forcing check gives you time to improve the queen before committing the pawn.',
-   'Tu peón de g7 está a una casilla de coronar, pero la dama negra puede complicarlo con jaques. Empieza con Db8+. El jaque te da tiempo para mejorar la posición de tu dama antes de avanzar el peón.',
-   'g7 白兵离升变只差一步，但黑后还有连续将军的机会。先后到 b8 将军。逼黑方应将，就有时间调整白后，再决定如何推进兵。']
- ],
- 'endgame-rook-bishop-cochrane-defense': [
-  ['Rook and bishop versus rook', 'Torre y alfil contra torre', '车象对车'],
-  ['As Black, move your rook to e1. The bishop on e4 sits in front of its king on the same file, so moving the bishop would expose the king to your rook. Stay flexible and hold the draw.',
-   'Con negras, lleva la torre a e1. El alfil de e4 está delante de su rey en la misma columna. Si se apartara, dejaría al rey expuesto a tu torre. Mantén la flexibilidad y defiende las tablas.',
-   '执黑，把车走到 e1。e4 的白象正挡在白王前面，同处一条纵线。象若离开，白王就会被黑车将军。保持灵活，争取守和。']
+ 'endgame-rook-2v0': [
+  ['Rook and two pawns against rook','Torre y dos peones contra torre','车双兵对车'],
+  ['You have two pawns more in a rook ending. Bring one of them home and win.','Tienes dos peones de más en un final de torres. Corona uno de ellos y gana.','车残局中你多两个兵。护送其中一个升变并取胜。']
  ]
 };
 

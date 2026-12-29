@@ -35,16 +35,25 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
   }
   await page.waitForSelector('.ui-result-dialog[open] .learning-confetti');assert.equal(await page.$eval('#result-title',el=>el.textContent),'Special rules complete!');
  });
- await t.test('Lucena shows its translated rook lesson after the book reply',async()=>{
+ await t.test('endgames: three levels, a fresh position every time, and the shared practice board',async()=>{
+ await page.goto(fixture.url+'/en/training/endgames',{waitUntil:'networkidle0'});
+ assert.deepEqual(await page.$$eval('.endgame-level',levels=>levels.map(level=>[level.querySelector('h2').textContent,level.querySelectorAll('.endgame-card').length])),[['Beginner',2],['Intermediate',4],['Advanced',4]]);
+ assert.ok(await page.$$eval('.endgame-board',boards=>boards.every(board=>board.querySelectorAll('piece').length>=3)));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await page.click('.endgame-card');await page.waitForFunction(()=>window.ChessilLearning?.snapshot().lesson==='endgame-queen-net');
+ const deals=new Set();for(let i=0;i<4;i++){await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.ChessilLearning?.snapshot().lesson==='endgame-queen-net');const fen=(await snapshot()).fen;assert.equal(fen.split(' ')[0].replace(/[^a-z]/gi,'').split('').sort().join(''),'KQk');assert.equal(fen.split(' ')[1],'w');deals.add(fen);}
+ assert.ok(deals.size>1);
+ });
+ await t.test('Lucena is translated and the engine keeps to the instructive defence',async()=>{
  await page.goto(fixture.url+'/zh/training/endgames?lesson=endgame-lucena',{waitUntil:'networkidle0'});
  await page.waitForFunction(()=>window.ChessilLearning?.snapshot().lesson==='endgame-lucena');
  assert.equal(await page.$eval('#learning-title',el=>el.textContent),'卢塞纳局面');
- assert.match(await page.$eval('.learning-callout',el=>el.getAttribute('aria-label')),/f7/);
+ assert.match(await page.$eval('.learning-callout',el=>el.getAttribute('aria-label')),/升后/);
  await page.evaluate(()=>{
   const command=ChessilLocalEngine.prototype.command;
   ChessilLocalEngine.prototype.command=function(message,match,timeout,onLine){
    if(!String(message).startsWith('go '))return command.call(this,message,match,timeout,onLine);
-   window.trainingSearchCommand=message;
+   (window.trainingSearches||=[]).push(message);
    if(!message.includes('searchmoves'))return Promise.resolve('bestmove g2g1');
    onLine('info depth 20 multipv 1 score cp -500 pv d7c6');
    return Promise.resolve('bestmove d7c7');
@@ -52,14 +61,13 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
  });
  await ack();assert.equal(await page.$('.learning-callout'),null);
  await move('e1d1');
- assert.match(await page.evaluate(()=>trainingSearchCommand),/movetime 700 searchmoves (d7c[78] ?){2}$/);
+ const defences=()=>page.evaluate(()=>trainingSearches.filter(command=>command.includes('searchmoves')));
+ assert.equal((await defences()).length,1);assert.match((await defences())[0],/movetime 700 searchmoves (d7c[78] ?){2}$/);
  assert.equal((await snapshot()).moves.at(-1),'d7c7');
- assert.match(await page.$eval('.learning-callout',el=>el.getAttribute('aria-label')),/搭桥/);
- assert.ok(await page.$('square.guide-source[data-square="d1"]'));
- await ack();assert.equal(await page.$('.learning-callout'),null);
+ assert.equal(await page.$('.learning-callout'),null);
  await move('d1g1');
  assert.equal((await snapshot()).moves.at(-1),'g2g1');
- assert.match(await page.evaluate(()=>trainingSearchCommand),/movetime 700$/);
+ assert.equal((await defences()).length,1);assert.match(await page.evaluate(()=>trainingSearches.at(-1)),/movetime 700$/);
  });
  await t.test('Retry from the result immediately restores board input',async()=>{
  await load('strategy','strategy-az-h-file-trap');await ack();await move('h4g5');await move('c2h7');await ack();
