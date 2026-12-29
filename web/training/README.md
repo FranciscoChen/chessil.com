@@ -42,7 +42,9 @@ Seven short steps. `free` lessons show one piece alone on the board; it keeps th
 move, and after two moves the next piece follows without a dialog. The last step
 is a guided queen checkmate, then the celebration. `special` continues in the same
 style with castling, en passant and promotion; it is linked from the hub and the
-tutorial's celebration, not the course menu. Draw rules stay in `/drills`.
+tutorial's celebration, not the course menu. `rules` follows it: stalemate,
+threefold repetition, insufficient material and the fifty-move rule, each played
+until the draw happens.
 
 ## Content validation
 

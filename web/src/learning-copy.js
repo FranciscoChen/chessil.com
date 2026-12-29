@@ -8,6 +8,11 @@ window.ChessilLearningCopy = {
  special: {
   title: ['Special moves complete!', '¡Jugadas especiales completadas!', '特殊走法完成！'],
   text: ['You can castle, capture en passant and promote a pawn.', 'Ya sabes enrocar, capturar al paso y coronar un peón.', '你学会了王车易位、吃过路兵和兵的升变。'],
+  onward: { path: '/training/rules', label: ['Special rules', 'Reglas especiales', '特殊规则'] }
+ },
+ rules: {
+  title: ['Special rules complete!', '¡Reglas especiales completadas!', '特殊规则完成！'],
+  text: ['You know the four ways a game ends in a draw.', 'Ya conoces las cuatro formas en que una partida acaba en tablas.', '你已经了解对局成和的四种方式。'],
   onward: { path: '/training/endgames', label: ['Endgames', 'Finales', '残局'] }
  },
  again: ['Start again', 'Repetir', '重新开始'],

@@ -17,4 +17,11 @@ const special=[
  {id:'special-en-passant',mode:'guided',fen:'4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2',side:'w',piece:'p',setup:{fen:'4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1',move:'d7d5'},moves:['e5d6']},
  {id:'special-promotion',mode:'guided',fen:'8/P6k/8/8/8/8/8/4K3 w - - 0 1',side:'w',piece:'p',moves:['a7a8q']}
 ];
-module.exports={tutorial,special,endgames:require('./course-endgames'),strategy:require('./course-strategy')};
+// Each lesson ends in the draw it explains.
+const rules=[
+ {id:'rule-stalemate',mode:'guided',fen:'7k/8/8/5K2/8/8/6Q1/8 w - - 0 1',side:'w',piece:'q',moves:['g2g6']},
+ {id:'rule-repetition',mode:'guided',fen:'6k1/6p1/8/7Q/8/8/rr6/7K w - - 0 1',side:'w',piece:'q',moves:['h5e8','g8h7','e8h5','h7g8','h5e8','g8h7','e8h5','h7g8']},
+ {id:'rule-material',mode:'guided',fen:'8/8/4k3/8/3Kp3/8/8/8 w - - 0 1',side:'w',piece:'k',moves:['d4e4']},
+ {id:'rule-fifty',mode:'guided',fen:'4k3/7r/8/8/8/8/R7/4K3 w - - 99 100',side:'w',piece:'k',moves:['e1e2']}
+];
+module.exports={tutorial,special,rules,endgames:require('./course-endgames'),strategy:require('./course-strategy')};

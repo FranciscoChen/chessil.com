@@ -13,7 +13,7 @@ exports.render = function(name, language, query) {
  if(name==='research'||name==='report') return require('./research').render(name,lang,query?.get('entry'));
  if(name==='puzzles') return require('./puzzles').render(lang);
  if(name==='training') return require('./learning').landing(lang);
- if(/^training-(tutorial|special|endgames|strategy|openings)$/.test(name)) return require('./learning').workspace(name.slice(9),lang);
+ if(/^training-(tutorial|special|rules|endgames|strategy|openings)$/.test(name)) return require('./learning').workspace(name.slice(9),lang);
  if(name==='training-tactics') return require('./puzzles').render(lang,true);
  if(name==='drills') return require('./training').render(name,lang);
  const link=(route,label,style='ui-secondary')=>button(lang,route,label,style);

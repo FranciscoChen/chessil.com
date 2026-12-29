@@ -233,4 +233,28 @@ Object.assign(lessons, {
  ]
 });
 
+Object.assign(lessons, {
+ 'rule-stalemate': [
+  ['Stalemate','Ahogado','逼和规则'],
+  ['You are winning easily, but look out for this trap. Move your queen to g6.','Vas ganando fácilmente, pero cuidado con esta trampa. Lleva tu dama a g6.','你优势很大，但要小心这个陷阱。把后走到 g6。'],
+  {line:['g2g6'], square:'g6', text:['Stalemate! The black king is not in check, but Black has no legal move. The game is a draw.','¡Ahogado! El rey negro no está en jaque, pero las negras no tienen ninguna jugada legal. Son tablas.','逼和！黑王没有被将军，但黑方无棋可走。这盘棋是和棋。']}
+ ],
+ 'rule-repetition': [
+  ['Threefold repetition','Triple repetición','三次重复'],
+  ['Black has two rooks and is about to checkmate you. Save the game: give check on e8.','Las negras tienen dos torres y están a punto de darte mate. Salva la partida: da jaque en e8.','黑方有两个车，马上就要将杀你。挽救这盘棋：到 e8 将军。'],
+  {line:['h5e8','g8h7','e8h5','h7g8'], square:'h5', text:['This is the same position as before, for the second time. Give the same checks again.','Es la misma posición de antes, por segunda vez. Repite los mismos jaques.','同样的局面第二次出现了。再用同样的方法将军。']},
+  {line:['h5e8','g8h7','e8h5','h7g8','h5e8','g8h7','e8h5','h7g8'], square:'h5', text:['The same position three times: the game is a draw. You saved it!','La misma posición tres veces: son tablas. ¡Te has salvado!','同一局面出现三次，就是和棋。你成功守和了！']}
+ ],
+ 'rule-material': [
+  ['Not enough pieces','Material insuficiente','子力不足'],
+  ['Capture the last black pawn with your king.','Captura el último peón negro con tu rey.','用你的王吃掉黑方最后一个兵。'],
+  {line:['d4e4'], square:'e4', text:['Only the kings are left, so nobody can checkmate. The game is a draw. A king with a single bishop or knight cannot win either.','Solo quedan los reyes, así que nadie puede dar mate. Son tablas. Un rey con un solo alfil o caballo tampoco puede ganar.','只剩下两个王，谁也无法将杀，所以是和棋。王加单象或单马也无法取胜。']}
+ ],
+ 'rule-fifty': [
+  ['Fifty moves','Cincuenta jugadas','五十回合'],
+  ['Nobody has captured a piece or moved a pawn for almost fifty moves each. Move your king to e2.','Nadie ha capturado ni movido un peón durante casi cincuenta jugadas por bando. Lleva tu rey a e2.','双方已经将近五十回合没有吃子，也没有走兵。把王走到 e2。'],
+  {line:['e1e2'], square:'e2', text:['That makes fifty moves each. The game is a draw. Any capture or pawn move would have started the count again.','Ya son cincuenta jugadas por bando. Son tablas. Cualquier captura o avance de peón habría reiniciado la cuenta.','双方都满五十回合，这盘棋是和棋。只要吃子或走兵，就会重新计数。']}
+ ]
+});
+
 module.exports = lessons;
