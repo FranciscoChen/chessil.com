@@ -23,8 +23,8 @@ cg-board.is-dragging { cursor:grabbing; }
 cg-board square { z-index:1; }
 cg-board square.last-move { background:var(--last-square,#e9b45b55);box-shadow:inset 0 0 0 1px #ffffff14; }
 /* The last-move color runs across the squares in between, one after another. */
-cg-board square.move-trail { background:var(--last-square,#e9b45b55);opacity:0;animation:board-move-trail 1.2s linear calc(var(--trail-step)*60ms); }
-@keyframes board-move-trail { 0%,40% { opacity:1; } 100% { opacity:0; } }
+cg-board square.move-trail { background:var(--last-square,#e9b45b55);opacity:0;animation:board-move-trail .65s linear calc(var(--trail-step)*60ms); }
+@keyframes board-move-trail { 0%,30% { opacity:1; } 100% { opacity:0; } }
 cg-board square.selected { background:var(--selected-square,#86c5e566); }
 cg-board square.move-dest { z-index:3;background:radial-gradient(circle,var(--hint-square,#183d4877) 0 16%,transparent 18%); }
 cg-board square.capture-dest { background:radial-gradient(circle,transparent 0 59%,var(--hint-square,#183d4877) 61% 69%,transparent 71%); }
