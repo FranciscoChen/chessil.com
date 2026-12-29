@@ -202,9 +202,9 @@ intrinsics or auto-vectorization. `--full --network /path/to/full.nnue` builds t
 architecture must match the engine; a policy network requires corresponding
 C++ architecture/search changes, not just a renamed NNUE file.
 
-`src/engine-store.js` keeps the Lite Wasm, external networks, policy files and full
-hybrid weights and the opening book in Cache Storage (`chessil-engine`). They download once per release
-and survive restarts; a newer release replaces the older one.
+`src/engine-store.js` keeps the engine Wasm, external networks and the opening book in
+Cache Storage (`chessil-engine`). They download once per release and survive restarts.
+A download also removes older releases and engines that the catalog no longer offers.
 A new release downloads itself the next time the engine starts. `Update engine` in
 the shared options downloads the selected engine again and restarts it;
 `Update book` does the same for the selected opening book.
@@ -215,7 +215,7 @@ The patch exports Emscripten FS, imports externally supplied network buffers,
 accepts the target UCI network option, and retains native network validation.
 The client verifies each network's SHA-256 and checks that the engine advertises
 its configured option. Future builds can list additional network files/options
-in the manifest (for example a policy option implemented by that engine).
+in the manifest.
 Both builds embed their default network. The default preference loads no external
 NNUE file. Explicit external overrides retain SHA-256 and UCI option validation;
 identical networks share one content-addressed URL across both builds.

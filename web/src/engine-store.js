@@ -17,16 +17,17 @@ window.ChessilEngineStore={
  // Replace the stored copy of one engine or book with the version the site offers now.
  async update(manifestUrl){
   const response=await fetch(manifestUrl,{cache:'no-store'});if(!response.ok)throw Error('Engine manifest unavailable');
-  const data=await response.json(),manifest={...data,url:manifestUrl},files=data.format==='polyglot'?[this.bookFile(data)]:manifest.weights?Object.values(manifest.weights).map(file=>file.url):[this.wasm(manifest),...(manifest.policy?[manifest.policy.url]:[])];
-  for(const url of files)await this.download(url,manifest);
+  const data=await response.json(),manifest={...data,url:manifestUrl},url=data.format==='polyglot'?this.bookFile(data):this.wasm(data);
+  await this.download(url,manifest);
   const cache=await this.open();if(cache)await this.prune(cache);
  },
  // Engine releases own a folder; all book releases share one, so those match by file.
  refersTo(manifests,url){const path=new URL(url,location.origin).pathname;return manifests.includes(path.startsWith('/engine/book/')?path:path.replace(/[^/]+$/,''));},
- // Does the store hold files of an earlier release of this engine or book?
+ // Does the store hold an earlier release of this engine or book, or one the site no longer offers?
  async replaced(cache,manifest){
-  const current=JSON.stringify(manifest);
-  for(const request of await cache.keys())if((await cache.match(request))?.headers.get('X-Engine-Manifest')===manifest.url&&!this.refersTo(current,request.url))return true;
+  const current=JSON.stringify(manifest),response=await fetch('/engine/catalog.json');if(!response.ok)return false;
+  const catalog=await response.text();
+  for(const request of await cache.keys()){const owner=(await cache.match(request))?.headers.get('X-Engine-Manifest');if(!catalog.includes(owner)||owner===manifest.url&&!this.refersTo(current,request.url))return true;}
   return false;
  },
  // Drop releases that no installed engine or book refers to.

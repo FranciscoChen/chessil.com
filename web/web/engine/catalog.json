@@ -23,70 +23,7 @@
         }
       ],
       "threadedManifest": "/engine/manifest-threaded.json",
-      "scalarManifest": "/engine/manifest-scalar.json",
-      "policies": [
-        {
-          "id": "none",
-          "name": "Off",
-          "labels": {
-            "es": "Desactivada",
-            "zh": "关闭"
-          }
-        },
-        {
-          "id": "v5",
-          "name": "V5 · 11 MiB",
-          "engineName": "Stockfish 19 Lite + V5",
-          "manifest": "/engine/manifest-policy-lite.json",
-          "threads": [
-            1
-          ]
-        }
-      ]
-    },
-    {
-      "id": "stockfish-hybrid",
-      "name": "Stockfish Hybrid V5",
-      "manifest": "/engine/manifest-policy-lite.json",
-      "threads": [
-        1
-      ],
-      "fallback": "stockfish-lite",
-      "networks": [
-        {
-          "id": "default",
-          "name": "Lite NNUE · embedded",
-          "mode": "embedded"
-        }
-      ],
-      "policies": [
-        {
-          "id": "v5",
-          "name": "V5 · 11 MiB"
-        }
-      ]
-    },
-    {
-      "id": "stockfish-hybrid-full",
-      "name": "Stockfish Hybrid V5 (Full NNUE)",
-      "manifest": "/engine/manifest-hybrid.json",
-      "threads": [
-        1
-      ],
-      "fallback": "stockfish-lite",
-      "networks": [
-        {
-          "id": "default",
-          "name": "Full NNUE · 92 MiB",
-          "mode": "embedded"
-        }
-      ],
-      "policies": [
-        {
-          "id": "v5",
-          "name": "V5 · 11 MiB"
-        }
-      ]
+      "scalarManifest": "/engine/manifest-scalar.json"
     }
   ],
   "books": [
