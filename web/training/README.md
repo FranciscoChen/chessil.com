@@ -32,7 +32,9 @@ routine hints use square highlights. Course notes live in `course-coaching.js` a
 No polling/animation loop is added to pointer movement.
 
 Opening practice permits any legal move, either side, and 1–8 complete moves.
-The optional tools reuse the shared policy book and engine; opening rounds restart
+The page always shows the name of the opening. The recommended move is the first
+choice of the BT4 book, and the engine's best move once the book ends. The Engine
+and Book cards are the analysis ones (`src/engine-cards.js`); opening rounds restart
 with the shared CSS countdown. Pause stops that countdown. Tactics retain their
 validated dataset replies, and advanced rule demonstrations retain their scripted
 responses, since changing those replies would change the exercise being taught.
