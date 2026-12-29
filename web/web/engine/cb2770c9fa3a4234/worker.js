@@ -6,7 +6,8 @@ const command = (module, text) => module.ccall('hybrid_command', null, ['string'
 
 async function loadWeights(file, compressed = false) {
  if (compressed && !self.DecompressionStream) throw new Error('This browser cannot unpack the hybrid value network');
- const response = await fetch(file.url, compressed ? {} : { integrity: file.integrity });
+ const stored = await self.caches?.match(file.url).catch(() => null);
+ const response = stored || await fetch(file.url, compressed ? {} : { integrity: file.integrity });
  if (!response.ok) throw new Error('Could not download ' + file.name);
  if (!compressed) return new Uint8Array(await response.arrayBuffer());
  const reader = response.body.pipeThrough(new DecompressionStream('gzip')).getReader();

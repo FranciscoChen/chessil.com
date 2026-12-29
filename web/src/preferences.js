@@ -47,7 +47,7 @@ window.ChessilPreferences = (() => {
  };
  function words(){return labels[document.documentElement.lang] || labels.en;}
  let catalogRequest;
- function loadEngineCatalog(){return catalogRequest||(catalogRequest=fetch('/engine/catalog.json').then(r=>{if(!r.ok)throw Error();return r.json();}).catch(error=>{catalogRequest=null;throw error;}));}
+ function loadEngineCatalog(){return catalogRequest||(catalogRequest=fetch('/engine/catalog.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).catch(error=>{catalogRequest=null;throw error;}));}
  function engineBuild(engine,policyId){
   const policy=engine.policies?.find(item=>item.id===policyId)||engine.policies?.[0];
   if(!policy?.manifest)return {...engine,policyId:policy?.id||'none'};
@@ -71,6 +71,18 @@ window.ChessilPreferences = (() => {
   const fill=(key,options)=>fields[key].replaceChildren(...options.map(([id,label])=>new Option(label,String(id))));
   fill('idleMinutes',[5,10,15,30,0].map(n=>[n,n?n+' '+({es:'minutos',zh:'分钟'}[document.documentElement.lang]||'minutes'):({es:'Nunca',zh:'永不'}[document.documentElement.lang]||'Never')]));
   fill('multiPV',Array.from({length:8},(_,i)=>[i+1,String(i+1)]));fill('hash',[8,16,32,64,128,256].map(n=>[n,n+' MB']));
+  const text={en:['Update engine','Updating…','Engine updated','Update failed. Try again.'],es:['Actualizar motor','Actualizando…','Motor actualizado','No se pudo actualizar. Inténtalo de nuevo.'],zh:['更新引擎','正在更新…','引擎已更新','更新失败，请重试。']}[document.documentElement.lang]||['Update engine','Updating…','Engine updated','Update failed. Try again.'];
+  const updater=document.createElement('button');updater.type='button';updater.className='ui-button ui-secondary engine-update';updater.dataset.engineUpdate='';updater.textContent=text[0];updater.setAttribute('aria-live','polite');host.append(updater);
+  updater.onclick=async()=>{
+   updater.disabled=true;updater.textContent=text[1];
+   try{
+    catalogRequest=null;catalog=await loadEngineCatalog();selectedId=null;syncEngineOptions();
+    const config=value.analysis,build=engineBuild(catalog.engines.find(engine=>engine.id===config.engine)||catalog.engines[0],config.policy);
+    await ChessilEngineStore.update(config.threads>1&&engineThreads(build).includes(config.threads)?build.threadedManifest:build.manifest);
+    updater.textContent=text[2];document.dispatchEvent(new CustomEvent('chessil:engine-updated'));
+   }catch(_){updater.textContent=text[3];}
+   updater.disabled=false;
+  };
   const hint=document.createElement('p');hint.className='ui-muted';if(!compact)host.append(hint);
   if(compact){const status=document.createElement('output');status.className='preference-status';status.dataset.preferenceStatus='';status.setAttribute('role','status');host.append(status);}
   const form={host,sync(){

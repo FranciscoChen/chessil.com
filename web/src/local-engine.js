@@ -29,15 +29,19 @@ window.ChessilLocalEngine=class {
   let options;
   for(let i=0;i<variants.length;i++){
    try{
-    const response=await fetch(variants[i],{cache:'no-store',signal:this.abort.signal});if(!response.ok)throw Error('Engine manifest unavailable');this.manifest=await response.json();
+    const response=await fetch(variants[i],{cache:'no-store',signal:this.abort.signal});if(!response.ok)throw Error('Engine manifest unavailable');this.manifest={...await response.json(),url:variants[i]};
     if(variants[i]!==selected.threadedManifest)this.settings.threads=1;
-    this.worker=new Worker(this.manifest.worker);this.worker.onmessage=e=>this.line(String(e.data));this.worker.onerror=event=>{event.preventDefault();this.fail(Error('Browser engine could not start'+(event.message?': '+event.message:'. Please check browser permissions and available memory.')));};
-    options=new Set();await this.command('uci',line=>line==='uciok',this.manifest.startupTimeout||30000,line=>{const match=line.match(/^option name (.+?) type /);if(match)options.add(match[1]);});
+    const {weights}=this.manifest;let wasm='';
+    // The full hybrid worker reads its large weights from the store; the others accept a Wasm address.
+    if(weights)for(const file of Object.values(weights))await ChessilEngineStore.get(file.url,this.manifest,this.abort.signal);
+    else wasm=URL.createObjectURL(await (await ChessilEngineStore.get(ChessilEngineStore.wasm(this.manifest),this.manifest,this.abort.signal)).blob());
+    this.worker=new Worker(this.manifest.worker+(wasm&&'#'+encodeURIComponent(wasm)));this.worker.onmessage=e=>this.line(String(e.data));this.worker.onerror=event=>{event.preventDefault();this.fail(Error('Browser engine could not start'+(event.message?': '+event.message:'. Please check browser permissions and available memory.')));};
+    options=new Set();await this.command('uci',line=>line==='uciok',this.manifest.startupTimeout||30000,line=>{const match=line.match(/^option name (.+?) type /);if(match)options.add(match[1]);}).finally(()=>URL.revokeObjectURL(wasm));
     const files=networkChoice.mode==='embedded'?[]:(networkChoice.files||this.manifest.networks||[]);
     for(const network of [...files,...(this.manifest.policy?[this.manifest.policy]:[])]){
      if(!options.has(network.option||'EvalFile'))throw Error('This engine does not support the configured network option');
-     const r=await fetch(network.url,{signal:this.abort.signal});if(!r.ok)throw Error('Neural network download failed');const data=await r.arrayBuffer();
-     const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');if(digest!==network.sha256)throw Error('Neural network checksum mismatch');
+     const data=await (await ChessilEngineStore.get(network.url,this.manifest,this.abort.signal)).arrayBuffer();
+     const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');if(digest!==network.sha256){await ChessilEngineStore.remove(network.url);throw Error('Neural network checksum mismatch');}
      await this.command({type:'loadNetwork',name:network.name,option:network.option||'EvalFile',data},line=>line==='networkready',15000);
     }
     if(options.has('Skill Level'))this.worker.postMessage('setoption name Skill Level value 20');

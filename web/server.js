@@ -904,9 +904,12 @@ function serve(filename, mime, ext, res, req, resHeaders, sessiondata) {
       }
       resHeaders["Content-Type"] = mime.data[ext];
       const assetPath = path.relative(dir, filename);
+      // Content-addressed engine and book files never change.
+      if (/^engine\/(?:[a-f0-9]{16}\/|book\/[^/]+-[a-f0-9]{16}\.)/.test(assetPath)) {
+        resHeaders['Cache-Control'] = 'public, max-age=31536000, immutable';
+      }
       if (/^engine\/[a-f0-9]{16}\/[^/]+\.(?:gz|policy)$/.test(assetPath)) {
         resHeaders['Content-Length'] = stats.size;
-        resHeaders['Cache-Control'] = 'public, max-age=31536000, immutable';
         resHeaders['X-Accel-Buffering'] = 'no';
         res.writeHead(200, resHeaders);
         if (req.method === 'HEAD') {

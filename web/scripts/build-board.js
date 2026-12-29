@@ -17,7 +17,7 @@ async function build(){
   'exceptions.min.js':['exceptions.js'],
   'highlight.min.js':['highlight.js'],
   'timing.min.js':['timing.js'],
-  'preferences.min.js':['sounds.js','preferences.js']
+  'preferences.min.js':['sounds.js','engine-store.js','preferences.js']
  })) {
   const files=Object.fromEntries(inputs.map(file=>[file,fs.readFileSync(path.join(root,'src',file),'utf8')]));
   if(output==='preferences.min.js')files['schema.js']='const normalizeBoardPreferences=(()=>{const module={exports:{}};'+fs.readFileSync(path.join(root,'../shared/ui-preferences.js'),'utf8')+';return module.exports.normalize;})();';
