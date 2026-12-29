@@ -6,7 +6,7 @@ window.ChessilBoard = class ChessilBoard {
  constructor(root,{state,submit,cancelPremove,readOnly=false,showContext=true}) {
   this.root=root;this.state=state;this.submit=submit;this.cancelPremove=cancelPremove;
   this.pieces=new Map();this.position={};this.selected=null;this.keyboardMode=false;this.gesture=null;this.active='e2';
-  this.orientation='w';this.pending=null;this.lastMove='';this.premove='';this.hover=null;this.guidance=null;this.overlay=new Map();
+  this.orientation='w';this.pending=null;this.lastMove='';this.premove='';this.hover=null;this.guidance=null;this.overlay=new Map();this.trail=[];
   this.showContext=showContext;
   this.abort=new AbortController();const options={signal:this.abort.signal};
   this.reduced=()=>{this.cancel();for(const piece of this.pieces.values())piece.getAnimations().forEach(animation=>animation.cancel());};document.addEventListener('chessil:preferences',this.reduced,options);
@@ -37,7 +37,7 @@ window.ChessilBoard = class ChessilBoard {
  }
  setOrientation(side) {
   if(!['w','b'].includes(side)||this.orientation===side)return;
-  this.cancel();this.orientation=side;this.syncContext();this.drawArrows();
+  this.cancel();this.clearTrail();this.orientation=side;this.syncContext();this.drawArrows();
   for(const [square,element] of this.pieces){element.getAnimations().forEach(animation=>animation.cancel());element.style.transform=this.transform(square);}
   this.drawOverlays();
   if(this.announcement)this.syncOrientationControls();
@@ -246,6 +246,22 @@ window.ChessilBoard = class ChessilBoard {
   for(const [key,node] of this.overlay)if(!wanted.has(key)){node.remove();this.overlay.delete(key);}
   if(fragment.childNodes.length)this.root.append(fragment);
  }
+ // The squares a move passes over, in order. A knight takes either side of its L.
+ path(move){
+  const [x,y,tx,ty]=[...move.slice(0,4)].map((c,i)=>i%2?Number(c):c.charCodeAt(0)-96),dx=tx-x,dy=ty-y,a=Math.abs(dx),b=Math.abs(dy),sx=Math.sign(dx),sy=Math.sign(dy);
+  const steps=[];
+  if(a*b===2){const sideways=Math.random()<.5;for(let i=0;i<(sideways?a:b);i++)steps.push(sideways?[sx,0]:[0,sy]);if(steps.length===1)steps.push(sideways?[0,sy]:[sx,0]);}
+  else for(let i=1;i<Math.max(a,b);i++)steps.push([sx,sy]);
+  let file=x,rank=y;return steps.map(([stepX,stepY])=>{file+=stepX;rank+=stepY;return String.fromCharCode(96+file)+rank;});
+ }
+ clearTrail(){for(const node of this.trail)node.remove();this.trail=[];}
+ drawTrail(move){
+  this.trail=this.path(move).map((square,index)=>{
+   const node=document.createElement('square');node.className='move-trail';node.dataset.square=square;node.style.transform=this.transform(square);node.style.setProperty('--trail-step',index);
+   node.onanimationend=()=>node.remove();return node;
+  });
+  this.root.append(...this.trail);
+ }
  acknowledge(move=''){this.restorePreview();clearTimeout(this.pendingTimer);this.pending=null;this.premove=move;this.drawOverlays();}
  render(board,move='',animate=false) {
   const dropped=this.preview?.move===move;this.restorePreview();
@@ -282,7 +298,9 @@ window.ChessilBoard = class ChessilBoard {
   }
   this.checkedKing=null;const checkSide=this.positionTurn||this.state().turn||this.state().fen?.split(' ')[1];if(['w','b'].includes(checkSide)&&Object.values(next).filter(p=>p.p==='k').length===2){let flat='';for(let rank=8;rank>=1;rank--)for(const file of 'abcdefgh'){const p=next[file+rank];flat+=p?(p.c==='w'?p.p.toUpperCase():p.p):' ';}if(ic(flat,checkSide))this.checkedKing=Object.keys(next).find(s=>next[s].p==='k'&&next[s].c===checkSide);}
   this.position=next;this.lastMove=move || '';this.syncContext();this.drawOverlays();
+  // Stepping back slides a piece home, then names an earlier last move: no trail.
+  this.clearTrail();if(move && animate)queueMicrotask(()=>{if(this.position===next && this.lastMove===move)this.drawTrail(move);});
   if(move && this.announcement)this.announcement.textContent=move.slice(0,2)+' → '+move.slice(2,4);
  }
- destroy(){this.restorePreview();this.abort.abort();this.cancel(false);clearTimeout(this.pendingTimer);this.promotion?.close();this.announcement?.remove();this.context?.remove();this.arrowLayer?.remove();for(const element of this.pieces.values()){element.getAnimations().forEach(animation=>animation.cancel());element.remove();}for(const element of this.overlay.values())element.remove();this.pieces.clear();this.overlay.clear();}
+ destroy(){this.position={};this.clearTrail();this.restorePreview();this.abort.abort();this.cancel(false);clearTimeout(this.pendingTimer);this.promotion?.close();this.announcement?.remove();this.context?.remove();this.arrowLayer?.remove();for(const element of this.pieces.values()){element.getAnimations().forEach(animation=>animation.cancel());element.remove();}for(const element of this.overlay.values())element.remove();this.pieces.clear();this.overlay.clear();}
 };
