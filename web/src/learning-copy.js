@@ -1,8 +1,15 @@
-/* Tutorial celebration, in English, Spanish and Chinese order. */
+/* Celebrations for the short courses, in English, Spanish and Chinese order. */
 window.ChessilLearningCopy = {
- complete: ['Tutorial complete!', '¡Tutorial completado!', '教程完成！'],
- mate: ['Checkmate! You know every piece and won your first game.', '¡Jaque mate! Ya conoces todas las piezas y ganaste tu primera partida.', '将杀！你认识了所有棋子，还赢下了第一盘棋。'],
+ tutorial: {
+  title: ['Tutorial complete!', '¡Tutorial completado!', '教程完成！'],
+  text: ['Checkmate! You know every piece and won your first game.', '¡Jaque mate! Ya conoces todas las piezas y ganaste tu primera partida.', '将杀！你认识了所有棋子，还赢下了第一盘棋。'],
+  onward: { path: '/training/special', label: ['Special moves', 'Jugadas especiales', '特殊走法'] }
+ },
+ special: {
+  title: ['Special moves complete!', '¡Jugadas especiales completadas!', '特殊走法完成！'],
+  text: ['You can castle, capture en passant and promote a pawn.', 'Ya sabes enrocar, capturar al paso y coronar un peón.', '你学会了王车易位、吃过路兵和兵的升变。'],
+  onward: { path: '/training/endgames', label: ['Endgames', 'Finales', '残局'] }
+ },
  again: ['Start again', 'Repetir', '重新开始'],
- endgames: ['Endgames', 'Finales', '残局'],
  play: ['Play a game', 'Jugar', '开始对局']
 };

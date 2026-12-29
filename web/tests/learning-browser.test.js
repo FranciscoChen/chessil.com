@@ -6,7 +6,7 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
  async function load(section='tutorial',id){await page.goto(fixture.url+'/en/training/'+section+(id?'?lesson='+id:''),{waitUntil:'networkidle0'});await page.waitForFunction(()=>window.ChessilLearning?.snapshot().lesson);}
  async function ack(){await page.waitForSelector('.learning-continue');await page.click('.learning-continue');await page.waitForFunction(()=>!ChessilLearning.snapshot().busy,{timeout:30000});}
  async function move(uci){for(const square of [uci.slice(0,2),uci.slice(2,4)]){const point=await page.$eval('cg-board',(el,s)=>{const r=el.getBoundingClientRect(),flipped=el.dataset.orientation==='b',file=s.charCodeAt(0)-97,rank=Number(s[1])-1;return [r.left+((flipped?7-file:file)+.5)*r.width/8,r.top+((flipped?rank:7-rank)+.5)*r.height/8];},square);await page.mouse.click(...point);}await page.waitForFunction(()=>!ChessilLearning.snapshot().busy,{timeout:30000});}
- await t.test('hub orders the courses and has no interactive board',async()=>{await page.goto(fixture.url+'/en/training',{waitUntil:'networkidle0'});assert.deepEqual(await page.$$eval('.learning-course',links=>links.map(l=>l.getAttribute('href').split('/').pop())),['tutorial','endgames','tactics','strategy','openings']);assert.equal(await page.$('cg-board'),null);await page.screenshot({path:'/tmp/training-hub.png'});});
+ await t.test('hub orders the courses and has no interactive board',async()=>{await page.goto(fixture.url+'/en/training',{waitUntil:'networkidle0'});assert.deepEqual(await page.$$eval('.learning-course',links=>links.map(l=>l.getAttribute('href').split('/').pop())),['tutorial','special','endgames','tactics','strategy','openings']);assert.equal(await page.$('cg-board'),null);await page.screenshot({path:'/tmp/training-hub.png'});});
  await t.test('tutorial: two moves per piece, a queen checkmate and the celebration',async()=>{await load();
  for(const id of ['piece-rook','piece-bishop','piece-queen','piece-king','piece-knight','piece-pawn']){
   await page.waitForFunction(id=>ChessilLearning.snapshot().lesson===id,{},id);assert.equal((await snapshot()).awaiting,true);await ack();
@@ -20,6 +20,13 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
  assert.equal(await page.$$eval('.ui-result-dialog .ui-actions button',els=>els.length),3);await page.screenshot({path:'/tmp/tutorial-complete.png'});
  assert.equal(await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('chessil.training.v1'))).filter(p=>p.completed).length),7);
  await page.click('.ui-result-dialog .ui-actions button');assert.equal((await snapshot()).lesson,'piece-rook');
+ });
+ await t.test('special moves: both castles, en passant and promotion, then the celebration',async()=>{await load('special');
+ for(const [id,m] of [['castle-short','e1g1'],['castle-long','e1c1'],['en-passant','e5d6'],['promotion','a7a8']]){
+  await page.waitForFunction(id=>ChessilLearning.snapshot().lesson==='special-'+id,{},id);await ack();await move(m);
+  if(id==='promotion'&&!(await snapshot()).moves.length){await page.screenshot({path:'/tmp/special-promotion.png'});await page.click('.promotion-choices button');}
+ }
+ await page.waitForSelector('.ui-result-dialog[open] .learning-confetti');assert.equal(await page.$eval('#result-title',el=>el.textContent),'Special moves complete!');
  });
  await t.test('Lucena shows its translated rook lesson after the book reply',async()=>{
  await page.goto(fixture.url+'/zh/training/endgames?lesson=endgame-lucena',{waitUntil:'networkidle0'});

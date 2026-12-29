@@ -214,4 +214,23 @@ Object.assign(lessons, {
  ]
 });
 
+Object.assign(lessons, {
+ 'special-castle-short': [
+  ['Castle short','Enroque corto','短易位'],
+  ['Castling moves two pieces at once and keeps your king safe. Move the king two squares toward the rook. It only works if neither has moved yet.','El enroque mueve dos piezas a la vez y protege a tu rey. Mueve el rey dos casillas hacia la torre. Solo vale si ninguno de los dos se ha movido.','王车易位一步走两枚棋子，让王更安全。把王向车的方向走两格。王和车都没动过才可以。']
+ ],
+ 'special-castle-long': [
+  ['Castle long','Enroque largo','长易位'],
+  ['You can castle on the other side too. Move the king two squares toward this rook.','También puedes enrocar hacia el otro lado. Mueve el rey dos casillas hacia esta torre.','另一边也能易位。把王向这个车的方向走两格。']
+ ],
+ 'special-en-passant': [
+  ['En passant','Captura al paso','吃过路兵'],
+  ['The black pawn just jumped two squares and landed beside yours. Capture it by moving diagonally behind it. You can only do this right away.','El peón negro acaba de avanzar dos casillas y quedó al lado del tuyo. Captúralo moviendo en diagonal, justo detrás de él. Solo puedes hacerlo ahora mismo.','黑兵刚走了两格，停在你的兵旁边。斜着走到它身后就能吃掉它。这个机会只有现在这一步。']
+ ],
+ 'special-promotion': [
+  ['Promotion','Coronación','兵的升变'],
+  ['Your pawn is one step from the last row. Move it there to turn it into a queen.','Tu peón está a un paso de la última fila. Llévalo allí para convertirlo en dama.','你的兵离底线只差一步。走到底线，把它变成后。']
+ ]
+});
+
 module.exports = lessons;
