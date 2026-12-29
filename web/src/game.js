@@ -58,12 +58,12 @@ function receiveMove(raw) {
   // Re-subscribe to a complete snapshot instead of applying a partial history.
   snapshotReady=false;gameConnectionReady=false;sendGameMessage('s');return;
  }
- const from=move.slice(0,2),to=move.slice(2,4),capture=board[to].p!==' ' || (board[from].p==='p' && from[0]!==to[0]);
+ if(snapshotReady)ChessilSound.move(move,board);
  const reviewPly=a1ti<uci.length?a1ti:null;
  uci.push(move);appendNotation(move);boardView.premove='';
  if(reviewPly===null){boardView.positionTurn=turn;boardView.render(board,move,true);}else gamereplay(reviewPly);
  clock[side]=Number(remaining);allmovetimes.push(Number(remaining));lastmovetime=Number(timestamp);
- if(snapshotReady){if(ChessilPreferences.duration()>0)ChessilSound.play('slide');ChessilSound.play(capture?'capture':'move');if(incheck(fen))ChessilSound.play('check');}
+ if(snapshotReady&&incheck(fen))ChessilSound.play('check');
  paintClocks();
  if(Number(finished)>0)displayTermination(Number(finished),true);
 }

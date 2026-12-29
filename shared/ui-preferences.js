@@ -1,7 +1,7 @@
 // Allowlist shared by the web API and tests. Unknown keys never reach storage.
 const defaults = Object.freeze({ board:'auto', pieces:'sculpted', slide:180, autoQueen:false,checkIndicator:true,
  analysis:{engine:'stockfish-lite',network:'default',policy:'default',book:'lc0-bt4',multiPV:3,hash:32,threads:1,idleMinutes:15,plan:false,threat:false},
- sound:'auto', volume:45, muted:false, events:{move:'theme',capture:'theme',slide:'theme',start:'theme',end:'theme',clock:'theme',check:'theme'} });
+ sound:'auto', volume:45, muted:false, events:{move:'on',capture:'on',start:'theme',end:'theme',clock:'theme',check:'theme'} });
 function normalize(value={}) {
  const choices=(v,allowed,fallback)=>allowed.includes(v)?v:fallback;
  const number=(v,min,max,fallback)=>typeof v==='number' && Number.isFinite(v)?Math.round(Math.max(min,Math.min(max,v))):fallback;
@@ -11,6 +11,6 @@ function normalize(value={}) {
   pieces:choices(value.pieces,['classic','sculpted'],defaults.pieces),
   slide:number(value.slide,0,600,defaults.slide),sound:choices(value.sound,['auto','ivory','midnight'],defaults.sound),
   volume:number(value.volume,0,100,defaults.volume),muted:typeof value.muted==='boolean'?value.muted:false,
-  events:Object.fromEntries(Object.keys(defaults.events).map(key=>[key,choices(value.events?.[key],['theme','ivory','midnight','off'],'theme')]))};
+  events:Object.fromEntries(Object.keys(defaults.events).map(key=>[key,choices(value.events?.[key],defaults.events[key]==='on'?['on','off']:['theme','ivory','midnight','off'],defaults.events[key])]))};
 }
 module.exports={defaults,normalize};

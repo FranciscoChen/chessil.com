@@ -24,6 +24,7 @@ function paint(move='',animate=false){board.render(boardgen(fen),move,animate);}
 function cancel(){clearTimeout(timer);busy=false;board.cancel();board.acknowledge();board.guidance=null;}
 function controls(){for(const id of ['mobile-hint','mobile-restart'])if($(id))$(id).disabled=!current||busy||done;for(const id of ['hint','restart','solution'])$(id).disabled=!current||(id!=='restart'&&(busy||done||history.ply!==index));$('next').disabled=!current;history.lock(busy);}
 function apply(move,animate=true){
+ if(animate)window.ChessilSound?.move(move,boardgen(fen));
  const san=gensanbase(move,boardgen(fen),fen,mg(fen));fen=ucifen(move,fen,boardgen(fen),{}).f;index++;
  history.push(move,fen,san);
  $('progress').value=Math.max(0,index-1);paint(move,animate);
@@ -39,7 +40,7 @@ function attempt(move){
  // Every checkmate wins a mate-in-one, including a different mating move.
  const alternativeMate=index===1&&current.themes.includes('mateIn1')&&incheck(next)&&mg(next).length===0;
  if(move!==current.moves[index]&&!alternativeMate){board.acknowledge();message('Try another move.');return;}
- board.guidance=null;apply(move);window.ChessilSound?.play('move');
+ board.guidance=null;apply(move);
  if(index>=current.moves.length||alternativeMate){finished();return;}
  busy=true;controls();message('Correct.');
  timer=setTimeout(()=>{apply(current.moves[index]);busy=false;controls();if(index>=current.moves.length)finished();else{updateHint();message(side==='w'?'White to move.':'Black to move.');}},450);

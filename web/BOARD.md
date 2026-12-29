@@ -24,7 +24,7 @@ content hashes invalidate browser caches after deployment.
 | `src/sculpted-pieces.css` | Landing-page vector set, retained as Sculpted |
 | `src/preferences.js` | Settings UI, persistence, and account/guest selection |
 | `src/preferences.css` | Shared settings panel, game dialog and promotion dialog |
-| `src/sounds.js` | Web Audio palettes, event envelopes and gesture unlocking |
+| `src/sounds.js` | Piece recordings, alert tones and gesture unlocking |
 | `shared/ui-preferences.js` | Server and generated-browser allowlist/defaults |
 
 The game page retains its player/clock/history/action layout in `play.css`.
@@ -97,15 +97,25 @@ board's isolated stacking context. Dialogs use the browser's top layer.
 
 ## Personal sound themes
 
-Ivory Study uses soft sine tones with a warm filter; Midnight Observatory uses
-lower triangle tones with a darker filter. Each palette contains distinct move,
-capture, slide, start, end, check and low-clock envelopes. The slide cue sweeps
-in pitch, while capture is a two-part impact and start/end are opposite motifs.
-Sounds are synthesized, with no audio downloads or external assets.
+Moves play recordings of real chess pieces from `web/sounds/pieces.wav`: 14 mono
+slots of 0.22 s, two takes each for pawn, knight, bishop, rook, queen, king and
+capture. `ChessilSound.move(move, pieces)` is the only entry point for a played
+move; it picks a take at random. Castling plays king then rook, promotion plays
+pawn (or capture) then the new piece. The file loads on the first gesture on a
+board page. The recordings do not name the piece, so takes were assigned from the
+deepest (king) to the lightest (pawn).
+
+Sources, both CC0 on Freesound, with start seconds in slot order:
+- 765866 "Chess Pieces" by MattyCauldron: 19.352, 32.538, 45.341, 20.549, 26.284,
+  44.339, 21.667, 33.723, 11.805, 3.320, 13.202, 30.315
+- 629182 "Chess_foley_1" by Amatsuuu: 28.739, 2.558 (captures)
+
+Start, end, check and low-clock alerts are synthesized. Ivory Study uses soft sine
+tones with a warm filter; Midnight Observatory uses lower, darker triangle tones.
 
 A user chooses follow-site, Ivory or Midnight, master volume and mute. Each
-individual event can use the chosen theme, explicitly use either palette, or be
-disabled. Preview buttons audition one event. Preview intentionally bypasses
+alert can use the chosen theme, explicitly use either palette, or be disabled;
+moves and captures are on or off. Preview buttons audition one event. Preview intentionally bypasses
 master mute, but obeys volume and an event's Off setting. Historical moves and
 replay never sound. Background tabs are silent. A low-clock warning plays once
 per game, below ten seconds on the user's active clock; there is no continuous

@@ -59,7 +59,7 @@ function advance(){
  const turn=fen.split(' ')[1];if(lesson.playBoth){side=turn;guide();return;}
  if(turn!==side){view.guidance=null;view.drawOverlays();busy=true;later(()=>{apply(lesson.moves[index]);busy=false;advance();},rush?150:650);return;}guide();
 }
-function apply(move){clearTimeout(timer);const san=notation(move),next=ucifen(move,fen,boardgen(fen),{});fen=next.f;const key=fen.split(' ').slice(0,4).join(' ');positions.set(key,(positions.get(key)||0)+1);index++;paint(move,true);const entry=document.createElement('span');entry.className='training-ply';entry.textContent=san;$('line').append(entry);window.ChessilSound?.play('move');}
+function apply(move){clearTimeout(timer);window.ChessilSound?.move(move,boardgen(fen));const san=notation(move),next=ucifen(move,fen,boardgen(fen),{});fen=next.f;const key=fen.split(' ').slice(0,4).join(' ');positions.set(key,(positions.get(key)||0)+1);index++;paint(move,true);const entry=document.createElement('span');entry.className='training-ply';entry.textContent=san;$('line').append(entry);}
 function attempt(move){
  if(expiredRush()){view.acknowledge();return;}
  if(!active||busy||complete){view.acknowledge();return;}if(free){playEndgame(move);return;}

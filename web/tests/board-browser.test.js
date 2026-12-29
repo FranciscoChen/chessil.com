@@ -7,7 +7,8 @@ test('board and sound browser integration',async t=>{
  page.on('pageerror',error=>errors.push(error.message));
  await page.evaluateOnNewDocument(url=>{
   window.notifyWsUrl=url.replace('http:','ws:')+'/notify';
-  window.audioNotes=[];
+  window.audioNotes=[];window.pieceSounds=[];
+  const startSource=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(when,offset,length){window.pieceSounds.push('pnbrqkx'[Math.floor(Math.round(offset/.22)/2)]+Math.round(offset/.22)%2);return startSource.call(this,when,offset,length);};
   const original=AudioContext.prototype.createOscillator;
   AudioContext.prototype.createOscillator=function(){const oscillator=original.call(this);const set=oscillator.frequency.setValueAtTime.bind(oscillator.frequency);oscillator.frequency.setValueAtTime=(value,time)=>{window.audioNotes.push(value);return set(value,time);};return oscillator;};
  },fixture.url);
@@ -54,14 +55,13 @@ await t.test('production page: click, drag, illegal drop, last move, premove, ke
  await page.select('#board-settings-dialog [data-preference="slide"]','0');
  await page.select('#board-settings-dialog [data-preference="sound"]','midnight');
  await page.click('#board-settings-dialog summary');
- await page.select('#board-settings-dialog [data-preference="events.capture"]','ivory');
- await page.select('#board-settings-dialog [data-preference="events.slide"]','off');
- const prior=await page.evaluate(()=>audioNotes.length);
+ await page.select('#board-settings-dialog [data-preference="events.check"]','ivory');
+ const prior=await page.evaluate(()=>pieceSounds.length);
  await page.click('#board-settings-dialog .sound-event button');
- assert.ok(await page.evaluate(n=>audioNotes.length>n,prior));
+ await page.waitForFunction(n=>pieceSounds.length>n,{},prior);
  await page.keyboard.press('Escape');
  await new Promise(resolve=>setTimeout(resolve,350));assert.equal(await page.$eval('[data-preference-status]',e=>e.textContent),'');
- assert.equal(fixture.preferences.autoQueen,true);assert.equal(fixture.preferences.pieces,'sculpted');assert.equal(fixture.preferences.slide,0);assert.equal(fixture.preferences.events.capture,'ivory');
+ assert.equal(fixture.preferences.autoQueen,true);assert.equal(fixture.preferences.pieces,'sculpted');assert.equal(fixture.preferences.slide,0);assert.equal(fixture.preferences.events.check,'ivory');
  fixture.move('e5d4');await waitMoves(8);
  await page.click('.resign');await page.waitForFunction(()=>gamefinished);await page.waitForSelector('.ui-result-dialog[open]');await page.click('.ui-result-dialog .dialog-close');
  await page.click('#rw');assert.equal(await page.evaluate(()=>a1ti),0);assert.equal(await page.$$eval('cg-board piece',nodes=>nodes.length),32);
@@ -244,21 +244,26 @@ await t.test('touch input works as Black; spectators cannot submit',async()=>{
  assert.equal(await page.evaluate(()=>boardView.canInput()),false);
  assert.deepEqual(errors,[]);
 });
-await t.test('sound palettes generate distinct move, capture, slide, start, end, check and clock cues',async()=>{
+await t.test('recorded piece sounds follow the move; alert palettes stay distinct',async()=>{
  await page.evaluate(()=>{
-  ChessilPreferences.update({muted:false,volume:50,events:{move:'theme',capture:'theme',slide:'theme',start:'theme',end:'theme',clock:'theme',check:'theme'}});
+  ChessilPreferences.update({muted:false,volume:50,events:{move:'on',capture:'on',start:'theme',end:'theme',clock:'theme',check:'theme'}});
   ChessilSound.unlock();window.samples={};
-  for(const theme of ['ivory','midnight'])for(const event of ['move','capture','slide','start','end','clock','check']){
+  for(const theme of ['ivory','midnight'])for(const event of ['start','end','clock','check']){
    audioNotes=[];ChessilSound.play(event,true,theme);samples[theme+':'+event]=audioNotes.slice();
   }
  });
  const samples=await page.evaluate(()=>samples);
- assert.notDeepEqual(samples['ivory:move'],samples['midnight:move']);
- assert.notDeepEqual(samples['ivory:move'],samples['ivory:capture']);
- assert.notDeepEqual(samples['midnight:slide'],samples['midnight:move']);
+ assert.notDeepEqual(samples['ivory:check'],samples['midnight:check']);
  for(const [event,notes] of Object.entries(samples))assert.ok(notes.length>0,event);
- await page.evaluate(()=>{ChessilPreferences.update({events:{capture:'off'}});audioNotes=[];ChessilSound.play('capture',true);});
- assert.equal(await page.evaluate(()=>audioNotes.length),0);
+ await page.evaluate(()=>{ChessilSound.play('move',true);});await page.waitForFunction(()=>pieceSounds.length>0);
+ const heard=(move,fen,times=1)=>page.evaluate(async(move,fen,times)=>{pieceSounds=[];for(let i=0;i<times;i++)ChessilSound.move(move,boardgen(fen));await new Promise(resolve=>setTimeout(resolve,60));return pieceSounds;},move,fen,times);
+ const names=async(...args)=>(await heard(...args)).map(sound=>sound[0]).join('');
+ const start='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',open='r3k2r/1P6/8/3pP3/8/8/8/R3K2R w KQkq d6 0 1';
+ assert.deepEqual([...new Set(await heard('g1f3',start,40))].sort(),['n0','n1']);
+ assert.equal(await names('e2e4',start),'p');assert.equal(await names('e1g1',open),'kr');assert.equal(await names('e8c8',open),'kr');
+ assert.equal(await names('b7b8q',open),'pq');assert.equal(await names('b7a8n',open),'xn');assert.equal(await names('e5d6',open),'x');
+ assert.deepEqual([...new Set(await heard('a1a8',open,40))].sort(),['x0','x1']);
+ await page.evaluate(()=>ChessilPreferences.update({events:{capture:'off'}}));assert.equal(await names('a1a8',open),'');
 });
 
 } finally {await browser?.close();await fixture?.close();}

@@ -87,7 +87,7 @@ function reconnect(){
  retry();
 }
 function remember(){const key=ChessilPosition.key(fen);counts.set(key,(counts.get(key)||0)+1);}
-function apply(move){const pieces=boardgen(fen),capture=pieces[move.slice(2,4)]?.p!==' '||pieces[move.slice(0,2)]?.p==='p'&&move[0]!==move[2];fen=ucifen(move,fen,pieces,{}).f;if(lesson.mode==='free')fen=fen.replace(/ [wb] (\S+) \S+/,' '+side+' $1 -');moves.push(move);remember();clearGuide();paint(move,true);ChessilSound?.play(capture?'capture':'move');}
+function apply(move){ChessilSound?.move(move,boardgen(fen));fen=ucifen(move,fen,boardgen(fen),{}).f;if(lesson.mode==='free')fen=fen.replace(/ [wb] (\S+) \S+/,' '+side+' $1 -');moves.push(move);remember();clearGuide();paint(move,true);}
 function title(item) { return localize(item.coaching?.titles) || item.title; }
 function intro(item) { return localize(item.coaching?.intro) || item.intro; }
 function cueMove(move) {
