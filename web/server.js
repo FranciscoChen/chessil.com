@@ -59,6 +59,7 @@ const lobbyIndex = require('./lobby-index')({client:liveRedis,db:lobbyDb,notify:
 const lobbyStreams=new Set();
 const liveStream=require('./live-stream')({index:lobbyIndex});
 const gameMenu = require('./game-menu')({db:lobbyDb,index:lobbyIndex,redis:liveRedis,rateRedis:redis,join:joinLobbyGame,create:createLobbyGame,notify:publishUserNotification});
+const profile = require('./profile')({db:lobbyDb, index:lobbyIndex});
 const gameStarts = require('./game-starts')({db:lobbyDb,start:startGameOnServer,notify:notifyLobbyWatchers,publish:publishUserNotification});
 
 const developmentGames = require('./development-games').schedule({db:lobbyDb, regions:gameRegions, start:gameStarts.run,
@@ -569,6 +570,7 @@ function routelanguage(filename, mime, ext, res, req, resHeaders, sessiondata) {
 function route(filename, mime, ext, res, req, resHeaders, sessiondata) {
   // Public endpoints are served here; internal-only endpoint is /websocket (restricted by auth + IP allowlist in wsauth).
   if (req.method === 'GET' && /^\/api\/archive(?:[/?]|$)/.test(req.url)) return require('./game-archive').serve(lobbyDb,req,res,resHeaders);
+  if (req.method === 'GET' && req.url.startsWith('/api/profile/')) return profile.serve(req, res, resHeaders, sessiondata[1]);
   if (req.url.split('?', 1)[0].startsWith('/api/training/')) {
     return trainingApi(req, res, resHeaders, sessiondata);
   }
@@ -743,28 +745,8 @@ function route(filename, mime, ext, res, req, resHeaders, sessiondata) {
     gameinfo(filename, mime, ext, res, req, resHeaders, sessiondata)
     return
   }
-  if (req.url === '/userinfo' && req.method === 'POST') {
-    userinfo(filename, mime, ext, res, req, resHeaders, sessiondata)
-    return
-  }
-  if (req.url === '/ratings' && req.method === 'POST') {
-    userratings(filename, mime, ext, res, req, resHeaders, sessiondata)
-    return
-  }
   if (req.url === '/myrating' && req.method === 'POST') {
     myrating(filename, mime, ext, res, req, resHeaders, sessiondata)
-    return
-  }
-  if (req.url === '/gamecount' && req.method === 'POST') {
-    usergamecount(filename, mime, ext, res, req, resHeaders, sessiondata)
-    return
-  }
-  if (req.url === '/livegamecount' && req.method === 'POST') {
-    userlivegamecount(filename, mime, ext, res, req, resHeaders, sessiondata)
-    return
-  }
-  if (req.url === '/gamehistory' && req.method === 'POST') {
-    usergames(filename, mime, ext, res, req, resHeaders, sessiondata)
     return
   }
 
@@ -831,6 +813,7 @@ function userpage(filename, mime, ext, res, req, resHeaders, sessiondata) {
       client.end()
     } else {
       // User not found 
+      client.end();
       res.writeHead(404, { "Content-Type": "text/html" });
       res.end();
       return
@@ -1751,218 +1734,6 @@ function wsauth(filename, mime, ext, res, req, resHeaders, sessiondata) {
       })
     } else {
       res.writeHead(500, { "Content-Type": "text/html" });
-      res.end();
-      return;
-    }
-  }
-}
-function usergames(filename, mime, ext, res, req, resHeaders, sessiondata) {
-  req.on('data', getusergames)
-  async function getusergames(chunk) {
-    req.removeListener('data', getusergames);
-    const postcontent = querystring.parse(chunk.toString())
-    if (typeof postcontent === 'object' && (typeof postcontent.u === 'string' && parseInt(postcontent.p) > 0) && typeof { all: 1, rated: 1, win: 1, loss: 1, draw: 1, playing: 1 }[postcontent.q] !== 'undefined') {
-      if (usernameregex.test(postcontent.u) !== false) {
-        let live;
-        try{live=await lobbyIndex.read();}catch(error){res.writeHead(503,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Live games temporarily unavailable'}));return;}
-        // User input validated
-        var client = new pg.Client(conString);
-        client.connect();
-        client.query('SELECT g.gameid, g.gameserver, g.moves, g.rated, g.state, g.result, g.initialtime, g.increment, ROUND(g.rating1) as r1, ROUND(g.rating2) as r2, ROUND(g.ratingdiff1) as d1, ROUND(g.ratingdiff2) as d2, g.created, w.username as w, b.username as b FROM games g LEFT JOIN users w ON w.id = g.userid1 LEFT JOIN users b ON b.id = g.userid2 WHERE ' + { all: '', rated: 'g.rated is true AND ', win: '((w.canonical = $1 AND g.result = true) OR (b.canonical = $1 AND g.result = false)) AND ', loss: '((w.canonical = $1 AND g.result = false) OR (b.canonical = $1 AND g.result = true)) AND ', draw: 'g.state != 0 AND g.result is null AND ', playing: 'g.gameid=ANY($3::text[]) AND ' }[postcontent.q] + '(w.canonical = $1 OR b.canonical = $1) AND ($3::text[] IS NOT NULL) ORDER BY g.created DESC LIMIT 7 OFFSET $2', [postcontent.u.toLowerCase(), 7 * postcontent.p - 7, [...live.keys()]], (err, response) => {
-          if (err) {
-            res.writeHead(500, { "Content-Type": "text/html" });
-            res.end();
-            client.end();
-            console.log(err);
-            return
-          }
-          const games = []
-          for (var i = response.rows.length; i--;) {
-            const re = response.rows[i]
-            games.unshift({ i: re.gameid, s: re.gameserver, m: re.moves, r: re.rated, f: re.state==null || Number(re.state)===0 ? (live.has(re.gameid)?0:10) : re.state, e: re.result, t: re.initialtime, n: re.increment, d: re.created, w: re.w, b: re.b, v: re.r1, x: re.r2, y: re.d1, z: re.d2 })
-          }
-          res.writeHead(200, { "Content-Type": "text/javascript" });
-          res.end(JSON.stringify(games))
-          client.end()
-        })
-      } else {
-        res.writeHead(400, { "Content-Type": "text/html" });
-        res.end();
-        return;
-      }
-    } else {
-      res.writeHead(400, { "Content-Type": "text/html" });
-      res.end();
-      return;
-    }
-  }
-}
-function usergamecount(filename, mime, ext, res, req, resHeaders, sessiondata) {
-  req.on('data', getusergamecount)
-  function getusergamecount(chunk) {
-    req.removeListener('data', getusergamecount);
-    //     xhr.send('u='+userid+'&t='+tc+'&w='+wdl+'&r='+rated+'&f='+finished)
-    const postcontent = querystring.parse(chunk.toString())
-    if (typeof postcontent === 'object'
-      && typeof postcontent.u === 'string'
-      && typeof { all: 1, ultrabullet: 1, bullet: 1, blitz: 1, rapid: 1, classical: 1 }[postcontent.t] !== 'undefined'
-      && typeof { all: 1, win: 1, loss: 1, draw: 1 }[postcontent.w] !== 'undefined'
-      && typeof { all: 1, true: 1, false: 1 }[postcontent.r] !== 'undefined'
-      && typeof { all: 1, true: 1, false: 1 }[postcontent.f] !== 'undefined'
-    ) {
-      if (usernameregex.test(postcontent.u) !== false) {
-        // User input validated
-        var client = new pg.Client(conString);
-        client.connect();
-        client.query('SELECT count(g.id) as n FROM games g LEFT JOIN users w ON w.id = g.userid1 LEFT JOIN users b ON b.id = g.userid2 WHERE '
-          + { all: '', true: 'g.state != 0 AND ', false: 'g.state = 0 AND ' }[postcontent.f]
-          + { all: '', true: 'g.rated is true AND ', false: 'g.rated is false AND ' }[postcontent.r]
-          + {
-            all: '',
-            win: '((w.canonical = $1 AND g.result = true) OR (b.canonical = $1 AND g.result = false)) AND ',
-            loss: '((w.canonical = $1 AND g.result = false) OR (b.canonical = $1 AND g.result = true)) AND ',
-            draw: 'g.state != 0 AND g.result is null AND '
-          }[postcontent.w]
-          + {
-            all: '',
-            ultrabullet: 'g.initialtime*60+g.increment*40 <= 15 AND ',
-            bullet: 'g.initialtime*60+g.increment*40 <= 180 AND g.initialtime*60+g.increment*40 > 15 AND ',
-            blitz: 'g.initialtime*60+g.increment*40 <= 480 AND g.initialtime*60+g.increment*40 > 180 AND ',
-            rapid: 'g.initialtime*60+g.increment*40 <= 1500 AND g.initialtime*60+g.increment*40 > 480 AND ',
-            classical: 'g.initialtime*60+g.increment*40 > 1500 AND '
-          }[postcontent.t]
-          + '(w.canonical = $1 OR b.canonical = $1)', [postcontent.u.toLowerCase()], (err, response) => {
-            if (err) {
-              res.writeHead(500, { "Content-Type": "text/html" });
-              res.end();
-              client.end();
-              console.log(err);
-              return
-            }
-            if (response.rows.length === 1) {
-              const re = response.rows[0]
-              res.writeHead(200, { "Content-Type": "text/javascript" });
-              res.end(re.n)
-            }
-            client.end()
-          })
-      } else {
-        res.writeHead(400, { "Content-Type": "text/html" });
-        res.end();
-        return;
-      }
-    } else {
-      res.writeHead(400, { "Content-Type": "text/html" });
-      res.end();
-      return;
-    }
-  }
-}
-function userlivegamecount(filename, mime, ext, res, req, resHeaders, sessiondata) {
-  req.on('data', getusergamecount)
-  function getusergamecount(chunk) {
-    req.removeListener('data', getusergamecount);
-    const postcontent = chunk.toString();
-    if (usernameregex.test(postcontent) !== false) {
-      // User input validated
-      var client = new pg.Client(conString);
-      client.connect();
-      client.query('SELECT count(g.id) as n FROM games g LEFT JOIN users w ON w.id = g.userid1 LEFT JOIN users b ON b.id = g.userid2 WHERE g.state = 0 AND (w.canonical = $1 OR b.canonical = $1)', [postcontent.toLowerCase()], (err, response) => {
-        if (err) {
-          res.writeHead(500, { "Content-Type": "text/html" });
-          res.end();
-          client.end();
-          console.log(err);
-          return
-        }
-        if (response.rows.length === 1) {
-          const re = response.rows[0]
-          res.writeHead(200, { "Content-Type": "text/javascript" });
-          res.end(re.n)
-        }
-        client.end()
-      })
-    } else {
-      res.writeHead(400, { "Content-Type": "text/html" });
-      res.end();
-      return;
-    }
-  }
-}
-function userinfo(filename, mime, ext, res, req, resHeaders, sessiondata) {
-  req.on('data', getuserinfo)
-  function getuserinfo(chunk) {
-    req.removeListener('data', getuserinfo);
-    const postcontent = chunk.toString();
-    if (usernameregex.test(postcontent) !== false) {
-      var client = new pg.Client(conString);
-      client.connect();
-      client.query(`SELECT u.username, u.role, f.warning, f.status AS fair_play_status,
-        f.flagged_games, f.analysed_games, f.observed_games, f.flagged_rate,
-        f.compared_moves, f.updated_at
-        FROM users u LEFT JOIN fair_play_accounts f ON f.userid=u.id
-        WHERE u.canonical = $1`, [postcontent.toLowerCase()], (err, response) => {
-        if (err) {
-          res.writeHead(500, { "Content-Type": "text/html" });
-          res.end();
-          client.end();
-          console.log(err);
-          return
-        }
-        if (response.rows.length === 1) {
-          res.writeHead(200, { "Content-Type": "application/json" });
-          const row = response.rows[0];
-          const current = row.updated_at && Date.now() - new Date(row.updated_at).getTime() < 30 * 86400000;
-          const fairPlay = {
-            warning: current && row.warning != null ? Number(row.warning) : null,
-            status: Number(row.role) === 3 ? 'bot' : current ? row.fair_play_status : 'insufficient-data',
-            flaggedGames: current ? row.flagged_games : 0,
-            analysedGames: current ? row.analysed_games : 0,
-            observedGames: current ? row.observed_games : 0,
-            comparedMoves: current ? row.compared_moves : 0,
-            flaggedRate: current && row.flagged_rate != null ? Number(row.flagged_rate) : null,
-            updated: current ? row.updated_at : null
-          };
-          res.end(JSON.stringify({ username: row.username, fairPlay }))
-        } else {
-          res.writeHead(404, { "Content-Type": "text/html" });
-          res.end();
-        }
-        client.end()
-      })
-    } else {
-      res.writeHead(400, { "Content-Type": "text/html" });
-      res.end();
-      return;
-    }
-  }
-}
-function userratings(filename, mime, ext, res, req, resHeaders, sessiondata) {
-  req.on('data', ff)
-  function ff(chunk) {
-    req.removeListener('data', ff);
-    const postcontent = chunk.toString();
-    if (usernameregex.test(postcontent) !== false) {
-      // User input validated
-      var client = new pg.Client(conString);
-      client.connect();
-      client.query('SELECT ROUND(rating) as rating FROM users WHERE canonical = $1', [postcontent.toLowerCase()], (err, response) => {
-        if (err) {
-          res.writeHead(500, { "Content-Type": "text/html" });
-          res.end();
-          client.end();
-          console.log(err);
-          return
-        }
-        if (response.rows.length === 1) {
-          const re = response.rows[0]
-          res.writeHead(200, { "Content-Type": "text/javascript" });
-          res.end(JSON.stringify({ rating: re.rating }))
-        }
-        client.end()
-      })
-    } else {
-      res.writeHead(400, { "Content-Type": "text/html" });
       res.end();
       return;
     }

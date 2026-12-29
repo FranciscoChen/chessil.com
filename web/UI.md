@@ -59,12 +59,23 @@ Promotion choices use native buttons and keep their pointer events from
 triggering board moves. Keep the board and clock IDs/classes stable: the move
 code uses their measured geometry and orientation classes.
 
-Public user profiles include a fair-play summary with two values: an automated
-0–100 suspicion warning and the fraction of sufficiently analysed games flagged.
-An unavailable warning is displayed as a dash with sample coverage, never zero.
-The copy distinguishes automated flags from confirmed cheating and translates
-into English, Spanish and Chinese. Internal detector reasons/session IDs are not
-part of the public `/userinfo` response.
+## Player profile
+
+`/@/username` renders `ui/profile.js` (markup and all three languages), styled by
+`user.css` and filled by `js/u.js`. `profile.js` serves the data:
+
+- `GET /api/profile/NAME`: identity, rating curve, results by time control, fair play, live games
+- `GET /api/profile/NAME/active`: live games only, refreshed every 15 seconds
+- `GET /api/profile/NAME/games?filter=all|win|loss|draw&before=ID`: ten finished games a page
+
+`userid1` is the creator of a game, not White; `color1` decides the side. Cancelled
+games are left out. Final positions are rendered by the shared board when a row
+scrolls into view, and live games use the shared live previews.
+
+The fair-play card shows an automated 0-100 suspicion warning and the fraction of
+sufficiently analysed games flagged. An unavailable value is a dash, never zero.
+The copy distinguishes automated flags from confirmed cheating. Internal detector
+reasons and session IDs are not part of the public response.
 
 ## UI system (2026 redesign)
 
@@ -83,7 +94,7 @@ variants. Add reusable UI in the shared layer, and keep geometry in page CSS.
 New page markup lives in `ui/pages.js`; `ui/components.js` provides shared
 markup, and `ui/copy.js` holds English, Spanish and Chinese copy as data. Localized route files use `<!-- ui:name -->` markers. New layouts:
 landing, database, training, drills, puzzles, analysis, research, report,
-settings, account and ongoing. Existing game, profile, lobby, authentication,
+settings, account, ongoing and profile. Existing game, lobby, authentication,
 terms and privacy layouts retain their behavior and receive shared themes.
 
 Reusable primitives: `.ui-button` with primary/secondary/quiet/danger variants,
