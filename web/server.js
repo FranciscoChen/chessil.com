@@ -569,7 +569,6 @@ function routelanguage(filename, mime, ext, res, req, resHeaders, sessiondata) {
 
 function route(filename, mime, ext, res, req, resHeaders, sessiondata) {
   // Public endpoints are served here; internal-only endpoint is /websocket (restricted by auth + IP allowlist in wsauth).
-  if (req.method === 'GET' && /^\/api\/archive(?:[/?]|$)/.test(req.url)) return require('./game-archive').serve(lobbyDb,req,res,resHeaders);
   if (req.method === 'GET' && req.url.startsWith('/api/profile/')) return profile.serve(req, res, resHeaders, sessiondata[1]);
   if (req.url.split('?', 1)[0].startsWith('/api/training/')) {
     return trainingApi(req, res, resHeaders, sessiondata);
@@ -585,9 +584,8 @@ function route(filename, mime, ext, res, req, resHeaders, sessiondata) {
     routelanguage(filename, mime, ext, res, req, resHeaders, sessiondata)
     return
   }
-  if ((req.method === 'GET' || req.method === 'HEAD') &&
-      /^\/report\/(gigantua-move-generation|compact-policy-nnue|incremental-policy-training|economical-policy-search|policy-guided-reductions)(?:\/index\.html|\/)?$/.test(req.url.split('?', 1)[0])) {
-    res.writeHead(308, { ...resHeaders, Location: '/report' });
+  if (req.method === 'GET' && /^\/report(?:[/?]|$)/.test(req.url)) {
+    res.writeHead(302, { ...resHeaders, Location: '/research' });
     res.end();
     return;
   }

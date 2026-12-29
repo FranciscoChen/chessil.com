@@ -25,7 +25,7 @@ html[data-theme="light"] .profile { --win:#2b9a6a; --draw:#b3b5a6; --loss:#9c2f2
 .profile-actions .ui-button { flex:1 1 auto; }
 .profile-rating h2 { color:var(--text2); font:500 .85rem/1.3 var(--sans-font); letter-spacing:0; }
 .profile-rating-value { display:flex; align-items:baseline; gap:.5rem; color:var(--text2); }
-.profile-rating-value strong { color:var(--text); font:600 3.75rem/1.1 var(--sans-font); letter-spacing:-.04em; }
+.profile-rating-value strong { color:var(--text); font:600 2rem/1.2 var(--sans-font); letter-spacing:-.02em; }
 .profile-rating dl { display:flex; flex-wrap:wrap; gap:.5rem 1.5rem; margin-top:.6rem; }
 .profile-rating [data-trend="1"] { color:var(--win); }
 .profile-rating [data-trend="-1"] { color:var(--loss); }
@@ -116,7 +116,6 @@ html[data-theme="light"] .profile { --win:#2b9a6a; --draw:#b3b5a6; --loss:#9c2f2
   .profile-actions { grid-column:auto; }
   .profile-avatar { width:5rem; font-size:2.75rem; }
   .profile-curve { height:13rem; }
-  .profile-rating-value strong { font-size:4.75rem; }
   .profile-rating dl { display:grid; gap:.35rem; }
   .profile-rating dl div { display:flex; justify-content:space-between; gap:1.5rem; align-items:baseline; }
   .profile-active ul { grid-auto-flow:row; grid-template-columns:repeat(auto-fill,minmax(13rem,1fr)); overflow:visible; }

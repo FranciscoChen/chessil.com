@@ -232,6 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   const rankedButton = $('find-ranked'), rankedTime = $('ranked-time')
   const rankedLabel = rankedButton.textContent
+  const rankedClock = () => rankedTime.querySelector(':checked').value
   function stopRanked() {
     rankedSearching = false; clearTimeout(rankedTimer)
     rankedButton.disabled = false; rankedTime.disabled = false
@@ -243,10 +244,10 @@ document.addEventListener('DOMContentLoaded', () => {
     errorAt('lobby-error','')
     try {
       if (window.chessilMeasureLatency) await window.chessilMeasureLatency()
-      const result = await api('/matchmaking/find',{timecontrol:rankedTime.value})
+      const result = await api('/matchmaking/find',{timecontrol:rankedClock()})
       if (!rankedSearching) return
       if (result.started) { stopRanked(); location.assign('/game/'+result.gameid); return }
-      watchPending({...result,timecontrol1:rankedTime.value,rated:true,randomcolor:true})
+      watchPending({...result,timecontrol1:rankedClock(),rated:true,randomcolor:true})
       loadLobby()
     } catch (error) {
       errorAt('lobby-error',error.message)

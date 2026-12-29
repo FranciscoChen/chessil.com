@@ -1,101 +1,23 @@
-'use strict';
-
-const { button, codeSnippet } = require('./components');
-const depthSix = require('../research/reports');
-const v6 = require('../research/v6');
-const reports = [v6,{...depthSix,id:'v5-depth-six'}];
-const copy = { en: require('../research/en'), es: require('../research/es'), zh: require('../research/zh') };
-exports.render = (name, lang, entry) => {
- const selected = reports.find(report=>report.id===entry) || reports[0];
- const {date,match} = selected;
- const {benchmark,code} = depthSix;
- const isV6 = selected===v6;
- const t = {...copy[lang],...selected.copy?.[lang]};
- const score = (match.wins + match.draws / 2) / match.games;
- const label = {en:'Reports',es:'Informes',zh:'报告'}[lang];
- const href = report => '/'+lang+'/report?entry='+report.id;
- const number = (value, digits = 0) => new Intl.NumberFormat(lang, {
-  minimumFractionDigits: digits, maximumFractionDigits: digits,
- }).format(value);
- const signed = value => '+' + number(value, 1);
- const formattedDate = value => new Intl.DateTimeFormat(lang, { timeZone:'UTC',dateStyle:'long' }).format(new Date(value));
- const time = `<time datetime="${date}">${formattedDate(date)}</time>`;
- const elo = `${signed(match.elo)} Elo`;
- const interval = `${signed(match.low)} – ${signed(match.high)} Elo`;
- if (name === 'research') {
-  return `<main id="main-content" class="ui-page research-page">
-   <header class="ui-page-heading"><h1>${t.index}</h1>
-    <nav class="ui-actions research-tools" aria-label="${t.index}">${button(lang, 'analysis', t.analysis, 'ui-primary')}${button(lang, 'database', t.database)}</nav>
-   </header>
-   <div class="research-entries">${reports.map(report=>{
-    const item = report.copy?.[lang] || copy[lang];
-    return `<article class="ui-panel research-entry">
-     <time datetime="${report.date}">${formattedDate(report.date)}</time>
-     <h2><a href="${href(report)}">${item.title}</a></h2>
-     <p><strong>${signed(report.match.elo)} Elo</strong><span class="ui-muted"> · ${t.confidence} ${signed(report.match.low)} – ${signed(report.match.high)} Elo</span></p>
-     <p class="ui-muted">${item.intro}</p>
-    </article>`;
-   }).join('')}</div>
-  </main>`;
- }
- const numbers = Object.fromEntries(Object.entries(match)
-  .filter(([, value]) => Number.isInteger(value)).map(([key, value]) => [key, number(value)]));
- const stats = [
-  [t.score, new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 2 }).format(score)],
-  [t.wins, numbers.wins], [t.draws, numbers.draws], [t.losses, numbers.losses],
- ];
- const buildDetails = [match.hybrid, match.baseline, match.seed, match.network, match.hybridSha256, match.baselineSha256];
- const rowValues = [
-  benchmark.nodes.map(value => number(value)),
-  benchmark.milliseconds.map(value => number(value, 2) + ' ms'),
-  benchmark.depthAt50ms.map(value => number(value, 2)),
- ];
- return `<main id="main-content" class="ui-page research-page">
-  <article class="research-article">
-   <header class="research-report-heading ui-page-heading">
-    <nav aria-label="${t.research}"><a href="/${lang}/research">← ${t.research}</a></nav>
-    <nav class="research-switcher" aria-label="${label}">${reports.map(report=>`<a class="ui-button ui-secondary" href="${href(report)}" ${report===selected?'aria-current="page"':''}>${(report.copy?.[lang]||copy[lang]).title}</a>`).join('')}</nav>
-    <div class="research-byline">${time}</div>
-    <h1>${t.title}</h1><p class="ui-intro">${t.intro}</p>
-   </header>
-   <section class="ui-panel research-result" aria-labelledby="hybrid-result">
-    <h2 id="hybrid-result">${t.result}</h2>
-    <p class="research-elo">${elo}</p>
-    <p class="research-interval">${t.confidence} <strong>${interval}</strong></p>
-    <dl class="research-stats">${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
-    <p>${t.conditions(numbers)}</p>
-    <p>${t.conclusion}</p>
-    <details class="research-details"><summary>${t.evidence}</summary><p>${t.evidenceNote}</p>
-     <dl>${t.builds.map((label, index) => `<div><dt>${isV6?label.replace("V5","V6"):label}</dt><dd><code>${buildDetails[index]}</code></dd></div>`).join('')}</dl>
-     <a href="${match.results}" download>${t.download}</a>
-    </details>
-   </section>
-   ${isV6 ? `<section><h2>${t.size}</h2><p>${t.architecture}</p></section><section><h2>${t.trainingTitle}</h2><p>${t.training}</p></section><section><h2>${t.gateTitle}</h2><p>${t.gate}</p></section><section><h2>${t.liveTitle}</h2><p>${t.live}</p><ul>
-    <li><a href="${match.hybridSource}">${t.hybridSource}</a></li>
-    <li><a href="${match.baselineSource}">${t.baselineSource}</a></li>
-    <li><a href="${match.policySource}">${t.policySource}</a></li>
-    <li><a href="/${lang}/database?series=${selected.id}">${t.database}</a></li>
-   </ul></section>` : `<section><h2>${t.liveBuilds}</h2>
-    <p>${t.livePrevious}</p><p>${t.liveCurrent}</p><p>${t.liveConditions}</p>
-    <ul><li><a href="${match.hybridSource}">${t.hybridSource}</a></li>
-     <li><a href="${match.baselineSource}">${t.baselineSource}</a></li>
-     <li><a href="/${lang}/database?series=${selected.id}">${t.database}</a></li></ul>
-   </section>
-   <section><h2>${t.movegen}</h2><p>${t.generation}</p>
-    <p>${t.perft({ leaves: number(benchmark.leaves), perft: benchmark.perft.map(value => number(value, 3)),
-     early: benchmark.early.map(value => number(value, 1)), later: benchmark.later.map(value => number(value, 3)) })}</p></section>
-   <section><h2>${t.policy}</h2><p>${t.training}</p><p>${t.labels}</p></section>
-   <section><h2>${t.search}</h2><p>${t.ordering}</p>
-    <div class="ui-table-wrap research-table">
-     <table><thead><tr>${t.headers.map(heading => `<th scope="col">${heading}</th>`).join('')}</tr></thead>
-      <tbody>${t.rows.map((label, index) => `<tr><th scope="row">${label}</th>${rowValues[index].map(value => `<td>${value}</td>`).join('')}</tr>`).join('')}</tbody>
-     </table>
-    </div>
-    <p>${t.changes}</p><p class="ui-muted">${t.methods.join(' ')}</p>
-   </section>
-   <section><h2>${t.core}</h2><p>${t.codeNote}</p>
-    ${codeSnippet({ code, label: t.pseudocode, copy: t.copy })}
-   </section>`}
-  </article>
+/* Explore: the analysis board first, then other ways into the game. */
+const copy={
+ en:{title:'Explore',analysis:'Analysis board',text:'Study any position with Stockfish and the opening book, right in your browser.',open:'Open the analysis board',
+  cards:[['Openings','Rehearse your first moves with the book beside the board.'],['Strategy','AlphaZero’s ideas: restrict, improve, open lines and attack.'],['Live games','Watch games as they are being played.']]},
+ es:{title:'Explorar',analysis:'Tablero de análisis',text:'Estudia cualquier posición con Stockfish y el libro de aperturas, en tu navegador.',open:'Abrir el tablero de análisis',
+  cards:[['Aperturas','Practica tus primeras jugadas con el libro junto al tablero.'],['Estrategia','Las ideas de AlphaZero: restringir, mejorar, abrir líneas y atacar.'],['Partidas en vivo','Mira las partidas mientras se juegan.']]},
+ zh:{title:'探索',analysis:'分析棋盘',text:'在浏览器中借助 Stockfish 和开局库研究任何局面。',open:'打开分析棋盘',
+  cards:[['开局','对照开局库练习最初的几步棋。'],['战略','AlphaZero 的思路：限制、改善、打开线路与进攻。'],['实时对局','观看正在进行的对局。']]}
+};
+const boards=[
+ ['training/openings','rnbqkb1r/pppp1ppp/4pn2/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3','g2g3 g1f3'],
+ ['training/strategy','r1bq1r1k/pp2bpp1/2n1p2p/3pP2n/3P3P/2PB1N2/P4PP1/R1BQK2R w KQ - 0 12','g2g4 d3h7'],
+ ['lobby?mode=watch','r2q1rk1/ppp2ppp/2np1n2/2b1p1B1/2B1P1b1/2NP1N2/PPP2PPP/R2Q1RK1 w - - 0 8','c3d5'],
+];
+const board=(fen,arrows)=>`<span class="live-board-frame"><cg-board aria-hidden="true" data-preview-fen="${fen}" data-preview-arrows="${arrows}"></cg-board></span>`;
+exports.render=language=>{
+ const lang=copy[language]?language:'en',t=copy[lang];
+ return `<main id="main-content" class="ui-page explore-page"><h1 class="board-sr-only">${t.title}</h1>
+  <section class="explore-hero"><div class="explore-hero-text"><h2>${t.analysis}</h2><p>${t.text}</p><a class="ui-button ui-primary" href="/${lang}/analysis">${t.open}</a></div>
+   <a class="explore-hero-board live-board" href="/${lang}/analysis" tabindex="-1" aria-hidden="true"><span class="explore-eval"><span></span></span>${board('r1bq1rk1/4bppp/p2p1n2/npp1p3/4P3/2P2N1P/PPBP1PP1/RNBQR1K1 w - - 0 11','d2d4 b1d2')}</a></section>
+  <div class="explore-cards">${boards.map(([path,fen,arrows],i)=>`<a class="explore-card" href="/${lang}/${path}"><span class="live-board">${board(fen,arrows)}</span><span><strong>${t.cards[i][0]}</strong><small>${t.cards[i][1]}</small></span></a>`).join('')}</div>
  </main>`;
 };

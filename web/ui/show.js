@@ -1,5 +1,11 @@
 const {parent,book} = require('../../shared/show-stc');
-exports.render = (lang,t,series) => {
+const labels = {
+  en:{loading:'Loading…',totals:'Series results',games:'Games',score:'Score',pairs:'Opening pairs',wins:'Wins',draws:'Draws',losses:'Losses',opening:'Opening',bins:'Points per opening pair',method:'Method'},
+  es:{loading:'Cargando…',totals:'Resultados de la serie',games:'Partidas',score:'Puntuación',pairs:'Pares de aperturas',wins:'Victorias',draws:'Tablas',losses:'Derrotas',opening:'Apertura',bins:'Puntos por par de aperturas',method:'Método'},
+  zh:{loading:'加载中…',totals:'系列赛战绩',games:'对局数',score:'得分率',pairs:'开局配对数',wins:'胜',draws:'和',losses:'负',opening:'开局',bins:'各开局对的得分',method:'统计方法'}
+};
+exports.render = lang => {
+  const t = labels[lang];
   const runLabel = {en:'Show run',es:'Serie de Show',zh:'展示赛批次'}[lang] || 'Show run';
   const metric = (id,title) => `<div><dt>${title}</dt><dd id="show-${id}">—</dd></div>`;
   return `<main id="main-content" class="ui-page ui-layout-database">
@@ -8,7 +14,6 @@ exports.render = (lang,t,series) => {
       <h1>BT4 quiet table <span class="archive-versus">vs.</span> Stockfish</h1>
       <p class="archive-control"><span>10 + 0.1</span><span>1T · 16 MiB</span><span id="show-status" role="status">${t.loading}</span></p>
     </div></header>
-    <nav class="archive-series">${series.map(s=>`<a class="ui-button ui-secondary" href="/${lang}/database?series=${s.id}">${s.title}</a>`).join('')}</nav>
     <label class="ui-field" id="show-run-field" hidden>${runLabel}
       <select id="show-run"></select>
     </label>

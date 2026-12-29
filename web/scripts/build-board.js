@@ -12,7 +12,7 @@ async function build(){
   'analysis.min.js':['local-engine.js','../../tools/policy-book/polyglot-random.js','../../tools/policy-book/polyglot.js','opening-book.js','analysis-judgment.js','analysis-guidance.js','analysis-book.js','analysis.js'],
   'openings.min.js':['hint-toggle.js','openings.js'],
   'training.min.js':['training.js'],
-  'learning.min.js':['local-engine.js','learning-navigation.js','learning-copy.js','lucena-defense.js','hint-toggle.js','endgames.js','learning.js'],
+  'learning.min.js':['local-engine.js','learning-navigation.js','learning-copy.js','lucena-defense.js','hint-toggle.js','learning.js'],
   'puzzles.min.js':['buffer.js','history.js','learning-navigation.js','hint-toggle.js','puzzles.js'],
   'selfplay.min.js':['history.js','selfplay.js'],
   'exceptions.min.js':['exceptions.js'],
