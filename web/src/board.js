@@ -205,10 +205,12 @@ window.ChessilBoard = class ChessilBoard {
   }
  }
  pieceName(piece) {return piece?`${piece.c==='w'?'White':'Black'} ${{p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'}[piece.p]}`:'empty';}
+ // A threat marks its two squares with the lightning icon, never an arrow.
+ setThreat(move=''){if(this.threat===move)return;this.threat=move;this.drawOverlays();}
  setArrows(arrows=[]){this.arrows=arrows.slice(0,6);this.drawArrows();}
- drawArrows(){const key=this.orientation+JSON.stringify(this.arrows||[]);if(key===this.arrowKey)return;this.arrowKey=key;this.arrowLayer?.remove();if(!this.arrows?.length)return;const ns='http://www.w3.org/2000/svg',svg=tag=>document.createElementNS(ns,tag),layer=svg('svg');layer.setAttribute('viewBox','0 0 8 8');layer.classList.add('board-arrows');layer.setAttribute('role','img');layer.setAttribute('aria-label','Analysis plan and threat arrows');const defs=svg('defs');layer.append(defs);const id='board-arrow-'+Math.random().toString(36).slice(2);
-  for(const type of ['plan','plan-first','setup','threat']){const marker=svg('marker');marker.id=id+'-'+type;marker.setAttribute('viewBox','0 0 10 10');marker.setAttribute('refX','8');marker.setAttribute('refY','5');marker.setAttribute('markerWidth','3');marker.setAttribute('markerHeight','3');marker.setAttribute('orient','auto');const head=svg('path');head.setAttribute('d','M0 0 10 5 0 10z');head.classList.add('arrow-head-'+type);marker.append(head);defs.append(marker);}
-  this.arrows.forEach((arrow,index)=>{if(!/^[a-h][1-8]$/.test(arrow.from)||!/^[a-h][1-8]$/.test(arrow.to)||!['plan','setup','threat'].includes(arrow.type))return;const from=this.point(arrow.from),to=this.point(arrow.to),line=svg('line'),planIndex=(this.arrows.slice(0,index).filter(item=>item.type==='plan').length),type=arrow.type==='plan'&&planIndex===0?'plan-first':arrow.type;line.setAttribute('x1',from[0]+.5);line.setAttribute('y1',from[1]+.5);line.setAttribute('x2',to[0]+.5);line.setAttribute('y2',to[1]+.5);line.setAttribute('marker-end','url(#'+id+'-'+type+')');line.classList.add('board-arrow',arrow.type);if(type==='plan-first')line.classList.add('plan-first');line.style.setProperty('--arrow-order',index);if(arrow.type==='plan')line.style.setProperty('--arrow-opacity',[.9,.72,.54,.38][Math.min(3,planIndex)]);const title=svg('title');title.textContent=arrow.label||arrow.type;line.append(title);layer.append(line);});this.arrowLayer=layer;this.root.append(layer);
+ drawArrows(){const key=this.orientation+JSON.stringify(this.arrows||[]);if(key===this.arrowKey)return;this.arrowKey=key;this.arrowLayer?.remove();if(!this.arrows?.length)return;const ns='http://www.w3.org/2000/svg',svg=tag=>document.createElementNS(ns,tag),layer=svg('svg');layer.setAttribute('viewBox','0 0 8 8');layer.classList.add('board-arrows');layer.setAttribute('role','img');layer.setAttribute('aria-label','Analysis plan arrows');const defs=svg('defs');layer.append(defs);const id='board-arrow-'+Math.random().toString(36).slice(2);
+  for(const type of ['plan','plan-first']){const marker=svg('marker');marker.id=id+'-'+type;marker.setAttribute('viewBox','0 0 10 10');marker.setAttribute('refX','8');marker.setAttribute('refY','5');marker.setAttribute('markerWidth','3');marker.setAttribute('markerHeight','3');marker.setAttribute('orient','auto');const head=svg('path');head.setAttribute('d','M0 0 10 5 0 10z');head.classList.add('arrow-head-'+type);marker.append(head);defs.append(marker);}
+  this.arrows.forEach((arrow,index)=>{if(!/^[a-h][1-8]$/.test(arrow.from)||!/^[a-h][1-8]$/.test(arrow.to)||arrow.type!=='plan')return;const from=this.point(arrow.from),to=this.point(arrow.to),line=svg('line'),planIndex=(this.arrows.slice(0,index).filter(item=>item.type==='plan').length),type=arrow.type==='plan'&&planIndex===0?'plan-first':arrow.type;line.setAttribute('x1',from[0]+.5);line.setAttribute('y1',from[1]+.5);line.setAttribute('x2',to[0]+.5);line.setAttribute('y2',to[1]+.5);line.setAttribute('marker-end','url(#'+id+'-'+type+')');line.classList.add('board-arrow',arrow.type);if(type==='plan-first')line.classList.add('plan-first');line.style.setProperty('--arrow-order',index);if(arrow.type==='plan')line.style.setProperty('--arrow-opacity',[.9,.72,.54,.38][Math.min(3,planIndex)]);const title=svg('title');title.textContent=arrow.label||arrow.type;line.append(title);layer.append(line);});this.arrowLayer=layer;this.root.append(layer);
  }
  syncContext(){
   const state=this.state(),turn=this.positionTurn||state.turn||state.fen?.split(' ')[1];
@@ -225,7 +227,7 @@ window.ChessilBoard = class ChessilBoard {
   const add=(square,type)=>{
    if(!/^[a-h][1-8]$/.test(square || ''))return;
    const key=type+':'+square;wanted.add(key);let node=this.overlay.get(key);
-   if(!node){node=document.createElement('square');node.className=type;node.dataset.square=square;this.overlay.set(key,node);fragment.append(node);}
+   if(!node){node=document.createElement('square');node.className=type;node.dataset.square=square;if(type==='threat-mark')node.innerHTML=ChessilIcons.svg('threat');this.overlay.set(key,node);fragment.append(node);}
    const transform=this.transform(square);if(node.style.transform!==transform)node.style.transform=transform;
   };
   if(this.checkedKing&&window.ChessilPreferences?.get().checkIndicator!==false)add(this.checkedKing,'king-in-check');
@@ -240,6 +242,7 @@ window.ChessilBoard = class ChessilBoard {
    if(this.selected===this.guidance.from)add(this.guidance.to,'guide-destination ui-highlight');
    else if(!this.selected)add(this.guidance.from,'guide-source ui-highlight');
   }
+  if(this.threat){add(this.threat.slice(0,2),'threat-mark');add(this.threat.slice(2,4),'threat-mark');}
   for(const move of [this.premove,this.pending])if(move){add(move.slice(0,2),'current-premove');add(move.slice(2,4),'current-premove');}
   add(this.active,'keyboard-square');
   if(this.hover)add(this.hover,'hover-square');

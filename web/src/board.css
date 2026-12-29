@@ -67,15 +67,17 @@ cg-board[data-orientation="b"]~coords coord:nth-child(even){color:var(--coord-on
 .board-cue-turn path+path{fill:none;stroke:var(--link);stroke-width:2}
 .board-arrows{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:hidden}
 .board-arrow{stroke:var(--link);stroke-width:.1;stroke-linecap:round;opacity:var(--arrow-opacity,.6);animation:board-arrow-arrive .3s ease-out both;animation-delay:calc(var(--arrow-order)*45ms)}
-.board-arrow.setup{stroke:var(--attention,#d49c50);stroke-width:.08;opacity:.45;stroke-dasharray:.16 .12}
-.board-arrow.threat{stroke:#e65743;stroke-width:.16;opacity:.85}
-.arrow-head-plan{fill:var(--link)}.board-arrow.plan-first{stroke:var(--board-hover-border,#c66e45)}.arrow-head-plan-first{fill:var(--board-hover-border,#c66e45)}.arrow-head-setup{fill:var(--attention,#d49c50)}.arrow-head-threat{fill:#e65743}
+.arrow-head-plan{fill:var(--link)}.board-arrow.plan-first{stroke:var(--board-hover-border,#c66e45)}.arrow-head-plan-first{fill:var(--board-hover-border,#c66e45)}
 @keyframes board-arrow-arrive{from{opacity:0}to{}}
 
 /* The renderer owns its accessibility text in every host, including previews. */
 .board-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 .board-arrows,.board-arrows *{pointer-events:none}
+
+/* Lightning in the top right corner of both squares of the immediate threat. */
+cg-board square.threat-mark{z-index:4}
+.threat-mark svg{position:absolute;top:2%;right:2%;width:40%;height:40%;fill:#e65743;stroke:#fff8ec;stroke-width:1.6;stroke-linejoin:round;paint-order:stroke;overflow:visible;filter:drop-shadow(0 1px 1px #0006)}
 
 /* Check and teaching overlays share the native board's keyed square layer. */
 cg-board square.king-in-check{z-index:1;background:radial-gradient(ellipse at center,#e52b2bdd 0%,#d91e2877 42%,#c8122233 60%,transparent 75%)}

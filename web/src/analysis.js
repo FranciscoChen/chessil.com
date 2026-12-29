@@ -15,7 +15,7 @@ let selectedBook='',bookView,explorationOrigin=null,playing=false,freshSearch=nu
 const engineRows=new Map(),compactView=matchMedia('(max-width:900px)');
 const engineSignature=settings=>JSON.stringify(Object.fromEntries(['engine','network','policy','multiPV','hash','threads'].map(key=>[key,settings[key]])));
 const moveScores=new Map(),bookEvaluated=new Set();
-const stablePlan=new ChessilStablePlan();let planArrows=[],threatArrows=[],guidancePosition='',planTimer;
+const stablePlan=new ChessilStablePlan();let planArrows=[],threat=null,guidancePosition='',planTimer;
 function original(ply){if(reviewGame)return ChessilStudy.selectOriginal(ply);gamereplay(ply,true);return true;}
 const $=id=>document.getElementById('analysis-'+id);
 const status=value=>{$('status').textContent=value;panel.classList.toggle('engine-error',/unavailable|timed out|retry|failed|could not|paused after/i.test(value));};
@@ -83,9 +83,9 @@ async function bookDisplay(){
 function guidance(){
  clearTimeout(planTimer);
  const settings=ChessilPreferences.get().analysis,score=scores.get(position)?.[0],side=perspective==='both'?position.split(' ')[1]:perspective,identity=position+'|'+side;
- if(guidancePosition!==identity){guidancePosition=identity;stablePlan.reset();planArrows=[];threatArrows=[];}
+ if(guidancePosition!==identity){guidancePosition=identity;stablePlan.reset();planArrows=[];threat=null;}
  if(settings.plan&&score){const stable=stablePlan.observe(position,score.pv,side,score.depth);if(stable.length)planArrows=stable;else if(engineReady&&stablePlan.wait)planTimer=setTimeout(guidance,stablePlan.wait);}else planArrows=[];
- if(!settings.threat||threatArrows.length&&threatArrows[0].from+threatArrows[0].to!==score?.pv[0])threatArrows=[];boardView.setArrows([...planArrows,...threatArrows]);
+ if(!settings.threat||threat?.best!==score?.pv[0])threat=null;boardView.setArrows(planArrows);boardView.setThreat(threat?.move);
  for(const [id,enabled] of [['plan-toggle',settings.plan],['threat-toggle',settings.threat]])if($(id)){$(id).setAttribute('aria-pressed',String(enabled));$(id).classList.toggle('is-active',enabled);}
 }
 function decorateHistory(){for(const item of findings){const entry=movesList?.querySelector(`move-entry[ply="${item.ply}"]`);if(!entry)continue;if(included(item))entry.dataset.analysis=item.type;else delete entry.dataset.analysis;if(entry.querySelector('.analysis-marker'))continue;const marker=document.createElement('button');marker.type='button';marker.className='analysis-marker';marker.dataset.ply=item.ply;marker.textContent=item.symbol;marker.title=item.description;marker.hidden=!included(item);marker.setAttribute('aria-label','Review suggestion before '+san(history[item.ply-1],positions[item.ply-1]));marker.onclick=event=>{event.stopPropagation();pause();reveal(findings.indexOf(item));};entry.append(marker);}}
@@ -154,12 +154,12 @@ async function evaluateStudy(){
  const progress=(lines,continuous=false)=>{if(run!==token||epoch!==viewEpoch)return;retain(lines);freshSearch={fen:current,epoch,run,lines:lines.slice(0,ChessilPreferences.get().analysis.multiPV)};scores.set(current,lines);renderDetails();if(continuous)refreshThreat(current,lines,epoch,run);};
  let lines=scores.get(current)||[];if(!bookEvaluated.has(current)||scanning){lines=await evaluate(current,{multiPV:bookEvaluated.has(current)?ChessilPreferences.get().analysis.multiPV:Math.max(1,legal.length),nodes:180000,movetime:900,onUpdate:progress});if(run!==token)return;if(epoch!==viewEpoch)continue;retain(lines);if(moveScores.get(current).size>=legal.length)bookEvaluated.add(current);freshSearch={fen:current,epoch,run,lines:lines.slice(0,ChessilPreferences.get().analysis.multiPV)};scores.set(current,lines);renderDetails();status('Position evaluated · depth '+lines[0].depth);}
  const settings=ChessilPreferences.get().analysis,side=perspective==='both'?current.split(' ')[1]:perspective,best=lines[0];
- const threatKey=current+'|'+side+'|'+best?.pv[0];if(settings.threat&&threatFor!==threatKey&&best?.pv[0]){threatFor=threatKey;const probe=ChessilAnalysisGuidance.probe(current,best.pv[0],side);if(probe){const threat=await evaluate(probe,{multiPV:1,nodes:50000,movetime:250});if(run!==token)return;if(epoch===viewEpoch&&ChessilAnalysisGuidance.improves(best,threat[0])){const move=threat[0].pv[0];threatArrows=[{from:best.pv[0].slice(0,2),to:best.pv[0].slice(2,4),type:'setup',label:'Setup '+san(best.pv[0],current)},{from:move.slice(0,2),to:move.slice(2,4),type:'threat',label:'Threat after '+san(best.pv[0],current)+': '+san(move,probe)}];guidance();}}}
+ const threatKey=current+'|'+side+'|'+best?.pv[0];if(settings.threat&&threatFor!==threatKey&&best?.pv[0]){threatFor=threatKey;const probe=ChessilAnalysisGuidance.probe(current,best.pv[0],side);if(probe){const reply=await evaluate(probe,{multiPV:1,nodes:50000,movetime:250});if(run!==token)return;if(epoch===viewEpoch&&ChessilAnalysisGuidance.improves(best,reply[0])){threat={best:best.pv[0],move:reply[0].pv[0]};guidance();}}}
  if(epoch===viewEpoch&&!scanning&&legal.length&&!studyQueued){status('Analyzing position…');await evaluate(current,{multiPV:ChessilPreferences.get().analysis.multiPV,infinite:true,onUpdate:lines=>progress(lines,true)});if(run!==token)return;} }
  }catch(error){if(run===token&&engineReady)status(error.message);}
  finally{studySearching=false;if(studyQueued&&engineReady&&opened)evaluateStudy();}
 }
-function stopEngine(message='Engine stopped. Book exploration and saved evaluations remain available.'){clearTimeout(engineLimitTimer);clearTimeout(threatRefreshTimer);threatRefreshTimer=null;clearTimeout(planTimer);studyQueued=false;boardView.setArrows([]);token++;viewEpoch++;engine?.close();engineReady=false;engineLoading=false;scanning=false;pause();status(message);controls();bookDisplay();}
+function stopEngine(message='Engine stopped. Book exploration and saved evaluations remain available.'){clearTimeout(engineLimitTimer);clearTimeout(threatRefreshTimer);threatRefreshTimer=null;clearTimeout(planTimer);studyQueued=false;boardView.setArrows([]);boardView.setThreat();token++;viewEpoch++;engine?.close();engineReady=false;engineLoading=false;scanning=false;pause();status(message);controls();bookDisplay();}
 async function startEngine(){
  if(!opened||engineReady||engineLoading)return;
  const settings=ChessilPreferences.get().analysis,signature=engineSignature(settings);

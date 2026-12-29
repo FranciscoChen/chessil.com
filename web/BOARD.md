@@ -230,7 +230,8 @@ board edges follow orientation; spectators
 have no own-side crown. The arrival pulse animates only opacity and transform. `syncContext` caches orientation/side/turn so an
 unchanged render makes no DOM mutations. Coordinates move from right/bottom to
 left/top when flipped. `setArrows` owns a cached, pointer-transparent SVG layer
-for analysis plan, setup, and threat arrows; dragging never rebuilds it.
+for analysis plan arrows; dragging never rebuilds it. `setThreat` marks the from
+and to squares of the immediate threat with the lightning icon, never an arrow.
 
 Shared keyboard focus uses `--focus-ring-width:1px` and
 `--focus-ring-offset:-1px`. The native board uses a matching one-pixel internal
