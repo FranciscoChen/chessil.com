@@ -6,7 +6,7 @@ var INITIAL_FEN='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 var wsc,gameConnectionReady=false,gamefinished=false,stat=-1,playerside='w',watcher=true;
 var fen=INITIAL_FEN,board=boardgen(INITIAL_FEN),moves=mg(INITIAL_FEN),turn='w',uci=[],events=[],eventstimes=[];
 var clock={w:0,b:0},lastmovetime=0,clocktick,a1ti=0,allmovetimes=[];
-var boardView,movesList,gameId,initialClock=0,snapshotReady=false,startSoundPlayed=false,lowClockPlayed=false,reconnectTimer,reconnectAttempts=0,disposed=false;
+var boardView,movesList,gameId,initialClock=0,snapshotReady=false,reconnectTimer,reconnectAttempts=0,disposed=false;
 const gameDescriptions={
  en:['Playing','Checkmate','Stalemate','Insufficient material','Threefold repetition','50-move rule','Time out','Resigned','Draw agreed','Game canceled','Game no longer available'],
  es:['En curso','Jaque mate','Ahogado','Material insuficiente','Triple repetición','Regla de 50 movimientos','Tiempo agotado','Rendición','Tablas acordadas','Partida cancelada','Partida no disponible'],
@@ -32,7 +32,6 @@ function paintClocks() {
   const value=clock[side]-(active?Math.max(0,now-lastmovetime):0);
   const element=clockElements[side],label=msToTime(value);
   if(element && element.textContent!==label)element.textContent=label;
-  if(active && side===playerside && !watcher && value>0 && value<=10000 && !lowClockPlayed){lowClockPlayed=true;ChessilSound.play('clock');}
  }
 }
 function scrollCurrentMove(){window.ChessilHistoryFocus?.(movesList,movesList?.querySelector('.a1t'));}
@@ -63,7 +62,6 @@ function receiveMove(raw) {
  uci.push(move);appendNotation(move);boardView.premove='';
  if(reviewPly===null){boardView.positionTurn=turn;boardView.render(board,move,true);}else gamereplay(reviewPly);
  clock[side]=Number(remaining);allmovetimes.push(Number(remaining));lastmovetime=Number(timestamp);
- if(snapshotReady&&incheck(fen))ChessilSound.play('check');
  paintClocks();
  if(Number(finished)>0)displayTermination(Number(finished),true);
 }
@@ -82,7 +80,7 @@ function displayTermination(code,audible=false) {
  if(!gamefinished)return;
  boardView.cancel();boardView.acknowledge();boardView.promotion?.close();clearInterval(clocktick);paintClocks();
  const status=document.querySelector('[data-game-field="state"]');status.dataset.state=String(code);status.textContent=(gameDescriptions[document.documentElement.lang] || gameDescriptions.en)[code] || 'Finished';
- showResult(code);if(active && audible)ChessilSound.play('end');updateGameUi();if(active&&audible&&code<=8)document.dispatchEvent(new Event('chessil:game-finished'));
+ showResult(code);updateGameUi();if(active&&audible&&code<=8)document.dispatchEvent(new Event('chessil:game-finished'));
 }
 function gamereplay(ply,animate=false) {
  const previousPly=a1ti;
@@ -139,7 +137,7 @@ async function wsgame() {
    if(type==='k')eventstimes=data?data.split(' ').map(Number):[];
    if(type==='f') {
     if(Number(data)>0)displayTermination(Number(data),false);
-    else {const first=!snapshotReady;stat=0;gamefinished=false;snapshotReady=true;gameConnectionReady=true;reconnectAttempts=0;statusMessage((gameDescriptions[document.documentElement.lang] || gameDescriptions.en)[0]);if(first && !uci.length && !startSoundPlayed){startSoundPlayed=true;ChessilSound.play('start');}}
+    else {stat=0;gamefinished=false;snapshotReady=true;gameConnectionReady=true;reconnectAttempts=0;statusMessage((gameDescriptions[document.documentElement.lang] || gameDescriptions.en)[0]);}
    }
    if(type==='t'){const [side,value,code]=data.slice(1).split(':');clock[side]=Number(value);if(Number(code)>0)displayTermination(Number(code),true);}
    if(type==='9')displayTermination(9,true);

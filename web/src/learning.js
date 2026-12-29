@@ -170,13 +170,13 @@ function next(){const index=lessons.indexOf(lesson);if(index+1<lessons.length)se
 function result(outcome){
  const complete=outcome.reason==='Concept practised';
  const won=outcome.winner===side,draw=outcome.winner===null,success=complete||lesson.mode==='guided'||(lesson.goal==='hold'?(won||draw):lesson.goal==='draw'?draw:won);
- ended=true;busy=false;awaiting=null;clearGuide();if(celebration){advance();return;}if(success)save();ChessilSound?.play('end');
+ ended=true;busy=false;awaiting=null;clearGuide();if(celebration){advance();return;}if(success)save();
  lastResult=()=>ChessilResult.show({outcome:complete?'success':won?'win':draw?'draw':'loss',reason:outcome.reason,score:complete?'':draw?'½–½':outcome.winner==='w'?'1–0':'0–1',actions:[{label:words.retry,run:restartLesson},{label:words.next,primary:true,disabled:!success,run:next}]});$('result').hidden=false;lastResult();
 }
 // Short courses move on by themselves and celebrate once, at the end.
 function advance(){
  save();
- if(lesson===lessons.at(-1)){ChessilSound?.play('end');lastResult=celebrate;$('result').hidden=false;celebrate();return;}
+ if(lesson===lessons.at(-1)){lastResult=celebrate;$('result').hidden=false;celebrate();return;}
  const token=generation;setTimeout(()=>{if(token===generation)next();},ChessilPreferences.duration()+600);
 }
 function celebrate(){

@@ -24,7 +24,7 @@ content hashes invalidate browser caches after deployment.
 | `src/sculpted-pieces.css` | Landing-page vector set, retained as Sculpted |
 | `src/preferences.js` | Settings UI, persistence, and account/guest selection |
 | `src/preferences.css` | Shared settings panel, game dialog and promotion dialog |
-| `src/sounds.js` | Piece recordings, alert tones and gesture unlocking |
+| `src/sounds.js` | Piece recordings and gesture unlocking |
 | `shared/ui-preferences.js` | Server and generated-browser allowlist/defaults |
 
 The game page retains its player/clock/history/action layout in `play.css`.
@@ -95,9 +95,9 @@ changing them neither rebuilds the game nor resets a clock. Board highlights
 use palette tokens; piece, highlight, drag and coordinate layers stay inside the
 board's isolated stacking context. Dialogs use the browser's top layer.
 
-## Personal sound themes
+## Sounds
 
-Moves play recordings of real chess pieces from `web/sounds/pieces.wav`: 14 mono
+Moves play recordings of real chess pieces from `web/sounds/pieces-<hash>.wav`: 14 mono
 slots of 0.22 s, two takes each for pawn, knight, bishop, rook, queen, king and
 capture. `ChessilSound.move(move, pieces)` is the only entry point for a played
 move; it picks a take at random. Castling plays king then rook, promotion plays
@@ -105,22 +105,17 @@ pawn (or capture) then the new piece. The file loads on the first gesture on a
 board page. The recordings do not name the piece, so takes were assigned from the
 deepest (king) to the lightest (pawn).
 
-Sources, both CC0 on Freesound, with start seconds in slot order:
-- 765866 "Chess Pieces" by MattyCauldron: 19.352, 32.538, 45.341, 20.549, 26.284,
-  44.339, 21.667, 33.723, 11.805, 3.320, 13.202, 30.315
-- 629182 "Chess_foley_1" by Amatsuuu: 28.739, 2.558 (captures)
+Source: Freesound 765866 "Chess Pieces" by MattyCauldron, CC0. Start seconds in
+slot order: 19.352, 32.538, 45.341, 20.549, 26.284,
+44.339, 21.667, 33.723, 11.805, 3.320, 13.202, 30.315
+Each capture joins two placements, a light knock then the landing: 10.951 and
+38.145 (70 ms apart), 8.517 and 35.220 (85 ms apart).
 
-Start, end, check and low-clock alerts are synthesized. Ivory Study uses soft sine
-tones with a warm filter; Midnight Observatory uses lower, darker triangle tones.
-
-A user chooses follow-site, Ivory or Midnight, master volume and mute. Each
-alert can use the chosen theme, explicitly use either palette, or be disabled;
-moves and captures are on or off. Preview buttons audition one event. Preview intentionally bypasses
-master mute, but obeys volume and an event's Off setting. Historical moves and
-replay never sound. Background tabs are silent. A low-clock warning plays once
-per game, below ten seconds on the user's active clock; there is no continuous
-clock tick. The browser requires a pointer or keyboard gesture to unlock audio.
-An initial start cue may wait for the first gesture for up to fifteen seconds.
+A user sets the volume, can mute everything, and can turn moves or captures off.
+Preview buttons play one at random; they bypass mute but obey volume and Off.
+Historical moves and replay never sound, and background tabs are silent. There
+are no start, end, check or low-clock sounds. The browser requires a pointer or
+keyboard gesture to unlock audio.
 
 ## Storage and rollout
 
@@ -142,7 +137,7 @@ asset hashes. No game/engine protocol or service update is needed for this board
 checks the real minified browser assets against an isolated local WebSocket
 fixture. It covers click/drag, illegal drops, scroll/resize, premoves, keyboard
 input, last moves, castling/EP/underpromotion, cancellation, Black touch input,
-spectators, replay, theme persistence and distinct sound cues.
+spectators, replay, theme persistence and piece sounds.
 Preference tests verify user isolation and validation. Start-position legal move
 counts include depth 3 (8902). These checks do not prove every chess position or
 browser bug-free; server-side move validation remains the final authority.
