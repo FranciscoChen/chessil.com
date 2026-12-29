@@ -25,7 +25,8 @@ library rail moves into a modal on mobile; it is never rendered twice.
 
 A generation invalidates asynchronous work when restarting/changing lessons or
 changing engine configuration. Workers close on navigation. Acknowledgements
-lock board input, while allowing settings and library navigation. Guidance uses
+lock board input, while allowing settings and library navigation. A press on the
+board acknowledges and is then handled by the board, so it can start a drag. Guidance uses
 `ChessilHighlight` with a board boundary and the board's existing CSS pulse/ripple;
 routine hints use square highlights. Course notes live in `course-coaching.js` and can be tied to a specific move sequence.
 No polling/animation loop is added to pointer movement.

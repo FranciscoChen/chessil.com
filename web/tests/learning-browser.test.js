@@ -9,9 +9,14 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
  await t.test('hub orders the courses and has no interactive board',async()=>{await page.goto(fixture.url+'/en/training',{waitUntil:'networkidle0'});assert.deepEqual(await page.$$eval('.learning-course',links=>links.map(l=>l.getAttribute('href').split('/').pop())),['tutorial','special','rules','endgames','tactics','strategy','openings']);assert.equal(await page.$('cg-board'),null);await page.screenshot({path:'/tmp/training-hub.png'});});
  await t.test('tutorial: two moves per piece, a queen checkmate and the celebration',async()=>{await load();
  for(const id of ['piece-rook','piece-bishop','piece-queen','piece-king','piece-knight','piece-pawn']){
-  await page.waitForFunction(id=>ChessilLearning.snapshot().lesson===id,{},id);assert.equal((await snapshot()).awaiting,true);await ack();
-  assert.ok(await page.$('square.guide-source'));
-  for(let i=0;i<2;i++){assert.equal((await snapshot()).fen.split(' ')[1],'w');await move(await page.evaluate(()=>mg(ChessilLearning.snapshot().fen).at(-1)));}
+  await page.waitForFunction(id=>ChessilLearning.snapshot().lesson===id,{},id);assert.equal((await snapshot()).awaiting,true);
+  // One press on the board closes the message and already drags the piece.
+  const direct=id==='piece-rook';
+  if(direct){const at=square=>page.$eval('cg-board',(el,square)=>{const r=el.getBoundingClientRect();return [r.left+(square.charCodeAt(0)-96.5)*r.width/8,r.top+(8.5-square[1])*r.height/8];},square);
+   await page.mouse.move(...await at('d4'));await page.mouse.down();assert.equal((await snapshot()).awaiting,false);await page.mouse.move(...await at('d7'),{steps:4});assert.ok(await page.$('piece.dragging'));await page.mouse.up();
+   await page.waitForFunction(()=>ChessilLearning.snapshot().moves[0]==='d4d7');}
+  else{await ack();assert.ok(await page.$('square.guide-source'));}
+  for(let i=direct?1:0;i<2;i++){assert.equal((await snapshot()).fen.split(' ')[1],'w');await move(await page.evaluate(()=>mg(ChessilLearning.snapshot().fen).at(-1)));}
  }
  await page.waitForFunction(()=>ChessilLearning.snapshot().lesson==='first-checkmate');await ack();
  await move('b1g1');assert.deepEqual((await snapshot()).moves,[]);

@@ -42,7 +42,9 @@ function acknowledge(){if(!awaiting)return;const next=awaiting;awaiting=null;cle
 // A move may create a message during pointerdown. Its eventual click must not
 // also acknowledge that new message; only a fresh gesture can continue.
 let pointerAcknowledgement=null,keyAcknowledgement=null;
-document.addEventListener('pointerdown',()=>pointerAcknowledgement=awaiting,true);
+// Pressing the board closes the message before the board sees the press, so the
+// same press can already pick up or drag a piece.
+document.addEventListener('pointerdown',event=>{pointerAcknowledgement=awaiting;if(awaiting&&event.button===0&&boardRoot.contains(event.target))acknowledge();},true);
 document.addEventListener('keydown',()=>keyAcknowledgement=awaiting,true);
 // Acknowledgement is a page gesture, but never consumes navigation/settings.
  document.addEventListener('click',event=>{if(!awaiting||pointerAcknowledgement!==awaiting||event.target.closest('dialog,header,a,input,select,summary,[data-board-settings]'))return;if(event.target.closest('button')&&!event.target.closest('.learning-continue'))return;event.preventDefault();event.stopPropagation();acknowledge();},true);
