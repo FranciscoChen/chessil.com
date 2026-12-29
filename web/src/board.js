@@ -256,11 +256,11 @@ window.ChessilBoard = class ChessilBoard {
  }
  clearTrail(){for(const node of this.trail)node.remove();this.trail=[];}
  drawTrail(move){
-  this.trail=this.path(move).map((square,index)=>{
+  const nodes=this.path(move).map((square,index)=>{
    const node=document.createElement('square');node.className='move-trail';node.dataset.square=square;node.style.transform=this.transform(square);node.style.setProperty('--trail-step',index);
-   node.onanimationend=()=>node.remove();return node;
+   node.onanimationend=()=>{node.remove();this.trail=this.trail.filter(other=>other!==node);};return node;
   });
-  this.root.append(...this.trail);
+  this.trail.push(...nodes);this.root.append(...nodes);
  }
  acknowledge(move=''){this.restorePreview();clearTimeout(this.pendingTimer);this.pending=null;this.premove=move;this.drawOverlays();}
  render(board,move='',animate=false) {
@@ -299,7 +299,8 @@ window.ChessilBoard = class ChessilBoard {
   this.checkedKing=null;const checkSide=this.positionTurn||this.state().turn||this.state().fen?.split(' ')[1];if(['w','b'].includes(checkSide)&&Object.values(next).filter(p=>p.p==='k').length===2){let flat='';for(let rank=8;rank>=1;rank--)for(const file of 'abcdefgh'){const p=next[file+rank];flat+=p?(p.c==='w'?p.p.toUpperCase():p.p):' ';}if(ic(flat,checkSide))this.checkedKing=Object.keys(next).find(s=>next[s].p==='k'&&next[s].c===checkSide);}
   this.position=next;this.lastMove=move || '';this.syncContext();this.drawOverlays();
   // Stepping back slides a piece home, then names an earlier last move: no trail.
-  this.clearTrail();if(move && animate)queueMicrotask(()=>{if(this.position===next && this.lastMove===move)this.drawTrail(move);});
+  // A quick reply leaves the previous trail to finish; a jump clears it.
+  if(!move || !animate)this.clearTrail();else queueMicrotask(()=>{if(this.position===next && this.lastMove===move)this.drawTrail(move);});
   if(move && this.announcement)this.announcement.textContent=move.slice(0,2)+' → '+move.slice(2,4);
  }
  destroy(){this.position={};this.clearTrail();this.restorePreview();this.abort.abort();this.cancel(false);clearTimeout(this.pendingTimer);this.promotion?.close();this.announcement?.remove();this.context?.remove();this.arrowLayer?.remove();for(const element of this.pieces.values()){element.getAnimations().forEach(animation=>animation.cancel());element.remove();}for(const element of this.overlay.values())element.remove();this.pieces.clear();this.overlay.clear();}
