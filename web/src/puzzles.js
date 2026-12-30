@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 'use strict';
 const root=document.querySelector('#puzzle-app');if(!root)return;
 const $=id=>document.getElementById('puzzle-'+id);
-let level=root.dataset.curated==='true'?'beginner':null;
+let level=root.dataset.level||null;
 const groups={beginner:['fork','skewer','discoveredAttack','pin'],intermediate:['overloading','xRayAttack','doubleCheck','capturingDefender']};
 let queue,current,fen='8/8/8/8/8/8/4k3/6K1 w - - 0 1',side='w',index=0,busy=false,done=false,assisted=false,timer,theme='mixed';
 const label=id=>id.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/([a-zA-Z])(\d)/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
@@ -80,6 +80,7 @@ if($('level'))$('level').onchange=()=>{
 if($('library-open')){
  const media=matchMedia('(max-width:900px)'),rail=root.querySelector('moves-panel');
  const place=()=>{
+  if($('lesson'))media.matches?root.querySelector('.learning-board-area').append($('lesson')):$('sidebar').querySelector('h1').after($('lesson'));
   if(media.matches)root.querySelector('.learning-board-area').insertBefore(rail,root.querySelector('.learning-board-wrap'));
   else $('sidebar').insertBefore(rail,$('sidebar').querySelector('.ui-actions'));
  };
@@ -87,7 +88,7 @@ if($('library-open')){
  ChessilLearningNavigation.mount(root,'puzzle');
  $('mobile-restart').onclick=()=>$('restart').click();
 }
-$('type').onchange=()=>select($('type').value);
+if($('type'))$('type').onchange=()=>select($('type').value);
 const hintsEnabled=ChessilHintToggle([$('hint'),$('mobile-hint')],()=>updateHint());
 function updateHint(){
  const move=hintsEnabled()&&current&&!done&&!busy&&history.ply===index&&current.moves[index];
@@ -102,7 +103,7 @@ $('solution').onclick=()=>{
  const step=()=>{apply(current.moves[index]);timer=setTimeout(()=>{if(index<current.moves.length)step();else finished(true);},Math.max(650,ChessilPreferences.duration()+200));};step();
 };
 $('reload').onclick=()=>{queue.fill();loadThemes();};
-const mixedOption=$('type').querySelector('option[value="mixed"]');
+const mixedOption=$('type')?.querySelector('option[value="mixed"]');
 let availableTypes=[],themesLoaded=false;
 function renderTypes(preserve=true){
  const menu=$('type');
@@ -124,6 +125,7 @@ function renderTypes(preserve=true){
  if(!queue||!preserve||theme!==menu.value)select(menu.value);
 }
 async function loadThemes(){
+ if(!$('type'))return;
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
  try{
   const response=await fetch('/api/training/puzzle-themes',{signal:controller.signal});
@@ -141,6 +143,7 @@ window.addEventListener('pagehide',event=>{cancel();if(!event.persisted){queue?.
 window.addEventListener('pageshow',event=>{if(event.persisted){if(current)start(current);queue?.fill();}});
 (async()=>{
  await ChessilPreferences.ready;if($('library-open'))$('library-open').disabled=false;
+ if(!$('type')){select('mixed');return;}
  try{
   const types=JSON.parse(localStorage.getItem('chessil.puzzle-themes')||'[]');
   availableTypes=types.map(t=>t.id).filter(id=>/^[a-zA-Z][a-zA-Z0-9]{0,47}$/.test(id));

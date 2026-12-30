@@ -24,4 +24,4 @@ const rules=[
  {id:'rule-material',mode:'guided',fen:'8/8/4k3/8/3Kp3/8/8/8 w - - 0 1',side:'w',piece:'k',moves:['d4e4']},
  {id:'rule-fifty',mode:'guided',fen:'4k3/7r/8/8/8/8/R7/4K3 w - - 99 100',side:'w',piece:'k',moves:['e1e2']}
 ];
-module.exports={tutorial,special,rules,endgames:require('./course-endgames'),strategy:require('./course-strategy')};
+module.exports={tutorial,handicap:require('./course-handicap'),special,rules,endgames:require('./course-endgames'),strategy:require('./course-strategy')};

@@ -290,5 +290,12 @@ test('puzzle batches validate filters, parameterize theme/exclusions and wrap at
 test('curated tactics filters remain parameterized and bound popularity, length and rating',async()=>{
  const {puzzleBatch}=require('../puzzle-api');const calls=[];const db={query:async(sql,values)=>{calls.push({sql,values});return {rows:[]};}};
  await puzzleBatch(db,new URLSearchParams({level:'beginner',theme:'fork'}));assert.ok(calls.length);assert.match(calls[0].sql,/popularity >= 85/);assert.match(calls[0].sql,/nb_plays >= 100/);assert.match(calls[0].sql,/rating <= 1500/);assert.match(calls[0].sql,/<= 7/);assert.ok(calls[0].values.at(-1).includes('fork'));assert.doesNotMatch(calls[0].sql,/fork/);
+ calls.length=0;await puzzleBatch(db,new URLSearchParams({level:'backRank'}));assert.match(calls[0].sql,/@> \$3::text\[\]/);assert.match(calls[0].sql,/rating <= 1000/);assert.deepEqual(calls[0].values[2],['backRankMate','mateIn1']);
+ calls.length=0;await puzzleBatch(db,new URLSearchParams({level:'forks'}));assert.deepEqual(calls[0].values[2],['fork','short']);assert.match(calls[0].sql,/NOT .*'mate'/);
+ for(const [level,length] of [['hanging',2],['trades',3]]){
+  const {[level]:ids}=require('../training/beginner-puzzles.json');let asked;
+  const {puzzles}=await puzzleBatch({query:async(sql,[batch])=>{asked=batch;return {rows:batch.map(id=>({id,fen:'',moves:'a b c d',themes:'short'}))};}},new URLSearchParams({level,exclude:ids[0]}));
+  assert.equal(new Set(asked).size,16);assert.ok(asked.every(id=>ids.includes(id)&&id!==ids[0]));assert.ok(puzzles.every(item=>item.moves.length===length));
+ }
  await assert.rejects(puzzleBatch(db,new URLSearchParams({level:'bogus'})),{status:400});
 });

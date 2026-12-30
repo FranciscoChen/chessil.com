@@ -3,7 +3,7 @@ window.ChessilLearningCopy = {
  tutorial: {
   title: ['Tutorial complete!', '¡Tutorial completado!', '教程完成！'],
   text: ['Checkmate! You know every piece and won your first game.', '¡Jaque mate! Ya conoces todas las piezas y ganaste tu primera partida.', '将杀！你认识了所有棋子，还赢下了第一盘棋。'],
-  onward: { path: '/training/special', label: ['Special moves', 'Jugadas especiales', '特殊走法'] }
+  onward: { path: '/training/handicap', label: ['Play with extra pieces', 'Jugar con más piezas', '多子对局'] }
  },
  special: {
   title: ['Special moves complete!', '¡Jugadas especiales completadas!', '特殊走法完成！'],

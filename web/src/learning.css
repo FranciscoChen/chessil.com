@@ -41,10 +41,14 @@
 .endgames-page>header{margin-bottom:1.5rem}.endgames-page h1{margin:0 0 .35rem;font-size:clamp(1.8rem,3vw,2.6rem)}.endgames-page p{margin:0;color:var(--text2);line-height:1.55}
 .endgame-level{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:1.5rem 2rem;padding-block:1.5rem;border-top:1px solid var(--border)}
 .endgame-level h2{margin:0 0 .4rem;font-size:1.3rem;color:var(--link)}.endgame-level p{font-size:.9rem}
-.endgame-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
-.endgame-card{display:flex;flex-direction:column;gap:.3rem;padding:.6rem;color:var(--text);text-decoration:none;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);transition:border-color .18s,background .18s}
-.endgame-card:hover,.endgame-card:focus-visible{border-color:var(--link);background:var(--hover)}
-.endgame-board{display:block;position:relative;aspect-ratio:1;margin-bottom:.3rem;border-radius:var(--radius);overflow:hidden;isolation:isolate}.endgame-board cg-board{pointer-events:none}
-.endgame-card strong{line-height:1.3}.endgame-goal{margin-top:auto;font-size:.85rem;color:var(--link)}.endgame-goal[data-goal="draw"]{color:var(--text2)}
+.practice-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+.practice-card{display:flex;flex-direction:column;gap:.3rem;padding:.6rem;color:var(--text);text-decoration:none;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);transition:border-color .18s,background .18s}
+.practice-card:hover,.practice-card:focus-visible{border-color:var(--link);background:var(--hover)}
+.practice-board{display:block;position:relative;aspect-ratio:1;margin-bottom:.3rem;border-radius:var(--radius);overflow:hidden;isolation:isolate}.practice-board cg-board{pointer-events:none}
+.practice-card strong{line-height:1.3}.practice-goal{margin-top:auto;font-size:.85rem;color:var(--link)}.practice-goal[data-goal="draw"]{color:var(--text2)}
 @media(max-width:900px){.endgames-page{padding-top:1rem!important}.endgame-level{grid-template-columns:1fr;gap:.9rem}}
-@media(max-width:600px){.endgame-cards{grid-template-columns:1fr 1fr;gap:.6rem}}
+@media(max-width:600px){.practice-cards{grid-template-columns:1fr 1fr;gap:.6rem}}
+.handicap-page .practice-cards{grid-template-columns:repeat(3,minmax(0,1fr));counter-reset:game}
+.handicap-page .practice-card strong{counter-increment:game}.handicap-page .practice-card strong::before{content:counter(game) '. '}
+.piece-values{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 0;padding:0;list-style:none;font-size:.9rem;color:var(--text2)}.piece-values li{padding:.25rem .7rem;border:1px solid var(--border);border-radius:2rem;background:var(--bg)}.piece-values strong{color:var(--link)}
+@media(max-width:600px){.handicap-page .practice-cards{grid-template-columns:1fr 1fr}}

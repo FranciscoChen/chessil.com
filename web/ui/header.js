@@ -4,8 +4,8 @@ const labels={
  es:{nav:'Navegación principal',menu:'Menú',play:'Jugar',train:'Entrenar',explore:'Explorar',search:'Buscar jugadores',settings:'Ajustes',language:'Idioma',theme:'Tema',board:'Tablero y sonido',all:'Todos los ajustes',games:'Tus partidas e invitaciones',account:'Cuenta',profile:'Mi perfil',login:'Iniciar sesión',register:'Crear cuenta',logout:'Cerrar sesión',back:'Volver',empty:'Sin resultados',error:'Búsqueda no disponible. Inténtalo de nuevo.'},
  zh:{nav:'主导航',menu:'菜单',play:'对弈',train:'训练',explore:'探索',search:'搜索棋手',settings:'设置',language:'语言',theme:'主题',board:'棋盘与声音',all:'全部设置',games:'对局与邀请',account:'账户',profile:'我的资料',login:'登录',register:'注册账户',logout:'退出登录',back:'返回',empty:'没有结果',error:'暂时无法搜索，请重试。'}
 };
-const training={en:['Tutorial','Special moves','Special rules','Endgames','Tactics','Strategy','Openings'],es:['Tutorial','Jugadas especiales','Reglas especiales','Finales','Táctica','Estrategia','Aperturas'],zh:['教程','特殊走法','特殊规则','残局','战术','战略','开局']};
-const sections=['tutorial','special','rules','endgames','tactics','strategy','openings'];
+const training={en:['Tutorial','Extra pieces','Special moves','Special rules','Hanging pieces','Good trades','Forks','Back-rank mates','Endgames','Tactics','Strategy','Openings'],es:['Tutorial','Más piezas','Jugadas especiales','Reglas especiales','Piezas colgadas','Buenos cambios','Ataque doble','Mate del pasillo','Finales','Táctica','Estrategia','Aperturas'],zh:['教程','多子对局','特殊走法','特殊规则','无保护的棋子','有利的交换','捉双','底线将杀','残局','战术','战略','开局']};
+const sections=['tutorial','handicap','special','rules','hanging-pieces','trades','forks','back-rank','endgames','tactics','strategy','openings'];
 module.exports=function header(language){
  const l=labels[language]?language:'en',t=labels[l];
  const toggle=(id,icon,label,panel)=>`<button id="${id}" type="button" class="header-icon toggle icon-${icon}" aria-label="${label}" aria-expanded="false" aria-controls="${panel}" data-header-toggle="${panel}"></button>`;

@@ -102,3 +102,12 @@ Lichess puzzle data is CC0. The footer links to localized Credits & Sources
 pages (`/{language}/credits`) thanking Lichess and linking its puzzle export,
 documentation and CC0 dedication. Puzzle completion keeps only solving controls
 and theme labels; there is no per-puzzle external source link.
+
+## Beginner lessons
+
+`training/handicap` offers six practice games with extra pieces against the local
+Stockfish at its lowest skill (`training/course-handicap.js`). Hanging pieces, good
+trades, forks and back-rank mates are the puzzle workspace with one fixed `level`.
+Forks and back-rank mates filter the export's themes; hanging pieces and trades have
+no exact theme, so `database/beginner-puzzles.js` picks them from the positions into
+`training/beginner-puzzles.json` and the API ends each line when the material is won.

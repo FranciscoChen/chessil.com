@@ -21,3 +21,6 @@ exports.iconButton=({id,label,path,hidden=false,disabled=false})=>`<button type=
 
 // Shared, accessible code block. Copy behavior is delegated globally in ui.js.
 exports.codeSnippet=({code,label='',language='shell',copy='Copy code'})=>`<figure class="ui-code-snippet" data-code-snippet><figcaption><span>${attribute(label||language)}</span><button type="button" class="ui-icon-button ui-code-copy" data-copy-code aria-label="${attribute(copy)}" title="${attribute(copy)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h12v14H8zM4 8v14h12"/></svg></button></figcaption><pre><code>${attribute(code)}</code></pre><output class="ui-code-status" role="status" aria-live="polite"></output></figure>`;
+// A practice game in a chooser: its starting position, name and what it is about.
+const locales={en:0,es:1,zh:2};
+exports.practiceCard=(lang,section,lesson,detail)=>`<a class="practice-card" href="/${lang}/training/${section}?lesson=${lesson.id}"><span class="practice-board"><cg-board aria-hidden="true" data-preview-fen="${lesson.fen}"></cg-board></span><strong>${lesson.coaching.titles[locales[lang]]}</strong>${detail}</a>`;

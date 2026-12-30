@@ -3,6 +3,30 @@
 // Original lesson notes. A cue's move sequence starts at the lesson position,
 // so a note about a book continuation cannot fire in an unrelated variation.
 const lessons = {
+ 'handicap-all-pieces': [
+  ['All your pieces','Todas tus piezas','全部棋子'],
+  ['You have every piece. Black has only pawns. Capture them all, then checkmate the king.','Tienes todas las piezas. Las negras solo tienen peones. Captúralos y da mate al rey.','你拥有全部棋子，黑方只有兵。吃掉它们，然后将杀黑王。']
+ ],
+ 'handicap-no-queen': [
+  ['Without the queen','Sin la dama','没有后'],
+  ['Your queen stays home this time. You still have far more pieces, so work together with them.','Esta vez juegas sin dama. Aún tienes muchas más piezas: haz que trabajen juntas.','这次没有后。你的棋子仍然多得多，让它们互相配合。']
+ ],
+ 'handicap-one-rook': [
+  ['One rook less','Una torre menos','再少一个车'],
+  ['No queen and only one rook. Take every pawn that is not protected.','Sin dama y con una sola torre. Captura todo peón que no esté defendido.','没有后，只有一个车。吃掉每一个没有保护的兵。']
+ ],
+ 'handicap-no-rooks': [
+  ['Bishops and knights','Alfiles y caballos','象和马'],
+  ['Two bishops and two knights. Win some pawns, then turn one of yours into a queen.','Dos alfiles y dos caballos. Gana algunos peones y convierte uno tuyo en dama.','双象和双马。先赢几个兵，再让自己的兵升变为后。']
+ ],
+ 'handicap-two-knights': [
+  ['Two knights','Dos caballos','两个马'],
+  ['Only two extra knights. Keep them safe and attack one pawn with both.','Solo dos caballos de más. Mantenlos a salvo y ataca un peón con los dos.','只多两个马。保护好它们，用两个马一起攻击一个兵。']
+ ],
+ 'handicap-one-knight': [
+  ['One knight','Un caballo','一个马'],
+  ['One extra piece is enough to win. Win pawns, make a queen and checkmate.','Una pieza de más basta para ganar. Gana peones, corona una dama y da mate.','多一个子就足以取胜。赢得兵，升变出后，然后将杀。']
+ ],
  'endgame-queen-net': [
   ['Queen checkmate','Mate con dama','后的将杀'],
   ['Checkmate the lone king with your queen and king. Be careful not to stalemate him.','Da mate al rey solo con tu dama y tu rey. Cuidado con ahogarlo.','用后和王将杀单王。小心不要逼和。']

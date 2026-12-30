@@ -58,3 +58,16 @@ test('credits are localized, linked from every footer, and cite Lichess and CC0'
   assert.doesNotMatch(puzzle,/id="puzzle-source"/);assert.ok(puzzle.includes(`href="/${lang}/credits"`));
  }
 });
+test('back-rank mates: only easy puzzles of that kind, solved with one move',async()=>{
+ const fixture=await require('./helpers/board-server')(),browser=await puppeteer.launch({headless:'new',args:['--no-sandbox']});
+ try{const page=await browser.newPage(),errors=[],asked=[];page.on('pageerror',e=>errors.push(e.message));await page.setRequestInterception(true);
+  page.on('request',request=>{const url=new URL(request.url());if(url.pathname!=='/api/training/puzzles')return request.continue();asked.push(url.searchParams.get('level'));
+   request.respond({contentType:'application/json',body:JSON.stringify({puzzles:Array.from({length:16},(_,i)=>({id:String(i+1).padStart(5,'0'),fen:'6k1/5ppp/8/8/8/8/r4PPP/3R2K1 b - - 0 1',moves:['a2b2','d1d8'],rating:500,themes:['backRankMate','mateIn1']}))})});});
+  for(const [lang,width] of [['en',1200],['es',320],['zh',390]]){await page.setViewport({width,height:800});await page.goto(fixture.url+'/'+lang+'/training/back-rank',{waitUntil:'networkidle0'});assert.equal(await page.$('#puzzle-type'),null);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.ok(await page.$eval('#puzzle-lesson',e=>e.getClientRects().length>0));}
+  await page.waitForFunction(()=>!document.querySelector('#puzzle-hint').disabled);
+  for(const s of ['d1','d8']){const p=await page.$eval('cg-board',(el,s)=>{const r=el.getBoundingClientRect();return {x:r.x+(s.charCodeAt(0)-96.5)*r.width/8,y:r.y+(8.5-Number(s[1]))*r.height/8};},s);await page.mouse.click(p.x,p.y);}
+  await page.waitForSelector('.ui-result-dialog[open]');assert.equal(await page.$eval('.ui-result-dialog',e=>e.dataset.outcome),'success');assert.deepEqual([...new Set(asked)],['backRank']);
+  for(const [path,level] of [['hanging-pieces','hanging'],['trades','trades'],['forks','forks']]){await page.goto(fixture.url+'/en/training/'+path,{waitUntil:'networkidle0'});assert.equal(asked.at(-1),level);assert.ok((await page.$eval('#puzzle-lesson',e=>e.textContent)).length>20);}
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();await fixture.close();}
+});

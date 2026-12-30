@@ -30,7 +30,6 @@ window.ChessilLocalEngine=class {
      const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');if(digest!==network.sha256){await ChessilEngineStore.remove(network.url);throw Error('Neural network checksum mismatch');}
      await this.command({type:'loadNetwork',name:network.name,option:network.option||'EvalFile',data},line=>line==='networkready',15000);
     }
-    if(options.has('Skill Level'))this.worker.postMessage('setoption name Skill Level value 20');
     if(options.has('UCI_LimitStrength'))this.worker.postMessage('setoption name UCI_LimitStrength value false');
     this.worker.postMessage('setoption name UCI_ShowWDL value true');this.worker.postMessage('setoption name Hash value '+this.settings.hash);if(options.has('Threads'))this.worker.postMessage('setoption name Threads value '+this.settings.threads);if(options.has('UCI_AnalyseMode'))this.worker.postMessage('setoption name UCI_AnalyseMode value true');await this.command('isready',line=>line==='readyok');return this.manifest;
    }catch(error){
@@ -51,8 +50,8 @@ window.ChessilLocalEngine=class {
   if(!move)throw Error('Engine returned no legal move');
   return move;
  }
- runSearch(position,{multiPV=this.settings?.multiPV||3,nodes=120000,movetime=700,searchmoves=[],history,startFen,onUpdate,infinite=false}={}){
-  const task=async()=>{if(this.closed)throw Error('Analysis stopped');this.worker.postMessage('setoption name MultiPV value '+multiPV);this.worker.postMessage(history?(startFen?'position fen '+startFen:'position startpos')+(history.length?' moves '+history.join(' '):''):'position fen '+position);const lines=new Map(),job={infinite,stopped:false};this.active=job;let lastUpdate=0;
+ runSearch(position,{multiPV=this.settings?.multiPV||3,nodes=120000,movetime=700,searchmoves=[],history,startFen,onUpdate,infinite=false,skill=20}={}){
+  const task=async()=>{if(this.closed)throw Error('Analysis stopped');this.worker.postMessage('setoption name Skill Level value '+skill);this.worker.postMessage('setoption name MultiPV value '+multiPV);this.worker.postMessage(history?(startFen?'position fen '+startFen:'position startpos')+(history.length?' moves '+history.join(' '):''):'position fen '+position);const lines=new Map(),job={infinite,stopped:false};this.active=job;let lastUpdate=0;
    const best=await this.command((infinite?'go infinite':`go nodes ${nodes} movetime ${movetime}`)+(searchmoves.length?' searchmoves '+searchmoves.join(' '):''),line=>line.startsWith('bestmove '),infinite?0:15000,line=>{const score=line.match(/\bscore (cp|mate) (-?\d+)/),pv=line.match(/\bpv (.+)/),depth=line.match(/\bdepth (\d+)/),rank=line.match(/\bmultipv (\d+)/);if(!score||!pv||!depth||/\b(?:upperbound|lowerbound)\b/.test(line))return;const moves=pv[1].trim().split(/\s+/);if(!moves.every(m=>/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m)))return;lines.set(Number(rank?.[1]||1),{kind:score[1],value:Number(score[2]),depth:Number(depth[1]),nodes:Number(line.match(/\bnodes (\d+)/)?.[1]||0),pv:moves,wdl:line.match(/\bwdl (\d+) (\d+) (\d+)/)?.slice(1).map(Number)});if(onUpdate&&Date.now()-lastUpdate>=100){lastUpdate=Date.now();onUpdate([...lines].sort((a,b)=>a[0]-b[0]).map(pair=>pair[1]));}});
    const seen=new Set(),result=[...lines].sort((a,b)=>a[0]-b[0]).map(pair=>pair[1]).filter(line=>{const move=line.pv[0];if(seen.has(move))return false;seen.add(move);return true;});if(this.active===job)this.active=null;return {lines:result,move:best.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)(?: |$)/)?.[1],stopped:job.stopped};};
   const result=this.queue.then(task);this.queue=result.catch(()=>{});return result;

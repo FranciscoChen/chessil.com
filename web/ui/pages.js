@@ -13,9 +13,12 @@ exports.render = function(name, language, query) {
  if(name==='research') return require('./research').render(lang);
  if(name==='puzzles') return require('./puzzles').render(lang);
  if(name==='training-openings') return require('./study').render(lang,true);
+ if(name==='training-handicap'&&!query?.get('lesson')) return require('./handicap').render(lang);
  if(name==='training-endgames'&&!query?.get('lesson')) return require('./endgames').render(lang);
- if(/^training-(tutorial|special|rules|endgames|strategy)$/.test(name)) return require('./learning').workspace(name.slice(9),lang);
- if(name==='training-tactics') return require('./puzzles').render(lang,true);
+ if(/^training-(tutorial|handicap|special|rules|endgames|strategy)$/.test(name)) return require('./learning').workspace(name.slice(9),lang);
+ if(name==='training-tactics') return require('./puzzles').render(lang,'beginner');
+ const lesson={'training-hanging-pieces':'hanging','training-trades':'trades','training-forks':'forks','training-back-rank':'backRank'}[name];
+ if(lesson) return require('./puzzles').render(lang,lesson);
  if(name==='drills') return require('./training').render(name,lang);
  const link=(route,label,style='ui-secondary')=>button(lang,route,label,style);
  const card=(index,title,text,route,label)=>`<article class="ui-panel"><span class="ui-index">0${index} /</span><h3>${title}</h3><p class="ui-muted">${text}</p>${link(route,label)}</article>`;

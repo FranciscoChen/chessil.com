@@ -53,13 +53,13 @@ function signature(){const p=ChessilPreferences.get().analysis;return JSON.strin
 function dropEngine(){engine?.close();engine=null;engineReady=null;engineSignature='';}
 document.addEventListener('chessil:engine-updated',()=>{engineSignature='';});
 async function getEngine(){const key=signature();if(engine&&key===engineSignature&&!engine.closed)return engineReady;dropEngine();engineSignature=key;engine=new ChessilLocalEngine();const instance=engine;engineReady=engine.load({...ChessilPreferences.get().analysis,multiPV:1}).then(()=>instance).catch(error=>{if(engine===instance){engine=null;engineReady=null;}throw error;});return engineReady;}
-async function search(playMove=false,searchmoves=[]){
+async function search(playMove=false,searchmoves=[],skill){
  clearEngineFailure();
  const position=fen,token=generation;
  const options={
   history:lesson.history?[...lesson.history,...moves]:moves.slice(),
   startFen:lesson.history?null:start,
-  multiPV:1,nodes:1000000000,movetime:700,searchmoves
+  multiPV:1,nodes:1000000000,movetime:700,searchmoves,skill
  };
  const instance=await getEngine();
  if(token!==generation||position!==fen)throw Error('Position changed');
@@ -182,7 +182,7 @@ function select(item,{restart=false,fresh=!restart}={}){
 }
 function restartLesson(){select(lesson,{restart:true});}
 function anotherPosition(){select(lesson,{restart:true,fresh:true});}
-function next(){const index=lessons.indexOf(lesson);if(index+1<lessons.length)select(lessons[index+1]);else if(section==='endgames')location.assign('/'+lang+'/training/endgames');else{ChessilResult.show({outcome:'success',title:'Collection complete',reason:'You can revisit any lesson from the library.',actions:[{label:words.retry,run:()=>select(lessons[0])},{label:{en:'Openings',es:'Aperturas',zh:'开局'}[lang],primary:true,run:()=>location.assign('/'+lang+'/training/openings')}]});}}
+function next(){const index=lessons.indexOf(lesson);if(index+1<lessons.length)select(lessons[index+1]);else if(['handicap','endgames'].includes(section))location.assign('/'+lang+'/training/'+section);else{ChessilResult.show({outcome:'success',title:'Collection complete',reason:'You can revisit any lesson from the library.',actions:[{label:words.retry,run:()=>select(lessons[0])},{label:{en:'Openings',es:'Aperturas',zh:'开局'}[lang],primary:true,run:()=>location.assign('/'+lang+'/training/openings')}]});}}
 function result(outcome){
  const complete=outcome.reason==='Concept practised';
  const won=outcome.winner===side,draw=outcome.winner===null,success=complete||lesson.mode==='guided'||(lesson.goal==='hold'?(won||draw):lesson.goal==='draw'?draw:won);
@@ -223,7 +223,7 @@ async function turn(){
  try{
   const candidates=teachingDefense?ChessilLucenaDefense(position):[];
   if(!candidates.length)teachingDefense=false;
-  const reply=await search(true,candidates);
+  const reply=await search(true,candidates,lesson.skill);
   if(token!==generation||position!==fen)return;
   if(!mg(fen).includes(reply)||(candidates.length&&!candidates.includes(reply)))throw Error('No legal engine reply.');
   apply(reply);busy=false;turn();}catch(error){if(token===generation)failure(error,turn);}
