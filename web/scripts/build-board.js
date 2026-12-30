@@ -14,7 +14,7 @@ async function build(){
   'training.min.js':['training.js'],
   'learning.min.js':['local-engine.js','learning-navigation.js','learning-copy.js','lucena-defense.js','hint-toggle.js','learning.js'],
   'puzzles.min.js':['buffer.js','history.js','learning-navigation.js','hint-toggle.js','puzzles.js'],
-  'selfplay.min.js':['history.js','selfplay.js'],
+  'matches.min.js':['history.js','matches.js'],
   'exceptions.min.js':['exceptions.js'],
   'highlight.min.js':['highlight.js'],
   'timing.min.js':['timing.js'],

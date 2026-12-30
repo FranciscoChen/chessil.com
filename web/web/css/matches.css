@@ -1,0 +1,11 @@
+/* Test game viewer: no engine or book, so the move list takes the whole rail. */
+.game-page .matches .round__app{grid-template-areas:"board actions" "board moves";grid-template-rows:auto minmax(0,1fr)}
+.matches-bar{display:flex;align-items:center;gap:.25rem .75rem;flex-wrap:wrap;font-size:.9rem;color:var(--text2)}
+.matches-bar p{margin:0;flex:1 1 auto}
+.matches-bar span:not(:empty)::before{content:"· "}
+.matches-bar strong{color:var(--text)}
+.matches-bar #matches-game{flex:1 1 100%;min-width:0}
+.matches-bar p:not([hidden]):first-of-type{flex-basis:100%}
+.matches-bar select{min-height:44px}
+.matches-bar>#matches-next{margin-left:auto}
+@media(max-width:900px){.game-page .matches .round__app{grid-template-areas:"moves" "board" "actions";grid-template-rows:40px auto auto}}
