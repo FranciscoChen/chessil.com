@@ -589,11 +589,6 @@ function route(filename, mime, ext, res, req, resHeaders, sessiondata) {
     res.end();
     return;
   }
-  if (req.method === 'GET' && /^\/training\/?(?:\?|$)/.test(req.url)) {
-    res.writeHead(302, { ...resHeaders, Location: '/training/tutorial' });
-    res.end();
-    return;
-  }
   if (req.url === '/profile' && req.method === 'GET') {
     resHeaders.Location = String(sessiondata[1]) !== '0' ? '/@/' + encodeURIComponent(sessiondata[5]) : '/login';
     res.writeHead(303, resHeaders);

@@ -24,3 +24,5 @@ exports.codeSnippet=({code,label='',language='shell',copy='Copy code'})=>`<figur
 // A practice game in a chooser: its starting position, name and what it is about.
 const locales={en:0,es:1,zh:2};
 exports.practiceCard=(lang,section,lesson,detail)=>`<a class="practice-card" href="/${lang}/training/${section}?lesson=${lesson.id}"><span class="practice-board"><cg-board aria-hidden="true" data-preview-fen="${lesson.fen}"></cg-board></span><strong>${lesson.coaching.titles[locales[lang]]}</strong>${detail}</a>`;
+// The way back from any lesson to the training page.
+exports.trainingBack=lang=>{const label={en:'Training',es:'Entrenamiento',zh:'训练'}[lang];return `<a class="training-back" href="/${lang}/training" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span>${label}</span></a>`;};

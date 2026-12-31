@@ -130,8 +130,8 @@ function library() {
   number.textContent = progress[item.id]?.completed ? '✓' : String(index + 1).padStart(2, '0');
   button.append(number, document.createTextNode(title(item)));
   button.onclick = () => {
-   if ($('library-dialog').open) $('library-dialog').close();
    select(item);
+   scrollTo(0, 0);
   };
   contents.append(button);
  });
@@ -182,7 +182,7 @@ function select(item,{restart=false,fresh=!restart}={}){
 }
 function restartLesson(){select(lesson,{restart:true});}
 function anotherPosition(){select(lesson,{restart:true,fresh:true});}
-function next(){const index=lessons.indexOf(lesson);if(index+1<lessons.length)select(lessons[index+1]);else if(['handicap','endgames'].includes(section))location.assign('/'+lang+'/training/'+section);else{ChessilResult.show({outcome:'success',title:'Collection complete',reason:'You can revisit any lesson from the library.',actions:[{label:words.retry,run:()=>select(lessons[0])},{label:{en:'Openings',es:'Aperturas',zh:'开局'}[lang],primary:true,run:()=>location.assign('/'+lang+'/training/openings')}]});}}
+function next(){const index=lessons.indexOf(lesson);if(index+1<lessons.length)select(lessons[index+1]);else if(['handicap','endgames'].includes(section))location.assign('/'+lang+'/training/'+section);else{ChessilResult.show({outcome:'success',title:'Collection complete',reason:'You can revisit any lesson from the list.',actions:[{label:words.retry,run:()=>select(lessons[0])},{label:{en:'Openings',es:'Aperturas',zh:'开局'}[lang],primary:true,run:()=>location.assign('/'+lang+'/training/openings')}]});}}
 function result(outcome){
  const complete=outcome.reason==='Concept practised';
  const won=outcome.winner===side,draw=outcome.winner===null,success=complete||lesson.mode==='guided'||(lesson.goal==='hold'?(won||draw):lesson.goal==='draw'?draw:won);
@@ -264,7 +264,6 @@ $('mobile-restart').onclick=restartLesson;
 $('result').onclick=()=>lastResult?.();
 $('reconnect').onclick=reconnect;
 if($('search'))$('search').oninput=library;
-ChessilLearningNavigation.mount(app,'learning');
 document.addEventListener('chessil:preferences',()=>{view.drawOverlays();if(engineSignature&&signature()!==engineSignature){generation++;dropEngine();busy=false;if(!awaiting&&!ended)turn();}});
 window.addEventListener('pagehide',()=>{generation++;dropEngine();clearGuide();view.cancel();});window.addEventListener('pageshow',event=>{if(event.persisted&&lesson)select(lesson);});
 // Read-only diagnostic snapshot is useful for accessibility and integration tests.

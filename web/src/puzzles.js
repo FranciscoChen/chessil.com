@@ -77,17 +77,13 @@ if($('level'))$('level').onchange=()=>{
  level=$('level').value;
  renderTypes(false);
 };
-if($('library-open')){
- const media=matchMedia('(max-width:900px)'),rail=root.querySelector('moves-panel');
- const place=()=>{
-  if($('lesson'))media.matches?root.querySelector('.learning-board-area').append($('lesson')):$('sidebar').querySelector('h1').after($('lesson'));
-  if(media.matches)root.querySelector('.learning-board-area').insertBefore(rail,root.querySelector('.learning-board-wrap'));
-  else $('sidebar').insertBefore(rail,$('sidebar').querySelector('.ui-actions'));
- };
- media.addEventListener('change',place);place();
- ChessilLearningNavigation.mount(root,'puzzle');
- $('mobile-restart').onclick=()=>$('restart').click();
+const media=matchMedia('(max-width:900px)'),rail=root.querySelector('moves-panel');
+function place(){
+ if(media.matches)root.querySelector('.learning-board-area').insertBefore(rail,root.querySelector('.learning-board-wrap'));
+ else $('sidebar').insertBefore(rail,$('sidebar').querySelector('.ui-actions'));
 }
+media.addEventListener('change',place);place();
+$('mobile-restart').onclick=()=>$('restart').click();
 if($('type'))$('type').onchange=()=>select($('type').value);
 const hintsEnabled=ChessilHintToggle([$('hint'),$('mobile-hint')],()=>updateHint());
 function updateHint(){
@@ -142,7 +138,7 @@ window.addEventListener('offline',changed);
 window.addEventListener('pagehide',event=>{cancel();if(!event.persisted){queue?.destroy();board.destroy();}});
 window.addEventListener('pageshow',event=>{if(event.persisted){if(current)start(current);queue?.fill();}});
 (async()=>{
- await ChessilPreferences.ready;if($('library-open'))$('library-open').disabled=false;
+ await ChessilPreferences.ready;
  if(!$('type')){select('mixed');return;}
  try{
   const types=JSON.parse(localStorage.getItem('chessil.puzzle-themes')||'[]');
