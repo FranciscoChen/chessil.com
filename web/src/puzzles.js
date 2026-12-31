@@ -1,6 +1,6 @@
 /* Puzzle flow uses the shared rules, board, preferences and persistent buffer.
  * On training pages the shared Engine card follows the puzzle through the same
- * interface as the study board, and shows its plan once for every type. */
+ * interface as the study board, stopped until the player starts it. */
 var uci=[],a1ti=0,playerside=null,boardView,movesList;
 window.gamereplay=()=>{};
 window.ChessilStudy={puzzle:true,ready:false,inVariation:()=>false};
@@ -8,9 +8,8 @@ document.addEventListener('DOMContentLoaded',()=>{
 'use strict';
 const root=document.querySelector('#puzzle-app');if(!root)return;
 const $=id=>document.getElementById('puzzle-'+id);
-const {level,theme,type:fixedType}=root.dataset,types=JSON.parse(root.dataset.types),text=JSON.parse(root.dataset.copy),seenKey='chessil.puzzles.seen';
-let queue,current,type='',fen='8/8/8/8/8/8/4k3/6K1 w - - 0 1',side='w',index=0,busy=false,done=false,assisted=false,timer,seen=[];
-try{seen=JSON.parse(localStorage.getItem(seenKey))||[];}catch(_){}
+const {level,theme,type:fixedType}=root.dataset,types=JSON.parse(root.dataset.types),text=JSON.parse(root.dataset.copy);
+let queue,current,type='',fen='8/8/8/8/8/8/4k3/6K1 w - - 0 1',side='w',index=0,busy=false,done=false,assisted=false,timer;
 const message=(value='',state='')=>{$('status').textContent=value;$('status').dataset.state=state;};
 const valid=p=>p&&/^[a-zA-Z0-9]{5,8}$/.test(p.id)&&typeof p.fen==='string'&&p.fen.length<128&&Array.isArray(p.moves)&&p.moves.length>=2&&p.moves.length<100&&p.moves.every(m=>/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))&&Array.isArray(p.themes)&&p.themes.every(t=>/^[a-zA-Z][a-zA-Z0-9]{0,47}$/.test(t));
 const board=boardView=new ChessilBoard(root.querySelector('cg-board'),{
@@ -37,7 +36,6 @@ function apply(move){
 }
 function finished(revealed=false){
  done=true;busy=false;board.guidance=null;board.drawOverlays();controls();message();
- if(!seen.includes(type)){seen.push(type);try{localStorage.setItem(seenKey,JSON.stringify(seen));}catch(_){}}
  ChessilResult?.show({outcome:revealed?'draw':'success',title:$('title').textContent,reason:revealed?text.shown:assisted?text.hinted:text.solved,actions:[{label:text.retry,run:()=>start(current)},{label:text.next,primary:true,disabled:revealed,run:()=>$('next').click()}]});
 }
 function attempt(move){
@@ -61,7 +59,7 @@ function start(puzzle){
  fen=current.fen;side=playerside=fen.split(' ')[1]==='w'?'b':'w';board.setOrientation(side);
  history.reset(fen);paint();busy=true;controls();
  timer=setTimeout(()=>{
-  ChessilStudy.ready=true;window.ChessilAnalysis?.assist(side,!seen.includes(type));
+  ChessilStudy.ready=true;window.ChessilAnalysis?.puzzle(side);
   apply(current.moves[0]);timer=setTimeout(()=>{busy=false;controls();updateHint();},ChessilPreferences.duration()+40);
  },180);
 }

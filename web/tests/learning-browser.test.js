@@ -172,15 +172,14 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
  await page.goto(fixture.url+'/en/training/openings?lesson=c2c4b',{waitUntil:'networkidle0'});await recommended(1);assert.equal(await page.evaluate(()=>ChessilStudy.moves()[0]),'c2c4');assert.equal(await page.$eval('cg-board',el=>el.dataset.orientation),'b');assert.equal(await page.$eval('#analysis-perspective',el=>el.value),'b');
  await page.setViewport({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.equal(await page.$$eval('#analysis-panel,#analysis-book-panel',els=>els.length),2);await page.setViewport({width:1440,height:1000});
  });
- await t.test('tactics is a mix named after each puzzle, and the engine shows its plan once per type',async()=>{
- await page.setViewport({width:1440,height:1000});await page.evaluate(()=>localStorage.removeItem('chessil.puzzles.seen'));
+ await t.test('tactics is a mix named after each puzzle, and the engine and its plan start off',async()=>{
+ await page.setViewport({width:1440,height:1000});
  const open=async()=>{await page.goto(fixture.url+'/en/training/tactics',{waitUntil:'networkidle0'});await page.waitForFunction(()=>!document.querySelector('#puzzle-hint').disabled);};
  const pressed=id=>page.$eval('#analysis-'+id,el=>el.getAttribute('aria-pressed'));
  await open();assert.equal(await page.$eval('#puzzle-app',el=>el.dataset.level),'intermediate');assert.equal(await page.$('main select#puzzle-type,main progress#puzzle-progress,#puzzle-rating'),null);
- assert.equal(await pressed('engine-toggle'),'true');assert.equal(await pressed('plan-toggle'),'true');assert.equal(await page.$eval('#analysis-book-panel',el=>el.hidden),true);
+ assert.equal(await pressed('engine-toggle'),'false');assert.equal(await pressed('plan-toggle'),'false');assert.equal(await page.$eval('#analysis-book-panel',el=>el.hidden),true);
  assert.ok(await page.evaluate(()=>{const board=document.querySelector('.round__app cg-board').getBoundingClientRect(),actions=document.querySelector('.puzzle-actions').getBoundingClientRect();return actions.left>=board.right&&actions.bottom<=innerHeight;}));
  await page.click('#puzzle-solution');await page.waitForSelector('.ui-result-dialog[open]');
- await open();assert.equal(await pressed('engine-toggle'),'false');assert.equal(await pressed('plan-toggle'),'false');
  await page.setViewport({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);});
  await t.test('the training page leads to every lesson and every lesson leads back',async()=>{
   for(const lang of ['en','es','zh'])for(const width of [1200,320]){await page.setViewport({width,height:900});await page.goto(fixture.url+'/'+lang+'/training',{waitUntil:'networkidle0'});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
