@@ -1,8 +1,8 @@
 const {coordinates,historyRail,iconButton,trainingBack}=require('./components');
 // Practising an opening: its own layout around the same board, history, engine and book.
-function practice(lang,{side,move,level}){
+function practice(lang,{side,move}){
  const t={en:['Moves','moves','Hint','Restart','Openings'],es:['Jugadas','jugadas','Pista','Reiniciar','Aperturas'],zh:['回合','回合','提示','重新开始','开局']}[lang];
- return `<div class="study-practice" data-side="${side}" data-move="${move}" data-level="${level}">${trainingBack(lang,'/openings'+(side==='b'?'?side=b':''),t[4])}<select id="practice-moves" aria-label="${t[0]}">${[2,4,6,8].map(n=>`<option value="${n}"${n===4?' selected':''}>${n} ${t[1]}</option>`).join('')}</select>${iconButton({id:'practice-hint',label:t[2],path:'M9 18h6m-5 3h4M9 15c0-2-4-3.5-4-7a7 7 0 0 1 14 0c0 3.5-4 5-4 7H9z'})}${iconButton({id:'practice-restart',label:t[3],path:'M3 11a9 9 0 1 1 2 6M3 4v7h7'})}</div>`;
+ return `<div class="study-practice" data-side="${side}" data-move="${move}">${trainingBack(lang,'/openings'+(side==='b'?'?side=b':''),t[4])}<select id="practice-moves" aria-label="${t[0]}">${[2,4,6,8].map(n=>`<option value="${n}"${n===4?' selected':''}>${n} ${t[1]}</option>`).join('')}</select>${iconButton({id:'practice-hint',label:t[2],path:'M9 18h6m-5 3h4M9 15c0-2-4-3.5-4-7a7 7 0 0 1 14 0c0 3.5-4 5-4 7H9z'})}${iconButton({id:'practice-restart',label:t[3],path:'M3 11a9 9 0 1 1 2 6M3 4v7h7'})}</div>`;
 }
 exports.render=(language,opening=null)=>{
  const lang=['en','es','zh'].includes(language)?language:'en';
