@@ -1,18 +1,19 @@
-/* A single preference is shared by desktop and mobile training controls. */
-window.ChessilHintToggle = function hintToggle(buttons, onChange) {
- const key = 'chessil.training.hints';
- let enabled = true;
- try { enabled = localStorage.getItem(key) !== 'off'; } catch (_) {}
- const update = () => buttons.forEach(button => button?.setAttribute('aria-pressed', String(enabled)));
+/* One preference shared by desktop and mobile training controls. Advanced
+ * lessons keep their own, which starts off; call refresh when the level changes. */
+window.ChessilHintToggle = function hintToggle(buttons, onChange, advanced = () => false) {
+ const keys = ['chessil.training.hints', 'chessil.training.hints.advanced'], enabled = [true, false];
+ keys.forEach((key, level) => { try { enabled[level] = (localStorage.getItem(key) || (level ? 'off' : 'on')) === 'on'; } catch (_) {} });
+ const level = () => Number(advanced()), current = () => enabled[level()];
+ current.refresh = () => buttons.forEach(button => button?.setAttribute('aria-pressed', String(current())));
  buttons.forEach(button => {
   if (!button) return;
   button.onclick = () => {
-   enabled = !enabled;
-   try { localStorage.setItem(key, enabled ? 'on' : 'off'); } catch (_) {}
-   update();
-   onChange(enabled);
+   const on = enabled[level()] = !current();
+   try { localStorage.setItem(keys[level()], on ? 'on' : 'off'); } catch (_) {}
+   current.refresh();
+   onChange(on);
   };
  });
- update();
- return () => enabled;
+ current.refresh();
+ return current;
 };

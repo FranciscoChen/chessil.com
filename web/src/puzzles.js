@@ -75,6 +75,7 @@ function select(value){
 }
 if($('level'))$('level').onchange=()=>{
  level=$('level').value;
+ hintsEnabled.refresh();
  renderTypes(false);
 };
 const media=matchMedia('(max-width:900px)'),rail=root.querySelector('moves-panel');
@@ -85,7 +86,7 @@ function place(){
 media.addEventListener('change',place);place();
 $('mobile-restart').onclick=()=>$('restart').click();
 if($('type'))$('type').onchange=()=>select($('type').value);
-const hintsEnabled=ChessilHintToggle([$('hint'),$('mobile-hint')],()=>updateHint());
+const hintsEnabled=ChessilHintToggle([$('hint'),$('mobile-hint')],()=>updateHint(),()=>level==='advanced');
 function updateHint(){
  const move=hintsEnabled()&&current&&!done&&!busy&&history.ply===index&&current.moves[index];
  if(move)assisted=true;

@@ -165,7 +165,7 @@ function select(item,{restart=false,fresh=!restart}={}){
  else if(engineReady)engineReady.then(instance=>{
   if(engine===instance&&!instance.closed)instance.worker.postMessage('ucinewgame');
  }).catch(()=>{});
- generation++;retryEngine=null;hintRequest=null;view.cancel();view.acknowledge();clearGuide();ChessilResult.close();lesson=item;teachingDefense=item.id==='endgame-lucena';if(fresh)start=position(item);fen=item.setup?.fen||start;side=item.side||fen.split(' ')[1];moves=[];counts=new Map();remember();busy=false;ended=false;awaiting=null;seenCues=new Set();lastResult=null;$('result').hidden=true;$('reconnect').hidden=true;
+ generation++;retryEngine=null;hintRequest=null;view.cancel();view.acknowledge();clearGuide();ChessilResult.close();lesson=item;hintsEnabled.refresh();teachingDefense=item.id==='endgame-lucena';if(fresh)start=position(item);fen=item.setup?.fen||start;side=item.side||fen.split(' ')[1];moves=[];counts=new Map();remember();busy=false;ended=false;awaiting=null;seenCues=new Set();lastResult=null;$('result').hidden=true;$('reconnect').hidden=true;
  view.setOrientation(side);paint();$('title').textContent=title(item);$('mobile-title').textContent=title(item);status('');library();const url=new URL(location.href);url.searchParams.set('lesson',item.id);history.replaceState(null,'',url);
  // Warm up only lessons that need search. An idle engine survives lesson changes.
  if(item.mode!=='guided'&&item.mode!=='free')getEngine().catch(()=>{});
@@ -264,7 +264,7 @@ function hint(){
 const hintsEnabled=ChessilHintToggle([$('hint'),$('mobile-hint')],enabled=>{
  if(enabled)hint();
  else if(!awaiting){view.guidance=null;view.drawOverlays();}
-});
+},()=>section==='strategy'||lesson?.group?.[0]==='Advanced');
 $('restart').onclick=restartLesson;
 $('mobile-restart').onclick=restartLesson;
 $('result').onclick=()=>lastResult?.();

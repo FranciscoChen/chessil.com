@@ -29,7 +29,7 @@ document.addEventListener('chessil:played',()=>{
  if(ChessilStudy.moves().length>=$('moves').value*2-(side==='w'?1:0))round();
  else if(!ours())reply();
 });
-const hints=ChessilHintToggle([$('hint')],recommend);
+const hints=ChessilHintToggle([$('hint')],recommend,()=>practice.dataset.level!=='0');
 $('moves').onchange=$('restart').onclick=round;
 round();
 });

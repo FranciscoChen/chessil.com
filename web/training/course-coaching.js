@@ -104,11 +104,17 @@ Object.assign(lessons, {
 Object.assign(lessons, {
  'special-castle-short': [
   ['Castle short','Enroque corto','短易位'],
-  ['Castling moves two pieces at once and keeps your king safe. Move the king two squares toward the rook. It only works if neither has moved yet.','El enroque mueve dos piezas a la vez y protege a tu rey. Mueve el rey dos casillas hacia la torre. Solo vale si ninguno de los dos se ha movido.','王车易位一步走两枚棋子，让王更安全。把王向车的方向走两格。王和车都没动过才可以。']
+  ['Castling moves two pieces at once and keeps your king safe. Move the king two squares toward the rook. It only works if neither has moved yet and the squares between them are empty.','El enroque mueve dos piezas a la vez y protege a tu rey. Mueve el rey dos casillas hacia la torre. Solo vale si ninguno de los dos se ha movido y no hay piezas entre ellos.','王车易位一步走两枚棋子，让王更安全。把王向车的方向走两格。王和车都没动过，而且中间没有棋子，才可以。']
  ],
  'special-castle-long': [
   ['Castle long','Enroque largo','长易位'],
-  ['You can castle on the other side too. Move the king two squares toward this rook.','También puedes enrocar hacia el otro lado. Mueve el rey dos casillas hacia esta torre.','另一边也能易位。把王向这个车的方向走两格。']
+  ['You can castle on the other side too. Move the king two squares toward the rook on a1.','También puedes enrocar hacia el otro lado. Mueve el rey dos casillas hacia la torre de a1.','另一边也能易位。把王向 a1 的车走两格。']
+ ],
+ 'special-castle-attacked': [
+  ['When you cannot castle','Cuándo no puedes enrocar','什么时候不能易位'],
+  ['The king may not cross or land on an attacked square. The marked squares are his path, and the black bishop on a6 attacks f1. So you cannot castle yet. Block the bishop with your d-pawn.','El rey no puede pasar por una casilla atacada ni terminar en ella. Las casillas marcadas son su camino, y el alfil negro de a6 ataca f1. Por eso aún no puedes enrocar. Tapa al alfil con tu peón de d.','王不能经过或停在被攻击的格子上。标出的格子是王要走的路，a6 的黑象正攻击 f1，所以现在还不能易位。用 d 兵挡住黑象。'],
+  {line:['d2d3','e8g8'],square:'d3',text:['Your pawn blocks the bishop, so no black piece attacks f1 or g1. Now castle.','Tu peón tapa al alfil y ninguna pieza negra ataca f1 ni g1. Ahora enroca.','兵挡住了黑象，f1 和 g1 都不再受攻击。现在可以易位了。']},
+  {line:['d2d3','e8g8','e1g1'],square:'g1',text:['Well done. Remember one more rule: you cannot castle while your king is in check.','Bien hecho. Recuerda otra regla: no puedes enrocar mientras tu rey está en jaque.','做得好。再记住一条规则：王正被将军时，不能易位。']}
  ],
  'special-en-passant': [
   ['En passant','Captura al paso','吃过路兵'],
