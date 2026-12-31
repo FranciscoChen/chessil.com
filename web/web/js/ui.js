@@ -23,7 +23,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.prepend(skip);
   }
   // Links to this page. Some share its address and differ only in query or section.
-  const here = [...document.querySelectorAll('nav a, .ui-sidebar a')].filter(link => link.pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, ''));
+  // The address may leave the language out.
+  const page = ({ pathname }) => pathname.replace(/^\/(en|es|zh)(?=\/|$)/, '').replace(/\/$/, '');
+  const here = [...document.querySelectorAll('nav a, .ui-sidebar a')].filter(link => page(link) === page(location));
   const variant = here.some(link => link.search && link.search === location.search);
   const mark = () => here.forEach(link => {
     const menu = link.closest('.nav-area');
