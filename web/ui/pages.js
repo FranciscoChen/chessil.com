@@ -13,7 +13,7 @@ exports.render = function(name, language, query) {
  if(name==='training') return require('./training-home').render(lang);
  if(name==='research') return require('./research').render(lang);
  if(name==='puzzles') return require('./puzzles').render(lang);
- if(name==='training-openings') return require('./study').render(lang,true);
+ if(name==='training-openings'){const openings=require('./openings'),lesson=openings.find(query?.get('lesson'));return lesson?require('./study').render(lang,lesson):openings.render(lang,query?.get('side'));}
  if(name==='training-handicap'&&!query?.get('lesson')) return require('./handicap').render(lang);
  if(name==='training-endgames'&&!query?.get('lesson')) return require('./endgames').render(lang);
  if(/^training-(tutorial|handicap|special|rules|endgames|strategy)$/.test(name)) return require('./learning').workspace(name.slice(9),lang);

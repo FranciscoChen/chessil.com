@@ -65,3 +65,10 @@
 .training-level small{display:block;margin-top:.2rem;color:var(--text2);font-size:.85rem;line-height:1.45}
 .training-level:not(:first-of-type) .practice-card{display:grid;grid-template-columns:8rem minmax(0,1fr);align-items:center;gap:1rem}.training-level:not(:first-of-type) .practice-board{margin:0}
 @media(max-width:800px){.training-home{grid-template-columns:minmax(0,1fr);gap:1.75rem;padding-top:1rem!important}.training-home h1{margin-bottom:-.75rem}.training-start{grid-template-columns:minmax(0,1fr) 7.5rem;gap:1rem}.training-start>span:first-child{gap:.5rem;font-size:.9rem}.training-level:first-of-type>div{grid-template-columns:1fr 1fr;gap:.6rem}.training-level:not(:first-of-type) .practice-card{grid-template-columns:6rem minmax(0,1fr)}}
+
+/* Openings chooser: White and Black are two tabs over the same four first moves. */
+.opening-sides{display:inline-flex;gap:.25rem;margin:1rem 0 0;padding:.25rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg)}
+.opening-sides label{position:relative;min-width:6.5rem;padding:.6rem 1.25rem;border-radius:var(--radius);text-align:center;color:var(--text2);cursor:pointer}.opening-sides input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.opening-sides label:has(:checked){background:var(--link);color:var(--on-accent)}.opening-sides label:has(:focus-visible){outline:2px solid var(--link);outline-offset:2px}
+.openings-page:has([value="w"]:checked) [data-side="b"],.openings-page:has([value="b"]:checked) [data-side="w"]{display:none}
+.opening-about{color:var(--text2);font-size:.9rem}
