@@ -5,13 +5,13 @@ const locales=['en','es','zh'];
 const copy={
  en:{title:'Puzzles',intro:'Choose what to practise, or play a mix.',mix:'Mix',about:'A bit of everything. Each puzzle tells you what to look for.',start:'Play the mix',about4:['Win material with one strong move.','Remove, distract or trap what holds the position.','End the game on the spot.','Few pieces, exact moves.'],
   tactics:'Tactics',advanced:'Advanced tactics',hint:'Hint',restart:'Restart',solution:'Solution',next:'Next',board:'Board',
-  text:{right:'Correct.',wrong:'Try another move.',solved:'Solved',hinted:'Solved with a hint',shown:'Here is the solution',retry:'Retry',next:'Continue',loading:'Loading…',none:'Nothing to play here right now.',failed:'Could not load. Reconnect and retry.',reload:'Retry loading'}},
+  text:{right:'Correct.',wrong:'Try another move.',solved:'Solved',hinted:'Solved with a hint',shown:'Here is the solution',loading:'Loading…',none:'Nothing to play here right now.',failed:'Could not load. Reconnect and retry.',reload:'Retry loading'}},
  es:{title:'Problemas',intro:'Elige qué practicar o juega una mezcla.',mix:'Mezcla',about:'Un poco de todo. Cada problema te dice qué buscar.',start:'Jugar la mezcla',about4:['Gana material con una jugada fuerte.','Elimina, distrae o atrapa lo que sostiene la posición.','Termina la partida en el acto.','Pocas piezas, jugadas exactas.'],
   tactics:'Táctica',advanced:'Táctica avanzada',hint:'Pista',restart:'Reiniciar',solution:'Solución',next:'Siguiente',board:'Tablero',
-  text:{right:'Correcto.',wrong:'Prueba otra jugada.',solved:'Resuelto',hinted:'Resuelto con una pista',shown:'Esta es la solución',retry:'Reintentar',next:'Continuar',loading:'Cargando…',none:'Ahora mismo no hay nada que jugar aquí.',failed:'No se pudo cargar. Vuelve a conectarte y reintenta.',reload:'Reintentar carga'}},
+  text:{right:'Correcto.',wrong:'Prueba otra jugada.',solved:'Resuelto',hinted:'Resuelto con una pista',shown:'Esta es la solución',loading:'Cargando…',none:'Ahora mismo no hay nada que jugar aquí.',failed:'No se pudo cargar. Vuelve a conectarte y reintenta.',reload:'Reintentar carga'}},
  zh:{title:'习题',intro:'选择想练习的类型，或者混合练习。',mix:'混合',about:'各种类型都有。每道题都会告诉你该找什么。',start:'开始混合练习',about4:['用一步强着赢得子力。','消除、引开或困住防守棋子。','当场结束对局。','棋子不多，着法要准。'],
   tactics:'战术',advanced:'高级战术',hint:'提示',restart:'重新开始',solution:'答案',next:'下一题',board:'棋盘',
-  text:{right:'正确。',wrong:'换一步试试。',solved:'已解出',hinted:'借助提示解出',shown:'答案如下',retry:'重试',next:'继续',loading:'加载中…',none:'这里暂时没有习题。',failed:'无法加载，请重新连接后再试。',reload:'重新加载'}}
+  text:{right:'正确。',wrong:'换一步试试。',solved:'已解出',hinted:'借助提示解出',shown:'答案如下',loading:'加载中…',none:'这里暂时没有习题。',failed:'无法加载，请重新连接后再试。',reload:'重新加载'}}
 };
 // Beginner lessons: one idea each, its name and what to look for, with easy puzzles of that kind only.
 const lessons={
@@ -37,7 +37,7 @@ const data=value=>JSON.stringify(value).replace(/&/g,'&amp;').replace(/"/g,'&quo
 function board(lang,{level='',theme='mixed',type='',title,idea='',back}){
  const t=copy[lang],locale=locales.indexOf(lang);
  const names=Object.fromEntries(Object.entries(types).map(([id,texts])=>[id,texts.map(text=>text[locale])]));
- const action=(id,label,path)=>`<button type="button" id="puzzle-${id}" class="puzzle-action" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${label}</span></button>`;
+ const action=(id,label,path)=>`<button type="button" id="puzzle-${id}" class="puzzle-action"${id==='next'?'':' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${label}</span></button>`;
  return `<main id="main-content" class="game-shell"><div id="puzzle-app" class="round__app" data-level="${level}" data-theme="${theme}" data-type="${type}" data-types="${data(names)}" data-copy="${data(t.text)}">
  <header class="puzzle-heading">${back}<h1 id="puzzle-title">${title}</h1><p id="puzzle-idea">${idea}</p></header>
  <div class="round__app__board"><div class="cg-wrap"><cg-container><cg-board aria-label="${t.board}"></cg-board>${coordinates()}</cg-container></div></div>

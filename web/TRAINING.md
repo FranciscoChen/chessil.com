@@ -72,6 +72,8 @@ of their level. `ui/puzzle-types.js` names every type; a puzzle's type is the fi
 of those it carries. `ui/puzzles.js` places the shared board, history and actions.
 On training pages the shared Engine card is present: the engine
 and its plan are off until the player turns them on.
+Next is a toggle, on by default (`chessil.puzzles.next`): while on, a finished puzzle
+leads to the next one; while off, the finished puzzle stays. There is no result dialog.
 `src/puzzles.js` uses the native board and rules, including promotions and alternative mates in
 one. The export FEN precedes the opponent's setup move: apply that first move,
 then orient to the solving side. Solutions and replies run entirely locally.

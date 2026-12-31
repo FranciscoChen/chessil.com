@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 'use strict';
 const root=document.querySelector('#puzzle-app');if(!root)return;
 const $=id=>document.getElementById('puzzle-'+id);
-const {level,theme,type:fixedType}=root.dataset,types=JSON.parse(root.dataset.types),text=JSON.parse(root.dataset.copy);
+const {level,theme,type:fixedType}=root.dataset,types=JSON.parse(root.dataset.types),text=JSON.parse(root.dataset.copy),nextKey='chessil.puzzles.next';
 let queue,current,type='',fen='8/8/8/8/8/8/4k3/6K1 w - - 0 1',side='w',index=0,busy=false,done=false,assisted=false,timer;
 const message=(value='',state='')=>{$('status').textContent=value;$('status').dataset.state=state;};
 const valid=p=>p&&/^[a-zA-Z0-9]{5,8}$/.test(p.id)&&typeof p.fen==='string'&&p.fen.length<128&&Array.isArray(p.moves)&&p.moves.length>=2&&p.moves.length<100&&p.moves.every(m=>/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))&&Array.isArray(p.themes)&&p.themes.every(t=>/^[a-zA-Z][a-zA-Z0-9]{0,47}$/.test(t));
@@ -28,15 +28,18 @@ Object.assign(ChessilStudy,{play:attempt,moves:()=>history.moves.slice(0,history
 function follow(){uci=history.moves.slice();a1ti=history.ply;document.dispatchEvent(new CustomEvent('chessil:review'));}
 function paint(move='',animate=false){board.render(boardgen(fen),move,animate);}
 function cancel(){clearTimeout(timer);busy=false;board.cancel();board.acknowledge();board.guidance=null;}
-function controls(){for(const id of ['hint','restart','solution'])$(id).disabled=!current||(id!=='restart'&&(busy||done||history.ply!==index));$('next').disabled=!current;history.lock(busy);}
+function controls(){for(const id of ['hint','restart','solution'])$(id).disabled=!current||(id!=='restart'&&(busy||done||history.ply!==index));history.lock(busy);}
 function apply(move){
  window.ChessilSound?.move(move,boardgen(fen));
  const san=gensanbase(move,boardgen(fen),fen,mg(fen));fen=ucifen(move,fen,boardgen(fen),{}).f;index++;
  history.push(move,fen,san);paint(move,true);follow();
 }
+function advance(){cancel();current=null;history.reset(fen);queue.advance();if(!current){controls();paint();}}
+// While Next is on, a finished puzzle stays a moment and the next one follows.
 function finished(revealed=false){
- done=true;busy=false;board.guidance=null;board.drawOverlays();controls();message();
- ChessilResult?.show({outcome:revealed?'draw':'success',title:$('title').textContent,reason:revealed?text.shown:assisted?text.hinted:text.solved,actions:[{label:text.retry,run:()=>start(current)},{label:text.next,primary:true,disabled:revealed,run:()=>$('next').click()}]});
+ done=true;busy=autoNext;board.guidance=null;board.drawOverlays();controls();
+ message(revealed?text.shown:assisted?text.hinted:text.solved,revealed?'':'right');
+ if(autoNext)timer=setTimeout(advance,revealed?2000:1000);
 }
 function attempt(move){
  if(!current||busy||done||history.ply!==index){board.acknowledge();return;}
@@ -50,7 +53,7 @@ function attempt(move){
  timer=setTimeout(()=>{apply(current.moves[index]);busy=false;controls();if(index>=current.moves.length)finished();else updateHint();},450);
 }
 function start(puzzle){
- ChessilResult?.close();cancel();current=puzzle;done=false;assisted=false;index=0;message();
+ cancel();current=puzzle;done=false;assisted=false;index=0;message();
  // Validate the complete line before allowing interaction, including the setup move.
  try{let position=current.fen;for(const move of current.moves){if(!mg(position).includes(move))throw Error('Invalid line');position=ucifen(move,position,boardgen(position),{}).f;}}
  catch(_){queue.advance();current=null;if(queue.peek())start(queue.peek());return;}
@@ -77,7 +80,13 @@ function updateHint(){
  board.drawOverlays();
 }
 $('restart').onclick=()=>start(current);
-$('next').onclick=()=>{cancel();current=null;history.reset(fen);queue.advance();if(!current){controls();paint();}};
+let autoNext=true;try{autoNext=localStorage.getItem(nextKey)!=='off';}catch(_){}
+$('next').setAttribute('aria-pressed',String(autoNext));
+$('next').onclick=()=>{
+ autoNext=!autoNext;$('next').setAttribute('aria-pressed',String(autoNext));
+ try{localStorage.setItem(nextKey,autoNext?'on':'off');}catch(_){}
+ if(done&&autoNext)advance();else if(done){clearTimeout(timer);busy=false;controls();}
+};
 $('solution').onclick=()=>{
  if(!current||done||busy||history.ply!==index)return;cancel();busy=true;assisted=true;controls();
  const step=()=>{apply(current.moves[index]);timer=setTimeout(()=>{if(index<current.moves.length)step();else finished(true);},Math.max(650,ChessilPreferences.duration()+200));};step();
