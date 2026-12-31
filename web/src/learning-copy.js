@@ -7,7 +7,7 @@ window.ChessilLearningCopy = {
  },
  special: {
   title: ['Special moves complete!', '¡Jugadas especiales completadas!', '特殊走法完成！'],
-  text: ['You can castle, capture en passant and promote a pawn.', 'Ya sabes enrocar, capturar al paso y coronar un peón.', '你学会了王车易位、吃过路兵和兵的升变。'],
+  text: ['You can castle, capture en passant and turn a pawn into a queen that wins the game.', 'Ya sabes enrocar, capturar al paso y convertir un peón en una dama que gana la partida.', '你学会了王车易位、吃过路兵，还能让兵变成后并赢下对局。'],
   onward: { path: '/training/rules', label: ['Special rules', 'Reglas especiales', '特殊规则'] }
  },
  rules: {

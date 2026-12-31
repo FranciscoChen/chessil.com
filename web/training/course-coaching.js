@@ -118,11 +118,14 @@ Object.assign(lessons, {
  ],
  'special-en-passant': [
   ['En passant','Captura al paso','吃过路兵'],
-  ['The black pawn just jumped two squares and landed beside yours. Capture it by moving diagonally behind it. You can only do this right away.','El peón negro acaba de avanzar dos casillas y quedó al lado del tuyo. Captúralo moviendo en diagonal, justo detrás de él. Solo puedes hacerlo ahora mismo.','黑兵刚走了两格，停在你的兵旁边。斜着走到它身后就能吃掉它。这个机会只有现在这一步。']
+  ['The black pawn just moved two squares and stopped beside yours. Capture it by moving diagonally behind it. You can only do this right away.','El peón negro acaba de avanzar dos casillas y quedó al lado del tuyo. Captúralo moviendo en diagonal, justo detrás de él. Solo puedes hacerlo ahora mismo.','黑兵刚走了两格，停在你的兵旁边。斜着走到它身后就能吃掉它。这个机会只有现在这一步。']
  ],
  'special-promotion': [
   ['Promotion','Coronación','兵的升变'],
-  ['Your pawn is one step from the last row. Move it there to turn it into a queen.','Tu peón está a un paso de la última fila. Llévalo allí para convertirlo en dama.','你的兵离底线只差一步。走到底线，把它变成后。']
+  ['Your pawn is one step from the last row. Move it there to turn it into a queen.','Tu peón está a un paso de la última fila. Llévalo allí para convertirlo en dama.','你的兵离底线只差一步。走到底线，把它变成后。'],
+  {line:['a7a8q','h7h6'],square:'a8',text:['Your pawn is now a queen, the strongest piece. The black king is stuck at the edge. Enjoy your new queen and give checkmate!','Tu peón ya es una dama, la pieza más fuerte. El rey negro está atrapado en el borde. ¡Disfruta de tu nueva dama y da jaque mate!','你的兵变成了后，也就是最强的棋子。黑王被困在棋盘边上。用你的新后将杀吧！']},
+  {line:['a7a8q','h7h6','a8h8'],square:'h8',text:['Checkmate! One small pawn became a queen and won the game. That is why promoting a pawn is so strong.','¡Jaque mate! Un pequeño peón se convirtió en dama y ganó la partida. Por eso coronar un peón es tan fuerte.','将杀！一个小兵变成后，赢下了整盘棋。这就是兵升变的威力。']},
+  {line:['a7a8q','h7h6','a8h1'],square:'h1',text:['Checkmate from the other side of the board! A moment ago this queen was only a pawn. That is why promoting a pawn is so strong.','¡Jaque mate desde el otro lado del tablero! Hace un momento esta dama era solo un peón. Por eso coronar un peón es tan fuerte.','从棋盘另一头将杀！刚才这个后还只是一个小兵。这就是兵升变的威力。']}
  ]
 });
 

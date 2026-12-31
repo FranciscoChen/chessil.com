@@ -236,7 +236,8 @@ async function turn(){
 }
 function attempt(move){
  if(busy||ended||awaiting||fen.split(' ')[1]!==side||!mg(fen).includes(move)){view.acknowledge();return;}
- if(lesson.mode==='guided'&&move!==lesson.moves[moves.length]){view.acknowledge();if(hintsEnabled())cueMove(lesson.moves[moves.length]);return;}
+ // Any checkmate is a right answer.
+ if(lesson.mode==='guided'&&move!==lesson.moves[moves.length]&&ChessilPosition.outcome(ucifen(move,fen,boardgen(fen),{}).f)?.reason!=='Checkmate'){view.acknowledge();if(hintsEnabled())cueMove(lesson.moves[moves.length]);return;}
  apply(move);
  if(!['guided','free'].includes(lesson.mode)&&terminal())return;
  turn();

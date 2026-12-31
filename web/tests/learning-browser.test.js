@@ -31,6 +31,7 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
   await page.waitForFunction(id=>ChessilLearning.snapshot().lesson==='special-'+id,{},id);await ack();await move(m);
   if(id==='castle-attacked'){await ack();await move('e1g1');await ack();}
   if(id==='promotion'&&!(await snapshot()).moves.length){await page.screenshot({path:'/tmp/special-promotion.png'});await page.click('.promotion-choices button');}
+  if(id==='promotion'){await ack();await move('a8h1');await ack();}
  }
  await page.waitForSelector('.ui-result-dialog[open] .learning-confetti');assert.equal(await page.$eval('#result-title',el=>el.textContent),'Special moves complete!');
  });
