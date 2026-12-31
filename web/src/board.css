@@ -10,7 +10,7 @@
  * viewport size needs no JavaScript layout or cached square measurements. */
 .cg-wrap,cg-container { display:block;position:absolute;inset:0;width:100%;height:100%; }
 cg-container { left:0;top:0;transform:none; }
-cg-board { display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;outline:none;cursor:default; }
+cg-board { display:block;position:absolute;inset:0;contain:layout style;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;outline:none;cursor:default; }
 /* A native outline can invalidate the whole board when a transformed child
  * moves. A static focus border preserves the same keyboard cue independently. */
 cg-board:focus-visible { outline:none; }
@@ -22,14 +22,20 @@ cg-board piece.dragging { z-index:5;will-change:transform;transition:none; }
 cg-board.is-dragging { cursor:grabbing; }
 cg-board square { z-index:1; }
 cg-board square.last-move { background:var(--last-square,#e9b45b55);box-shadow:inset 0 0 0 1px #ffffff14; }
-/* The last-move color runs across the squares in between, one after another. */
-cg-board square.move-trail { background:var(--last-square,#e9b45b55);opacity:0;animation:board-move-trail .65s linear calc(var(--trail-step)*60ms); }
-@keyframes board-move-trail { 0%,30% { opacity:1; } 100% { opacity:0; } }
+/* The last-move color runs across the squares in between; board.js times the fade. */
+cg-board square.move-trail { background:var(--last-square,#e9b45b55);opacity:0; }
+/* Whatever moves on a playable board keeps its own layer: a move only shifts
+ * layers and never paints the board, its squares or its pieces again. */
+cg-board[role="application"] :is(piece,square.last-move,.board-cue-turn) { will-change:transform; }
+cg-board[role="application"] square.move-trail { will-change:transform,opacity; }
 cg-board square.selected { background:var(--selected-square,#86c5e566); }
 cg-board square.move-dest { z-index:3;background:radial-gradient(circle,var(--hint-square,#183d4877) 0 16%,transparent 18%); }
 cg-board square.capture-dest { background:radial-gradient(circle,transparent 0 59%,var(--hint-square,#183d4877) 61% 69%,transparent 71%); }
 cg-board square.hover-square { z-index:4;background:var(--hint-square,#183d4877);box-shadow:inset 0 0 0 3px var(--board-hover-border,#e7835a); }
 cg-board square.ui-highlight { z-index:4; }
+/* The shared cue's closing outline, scaled here: a scale is never repainted. */
+cg-board square.ui-highlight::after { outline:0;border:2px solid #fff;animation-name:board-highlight-contract; }
+@keyframes board-highlight-contract { 0% { transform:scale(2.1);opacity:0; } 20% { opacity:.85; } 75% { transform:none;opacity:1; } 100% { transform:none;opacity:0; } }
 cg-board square.current-premove { background:#788ce766;box-shadow:inset 0 0 0 2px #788ce7; }
 cg-board square.keyboard-square { display:none;z-index:4;box-shadow:inset 0 0 0 3px var(--link); }
 cg-board:focus-visible square.keyboard-square { display:block; }

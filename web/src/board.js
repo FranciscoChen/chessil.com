@@ -6,10 +6,10 @@ window.ChessilBoard = class ChessilBoard {
  constructor(root,{state,submit,cancelPremove,readOnly=false,showContext=true}) {
   this.root=root;this.state=state;this.submit=submit;this.cancelPremove=cancelPremove;
   this.pieces=new Map();this.position={};this.selected=null;this.keyboardMode=false;this.gesture=null;this.active='e2';
-  this.orientation='w';this.pending=null;this.lastMove='';this.premove='';this.hover=null;this.guidance=null;this.overlay=new Map();this.trail=[];
+  this.orientation='w';this.pending=null;this.lastMove='';this.premove='';this.hover=null;this.guidance=null;this.overlay=new Map();this.trail=[];this.slides=new Map();this.pace=1;
   this.showContext=showContext;
   this.abort=new AbortController();const options={signal:this.abort.signal};
-  const settle=()=>{this.cancel();for(const piece of this.pieces.values())piece.getAnimations().forEach(animation=>animation.cancel());};document.addEventListener('chessil:preferences',settle,options);
+  const settle=()=>{this.cancel();for(const piece of [...this.slides.keys()])this.settle(piece);};document.addEventListener('chessil:preferences',settle,options);
   if(readOnly){
    root.setAttribute('aria-hidden','true');
    return;
@@ -38,7 +38,7 @@ window.ChessilBoard = class ChessilBoard {
  setOrientation(side) {
   if(!['w','b'].includes(side)||this.orientation===side)return;
   this.cancel();this.clearTrail();this.orientation=side;this.syncContext();this.drawArrows();
-  for(const [square,element] of this.pieces){element.getAnimations().forEach(animation=>animation.cancel());element.style.transform=this.transform(square);}
+  for(const [square,element] of this.pieces){this.settle(element);element.style.transform=this.transform(square);}
   this.drawOverlays();
   if(this.announcement)this.syncOrientationControls();
   this.root.dispatchEvent(new CustomEvent('chessil:orientation',{detail:{side}}));
@@ -105,7 +105,7 @@ window.ChessilBoard = class ChessilBoard {
   if(this.position[square]?.c!==this.state().side){this.clear();this.cancelPremove();return;}
   const same=this.selected===square;this.select(square);
   this.gesture={from:square,pointer:event.pointerId,x:event.clientX,y:event.clientY,moved:false,same,rect,element:this.pieces.get(square)};
-  this.gesture.element.getAnimations().forEach(animation=>animation.cancel());
+  this.settle(this.gesture.element);
   this.gesture.element.classList.add('dragging');
   this.root.setPointerCapture(event.pointerId);
  }
@@ -159,7 +159,7 @@ window.ChessilBoard = class ChessilBoard {
   const changes=[];this.preview={move,changes};
   const change=(square,target)=>{const element=this.pieces.get(square);if(!element)return;
    changes.push({element,transform:this.transform(square),visibility:element.style.visibility});
-   element.getAnimations().forEach(animation=>animation.cancel());
+   this.settle(element);
    if(target)element.style.transform=this.transform(target);else element.style.visibility='hidden';
   };
   change(to);change(from,to);
@@ -223,12 +223,10 @@ window.ChessilBoard = class ChessilBoard {
   const cue=this.context;cue.hidden=!['w','b'].includes(turn);cue.dataset.side=turn||'';cue.dataset.edge=turn===this.orientation?'bottom':'top';cue.setAttribute('aria-label',turn==='b'?'Black to move':'White to move');
  }
  drawOverlays() {
-  const wanted=new Set(),fragment=document.createDocumentFragment();
+  const wanted=new Map(),fragment=document.createDocumentFragment();
   const add=(square,type)=>{
    if(!/^[a-h][1-8]$/.test(square || ''))return;
-   const key=type+':'+square;wanted.add(key);let node=this.overlay.get(key);
-   if(!node){node=document.createElement('square');node.className=type;node.dataset.square=square;if(type==='threat-mark')node.innerHTML=ChessilIcons.svg('threat');this.overlay.set(key,node);fragment.append(node);}
-   const transform=this.transform(square);if(node.style.transform!==transform)node.style.transform=transform;
+   wanted.set(type+':'+square,[square,type]);
   };
   if(this.checkedKing&&window.ChessilPreferences?.get().checkIndicator!==false)add(this.checkedKing,'king-in-check');
   for(const square of this.guideSquares||[])add(square,'guide-area ui-highlight');
@@ -246,9 +244,20 @@ window.ChessilBoard = class ChessilBoard {
   for(const move of [this.premove,this.pending])if(move){add(move.slice(0,2),'current-premove');add(move.slice(2,4),'current-premove');}
   add(this.active,'keyboard-square');
   if(this.hover)add(this.hover,'hover-square');
-  for(const [key,node] of this.overlay)if(!wanted.has(key)){node.remove();this.overlay.delete(key);}
+  // A cue that moves keeps its element, so nothing is laid out or painted again.
+  const spare=new Map();for(const [key,node] of this.overlay)if(!wanted.has(key)){this.overlay.delete(key);spare.set(node.className,[...spare.get(node.className)||[],node]);}
+  for(const [key,[square,type]] of wanted){
+   let node=this.overlay.get(key)||spare.get(type)?.shift();
+   if(!node){node=document.createElement('square');node.className=type;if(type==='threat-mark')node.innerHTML=ChessilIcons.svg('threat');fragment.append(node);}
+   if(node.dataset.square!==square)node.dataset.square=square;
+   this.overlay.set(key,node);
+   const transform=this.transform(square);if(node.style.transform!==transform)node.style.transform=transform;
+  }
+  for(const nodes of spare.values())for(const node of nodes)node.remove();
   if(fragment.childNodes.length)this.root.append(fragment);
  }
+ // Slides are tracked here: asking an element for its animations recalculates styles.
+ settle(piece){this.slides.get(piece)?.cancel();this.slides.delete(piece);}
  // The squares a move passes over, in order. A knight takes either side of its L.
  path(move){
   const [x,y,tx,ty]=[...move.slice(0,4)].map((c,i)=>i%2?Number(c):c.charCodeAt(0)-96),dx=tx-x,dy=ty-y,a=Math.abs(dx),b=Math.abs(dy),sx=Math.sign(dx),sy=Math.sign(dy);
@@ -257,13 +266,17 @@ window.ChessilBoard = class ChessilBoard {
   else for(let i=1;i<Math.max(a,b);i++)steps.push([sx,sy]);
   let file=x,rank=y;return steps.map(([stepX,stepY])=>{file+=stepX;rank+=stepY;return String.fromCharCode(96+file)+rank;});
  }
- clearTrail(){for(const node of this.trail)node.remove();this.trail=[];}
+ clearTrail(){for(const node of this.trail)node.fade?.cancel();}
+ // Six squares at most, kept for the next move. They share one clock, whatever
+ // the distance: each lights up in turn and all end together, sooner in faster games.
  drawTrail(move){
-  const nodes=this.path(move).map((square,index)=>{
-   const node=document.createElement('square');node.className='move-trail';node.dataset.square=square;node.style.transform=this.transform(square);node.style.setProperty('--trail-step',index);
-   node.onanimationend=()=>{node.remove();this.trail=this.trail.filter(other=>other!==node);};return node;
+  const squares=this.path(move),duration=240*this.pace;
+  squares.forEach((square,index)=>{
+   let node=this.trail[index];if(!node){node=this.trail[index]=document.createElement('square');node.className='move-trail';this.root.append(node);}
+   node.dataset.square=square;node.style.transform=this.transform(square);node.fade?.cancel();
+   const lit=.4*index/squares.length;
+   node.fade=node.animate([{opacity:0},{opacity:0,offset:lit},{opacity:.5,offset:lit},{opacity:0,offset:lit+.6},{opacity:0}],duration);
   });
-  this.trail.push(...nodes);this.root.append(...nodes);
  }
  acknowledge(move=''){this.restorePreview();clearTimeout(this.pendingTimer);this.pending=null;this.premove=move;this.drawOverlays();}
  render(board,move='',animate=false) {
@@ -273,8 +286,8 @@ window.ChessilBoard = class ChessilBoard {
   const previous=this.position,relocated=new Map(),origins=new Map();
   const relocate=(from,to)=>{const element=this.pieces.get(from);if(!element)return;
    // Only an interrupted moving piece needs a computed style sample.
-   const animations=element.getAnimations();origins.set(to,animations.length?getComputedStyle(element).transform:this.transform(from));
-   animations.forEach(animation=>animation.cancel());relocated.set(to,element);this.pieces.delete(from);};
+   origins.set(to,this.slides.has(element)?getComputedStyle(element).transform:this.transform(from));
+   this.settle(element);relocated.set(to,element);this.pieces.delete(from);};
   // Move the actual element; the same path handles promotions, EP and castling.
   if(move && animate) {
    const from=move.slice(0,2),to=move.slice(2,4),piece=this.pieces.get(from);
@@ -288,16 +301,16 @@ window.ChessilBoard = class ChessilBoard {
    }
   }
   const duration=animate && !dropped?ChessilPreferences.duration():0;
-  for(const [square,element] of this.pieces)if(!next[square] || relocated.has(square) || previous[square]?.p!==next[square].p || previous[square]?.c!==next[square].c){element.remove();this.pieces.delete(square);}
+  for(const [square,element] of this.pieces)if(!next[square] || relocated.has(square) || previous[square]?.p!==next[square].p || previous[square]?.c!==next[square].c){this.settle(element);element.remove();this.pieces.delete(square);}
   for(const [square,piece] of Object.entries(next)) {
    let element=relocated.get(square) || this.pieces.get(square),created=!element;
    if(created){element=document.createElement('piece');this.root.append(element);}
    const moved=relocated.has(square),changed=created || moved || previous[square]?.p!==piece.p || previous[square]?.c!==piece.c;
    if(!changed)continue;
-   element.getAnimations().forEach(animation=>animation.cancel());
-   element.className=(piece.c==='w'?'white':'black')+' '+({p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'}[piece.p]);
-   element.dataset.square=square;element.setAttribute('aria-hidden','true');const target=this.transform(square);element.style.transform=target;this.pieces.set(square,element);
-   if(duration && moved)element.animate([{transform:origins.get(square)},{transform:target}],{duration,easing:'cubic-bezier(.22,.65,.3,1)'});
+   this.settle(element);
+   const name=(piece.c==='w'?'white':'black')+' '+({p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'}[piece.p]);if(element.className!==name)element.className=name;
+   element.dataset.square=square;if(created)element.setAttribute('aria-hidden','true');const target=this.transform(square);element.style.transform=target;this.pieces.set(square,element);
+   if(duration && moved){const slide=element.animate([{transform:origins.get(square)},{transform:target}],{duration,easing:'cubic-bezier(.22,.65,.3,1)'});this.slides.set(element,slide);slide.onfinish=()=>this.slides.delete(element);}
   }
   this.checkedKing=null;const checkSide=this.positionTurn||this.state().turn||this.state().fen?.split(' ')[1];if(['w','b'].includes(checkSide)&&Object.values(next).filter(p=>p.p==='k').length===2){let flat='';for(let rank=8;rank>=1;rank--)for(const file of 'abcdefgh'){const p=next[file+rank];flat+=p?(p.c==='w'?p.p.toUpperCase():p.p):' ';}if(ic(flat,checkSide))this.checkedKing=Object.keys(next).find(s=>next[s].p==='k'&&next[s].c===checkSide);}
   this.position=next;this.lastMove=move || '';this.syncContext();this.drawOverlays();
@@ -306,5 +319,5 @@ window.ChessilBoard = class ChessilBoard {
   if(!move || !animate)this.clearTrail();else queueMicrotask(()=>{if(this.position===next && this.lastMove===move)this.drawTrail(move);});
   if(move && this.announcement)this.announcement.textContent=move.slice(0,2)+' → '+move.slice(2,4);
  }
- destroy(){this.position={};this.clearTrail();this.restorePreview();this.abort.abort();this.cancel(false);clearTimeout(this.pendingTimer);this.promotion?.close();this.announcement?.remove();this.context?.remove();this.arrowLayer?.remove();for(const element of this.pieces.values()){element.getAnimations().forEach(animation=>animation.cancel());element.remove();}for(const element of this.overlay.values())element.remove();this.pieces.clear();this.overlay.clear();}
+ destroy(){this.position={};this.clearTrail();this.restorePreview();this.abort.abort();this.cancel(false);clearTimeout(this.pendingTimer);this.promotion?.close();this.announcement?.remove();this.context?.remove();this.arrowLayer?.remove();for(const element of this.pieces.values()){this.settle(element);element.remove();}for(const element of [...this.overlay.values(),...this.trail])element.remove();this.pieces.clear();this.overlay.clear();}
 };

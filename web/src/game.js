@@ -169,6 +169,9 @@ async function roundstart() {
   state:()=>({fen,moves,turn,side:playerside,watcher,finished:gamefinished,connected:gameConnectionReady && a1ti===uci.length}),
   submit:move=>sendGameMessage((turn===playerside?'m':'p')+move),cancelPremove:()=>sendGameMessage('p')
  });
+ // Expected minutes per side: bullet halves the move trail, ten minutes keep it whole.
+ const [minutes,increment]=setup.dataset.timeControl.split('+').map(Number);
+ boardView.pace=Math.min(1,.45+(minutes+(increment||0)*2/3)*.055);
  const wrap=boardView.root.closest('.cg-wrap');
  const seats=[...document.querySelectorAll('.game-player')];
  function orientSeats(side){
