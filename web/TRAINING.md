@@ -70,8 +70,8 @@ alternatives, checked independently against the shared move generator.
 pages (`training/tactics`, forks, trades…) use the same board and are always a mix
 of their level. `ui/puzzle-types.js` names every type; a puzzle's type is the first
 of those it carries. `ui/puzzles.js` places the shared board, history and actions.
-On training pages the shared Engine card is present: every puzzle
-starts with the engine stopped and its plan off.
+On training pages the shared Engine card is present: the engine
+and its plan are off until the player turns them on.
 `src/puzzles.js` uses the native board and rules, including promotions and alternative mates in
 one. The export FEN precedes the opponent's setup move: apply that first move,
 then orient to the solving side. Solutions and replies run entirely locally.

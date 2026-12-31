@@ -172,10 +172,9 @@ async function bestMove(fen,history){
  try{return await engine.bestMove(fen,options);}finally{if(engineReady)queuePosition();}
 }
 window.ChessilAnalysis={bestMove,
- // Every puzzle starts with the engine stopped and its plan off.
+ // Puzzles leave the engine and its plan off until the player turns them on.
  puzzle(side){
-  open(false);perspective=$('perspective').value=side;pagePlan=false;
-  if(engineReady||engineLoading)stopEngine('');
+  open(false);perspective=$('perspective').value=side;
   renderDetails();
  },
  async bookMove(fen,ply){const {moves}=await bookView.book.lookup(fen,ply);return moves.length?moves.reduce((best,move)=>move[2]>best[2]?move:best)[0]:null;}};
