@@ -179,7 +179,7 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
  await open();assert.equal(await page.$eval('#puzzle-app',el=>el.dataset.level),'intermediate');assert.equal(await page.$('main select#puzzle-type,main progress#puzzle-progress,#puzzle-rating'),null);
  assert.equal(await pressed('engine-toggle'),'false');assert.equal(await pressed('plan-toggle'),'false');assert.equal(await page.$eval('#analysis-book-panel',el=>el.hidden),true);
  assert.ok(await page.evaluate(()=>{const board=document.querySelector('.round__app cg-board').getBoundingClientRect(),actions=document.querySelector('.puzzle-actions').getBoundingClientRect();return actions.left>=board.right&&actions.bottom<=innerHeight;}));
- assert.equal(await page.$eval('#puzzle-next',el=>el.getAttribute('aria-pressed')),'true');
+ 
  await page.setViewport({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);});
  await t.test('the training page leads to every lesson and every lesson leads back',async()=>{
   for(const lang of ['en','es','zh'])for(const width of [1200,320]){await page.setViewport({width,height:900});await page.goto(fixture.url+'/'+lang+'/training',{waitUntil:'networkidle0'});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}

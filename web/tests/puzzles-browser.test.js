@@ -23,11 +23,9 @@ test('puzzles solve locally, refill below 12, persist and survive offline play i
  const ready=()=>page.waitForFunction(()=>!document.querySelector('#puzzle-solution').disabled);
  const solve=async()=>{await ready();for(const m of ['e6e7','b3c1','h6c1']){await ready();await page.evaluate(m=>ChessilStudy.play(m),m);}await page.waitForFunction(()=>document.querySelector('#puzzle-status').textContent.startsWith('Solved'));};
  await status('Solved with a hint');assert.equal(await page.$('.ui-result-dialog[open]'),null);
- // Next is on: every solved puzzle leads to the next one.
- for(let i=0;i<2;i++)await solve();assert.equal(calls.length,1);await solve();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('chessil.puzzles.v1.fork')).items.length===28);assert.equal(calls.length,2);assert.equal(calls[1].searchParams.get('exclude').split(',').length,16);
- await page.setOfflineMode(true);for(let i=0;i<5;i++)await solve();await ready();await page.click('#puzzle-hint');await page.waitForSelector('square.guide-source');await page.click('#puzzle-next');await page.click('#puzzle-solution');await status('Here is the solution');
- // Next is off: the finished puzzle stays; turning it on moves on.
- await new Promise(r=>setTimeout(r,2300));assert.equal(await page.$$eval('moves-list move-entry',els=>els.length),6);await page.click('#puzzle-next');await ready();assert.equal(await page.$eval('#puzzle-next',e=>e.getAttribute('aria-pressed')),'true');assert.equal(calls.length,2);
+ // Every solved puzzle leads to the next one; Skip moves on at once.
+ await solve();await ready();await page.click('#puzzle-skip');assert.equal(calls.length,1);await page.click('#puzzle-skip');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('chessil.puzzles.v1.fork')).items.length===28);assert.equal(calls.length,2);assert.equal(calls[1].searchParams.get('exclude').split(',').length,16);
+ await page.setOfflineMode(true);for(let i=0;i<5;i++)await page.click('#puzzle-skip');await ready();await page.click('#puzzle-hint');await page.waitForSelector('square.guide-source');await page.click('#puzzle-solution');await status('Here is the solution');await ready();assert.equal(calls.length,2);
  await page.setOfflineMode(false);await page.reload({waitUntil:'networkidle0'});await ready();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('chessil.puzzles.v1.fork')).items.length),22);
  const choose=async type=>{await page.goto('http://127.0.0.1:'+server.address().port+'/puzzles?type='+type,{waitUntil:'networkidle0'});await page.waitForFunction(()=>!document.querySelector('#puzzle-hint').disabled);};
  // Switch both ways while most pieces remain unchanged: each piece must move
@@ -40,10 +38,9 @@ test('puzzles solve locally, refill below 12, persist and survive offline play i
  // unplayed solution moves. Navigation supports the game's keyboard shortcuts.
  await page.click('#rw');assert.equal(await page.$eval('#puzzle-hint',e=>e.disabled),true);assert.equal(await page.$eval('moves-list',e=>e.querySelectorAll('move-entry').length),1);
  await page.keyboard.press('End');assert.equal(await page.$eval('#puzzle-hint',e=>e.disabled),false);
- await page.click('#puzzle-next');await page.click('#puzzle-solution');assert.equal(await page.$eval('moves-list',e=>e.querySelectorAll('move-entry').length),2);
+ await page.click('#puzzle-solution');assert.equal(await page.$eval('moves-list',e=>e.querySelectorAll('move-entry').length),2);
  await page.waitForFunction(()=>document.querySelector('moves-list').querySelectorAll('move-entry').length===3);
  await status('Here is the solution');
- await page.click('#sb');assert.equal(await page.$eval('move-entry.a1t',e=>e.getAttribute('ply')),'5');await page.click('move-entry[ply="2"]');assert.equal(await page.$eval('move-entry.a1t',e=>e.getAttribute('ply')),'2');await page.keyboard.press('End');assert.equal(await page.$eval('move-entry.a1t',e=>e.getAttribute('ply')),'6');
  await page.setViewport({width:390,height:844});await page.screenshot({path:'/tmp/chessil-puzzles-mobile.png'});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  const size=await page.$eval('cg-board',e=>e.getBoundingClientRect().width);assert.ok(size>300);// Existing lesson boards also reposition stationary pieces when switching
  // from a white repertoire to a black repertoire and back.

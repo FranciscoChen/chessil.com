@@ -4,13 +4,13 @@ const {types,groups}=require('./puzzle-types');
 const locales=['en','es','zh'];
 const copy={
  en:{title:'Puzzles',intro:'Choose what to practise, or play a mix.',mix:'Mix',about:'A bit of everything. Each puzzle tells you what to look for.',start:'Play the mix',about4:['Win material with one strong move.','Remove, distract or trap what holds the position.','End the game on the spot.','Few pieces, exact moves.'],
-  tactics:'Tactics',advanced:'Advanced tactics',hint:'Hint',restart:'Restart',solution:'Solution',next:'Next',board:'Board',
+  tactics:'Tactics',advanced:'Advanced tactics',hint:'Hint',restart:'Restart',solution:'Solution',skip:'Skip',board:'Board',
   text:{right:'Correct.',wrong:'Try another move.',solved:'Solved',hinted:'Solved with a hint',shown:'Here is the solution',loading:'Loading…',none:'Nothing to play here right now.',failed:'Could not load. Reconnect and retry.',reload:'Retry loading'}},
  es:{title:'Problemas',intro:'Elige qué practicar o juega una mezcla.',mix:'Mezcla',about:'Un poco de todo. Cada problema te dice qué buscar.',start:'Jugar la mezcla',about4:['Gana material con una jugada fuerte.','Elimina, distrae o atrapa lo que sostiene la posición.','Termina la partida en el acto.','Pocas piezas, jugadas exactas.'],
-  tactics:'Táctica',advanced:'Táctica avanzada',hint:'Pista',restart:'Reiniciar',solution:'Solución',next:'Siguiente',board:'Tablero',
+  tactics:'Táctica',advanced:'Táctica avanzada',hint:'Pista',restart:'Reiniciar',solution:'Solución',skip:'Saltar',board:'Tablero',
   text:{right:'Correcto.',wrong:'Prueba otra jugada.',solved:'Resuelto',hinted:'Resuelto con una pista',shown:'Esta es la solución',loading:'Cargando…',none:'Ahora mismo no hay nada que jugar aquí.',failed:'No se pudo cargar. Vuelve a conectarte y reintenta.',reload:'Reintentar carga'}},
  zh:{title:'习题',intro:'选择想练习的类型，或者混合练习。',mix:'混合',about:'各种类型都有。每道题都会告诉你该找什么。',start:'开始混合练习',about4:['用一步强着赢得子力。','消除、引开或困住防守棋子。','当场结束对局。','棋子不多，着法要准。'],
-  tactics:'战术',advanced:'高级战术',hint:'提示',restart:'重新开始',solution:'答案',next:'下一题',board:'棋盘',
+  tactics:'战术',advanced:'高级战术',hint:'提示',restart:'重新开始',solution:'答案',skip:'跳过',board:'棋盘',
   text:{right:'正确。',wrong:'换一步试试。',solved:'已解出',hinted:'借助提示解出',shown:'答案如下',loading:'加载中…',none:'这里暂时没有习题。',failed:'无法加载，请重新连接后再试。',reload:'重新加载'}}
 };
 // Beginner lessons: one idea each, its name and what to look for, with easy puzzles of that kind only.
@@ -37,12 +37,12 @@ const data=value=>JSON.stringify(value).replace(/&/g,'&amp;').replace(/"/g,'&quo
 function board(lang,{level='',theme='mixed',type='',title,idea='',back}){
  const t=copy[lang],locale=locales.indexOf(lang);
  const names=Object.fromEntries(Object.entries(types).map(([id,texts])=>[id,texts.map(text=>text[locale])]));
- const action=(id,label,path)=>`<button type="button" id="puzzle-${id}" class="puzzle-action"${id==='next'?'':' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${label}</span></button>`;
+ const action=(id,label,path)=>`<button type="button" id="puzzle-${id}" class="puzzle-action" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${label}</span></button>`;
  return `<main id="main-content" class="game-shell"><div id="puzzle-app" class="round__app" data-level="${level}" data-theme="${theme}" data-type="${type}" data-types="${data(names)}" data-copy="${data(t.text)}">
  <header class="puzzle-heading">${back}<h1 id="puzzle-title">${title}</h1><p id="puzzle-idea">${idea}</p></header>
  <div class="round__app__board"><div class="cg-wrap"><cg-container><cg-board aria-label="${t.board}"></cg-board>${coordinates()}</cg-container></div></div>
  ${historyRail(lang)}
- <div class="study-actions"><p id="puzzle-status" role="status" aria-live="polite"></p><button type="button" id="puzzle-reload" class="ui-button" hidden>${t.text.reload}</button><div class="puzzle-actions">${action('hint',t.hint,'M9 18h6m-5 3h4M9 15c0-2-4-3.5-4-7a7 7 0 0 1 14 0c0 3.5-4 5-4 7H9z')}${action('restart',t.restart,'M3 11a9 9 0 1 1 2 6M3 4v7h7')}${action('solution',t.solution,'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0')}${action('next',t.next,'M4 12h15m-6-6 6 6-6 6')}</div></div>
+ <div class="study-actions"><p id="puzzle-status" role="status" aria-live="polite"></p><button type="button" id="puzzle-reload" class="ui-button" hidden>${t.text.reload}</button><div class="puzzle-actions">${action('hint',t.hint,'M9 18h6m-5 3h4M9 15c0-2-4-3.5-4-7a7 7 0 0 1 14 0c0 3.5-4 5-4 7H9z')}${action('restart',t.restart,'M3 11a9 9 0 1 1 2 6M3 4v7h7')}${action('solution',t.solution,'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0')}${action('skip',t.skip,'M5 5l9 7-9 7zM19 5v14')}</div></div>
  </div></main>`;
 }
 exports.training=(lang,level)=>{
