@@ -23,8 +23,7 @@ const levels=[[
  ['openings','rnbqkb1r/pppp1ppp/4pn2/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3','g2g3 g1f3',{en:['Openings','Rehearse your first moves.'],es:['Aperturas','Practica tus primeras jugadas.'],zh:['开局','练习最初的几步棋。']}]
 ],[
  ['tactics?level=advanced','r6k/pp2r2p/4Rp1Q/3p4/8/1N1P2b1/PqP3PP/7K w - - 0 25','e6e7',{en:['Advanced tactics','Harder puzzles of every other kind.'],es:['Táctica avanzada','Problemas más difíciles de todo tipo.'],zh:['高级战术','其他各类更难的习题。']}],
- ['endgames#level-3',start('endgame-rook-2v1'),'',{en:['Winning endgames','Convert won positions from real games.'],es:['Finales ganados','Convierte posiciones ganadas de partidas reales.'],zh:['必胜残局','把真实对局中的胜势变成胜利。']}],
- ['strategy?lesson=strategy-az-king-target','r1bq1r1k/pp2bpp1/2n1p2p/3pP2n/3P3P/2PB1N2/P4PP1/R1BQK2R w KQ - 0 12','g2g4 d3h7',{en:['Advanced strategy','AlphaZero’s ideas, one position at a time.'],es:['Estrategia avanzada','Las ideas de AlphaZero, posición a posición.'],zh:['高级战略','逐个局面学习 AlphaZero 的思路。']}]
+ ['endgames#level-3',start('endgame-rook-2v1'),'',{en:['Winning endgames','Convert won positions from real games.'],es:['Finales ganados','Convierte posiciones ganadas de partidas reales.'],zh:['必胜残局','把真实对局中的胜势变成胜利。']}]
 ]];
 const board=(fen,arrows)=>`<span class="practice-board"><cg-board aria-hidden="true" data-preview-fen="${fen}" data-preview-arrows="${arrows}"></cg-board></span>`;
 exports.render=lang=>{

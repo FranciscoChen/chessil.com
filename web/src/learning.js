@@ -63,8 +63,8 @@ async function search(playMove=false,searchmoves=[],skill){
  clearEngineFailure();
  const position=fen,token=generation;
  const options={
-  history:lesson.history?[...lesson.history,...moves]:moves.slice(),
-  startFen:lesson.history?null:start,
+  history:moves.slice(),
+  startFen:start,
   multiPV:1,nodes:1000000000,movetime:700,searchmoves,skill
  };
  const instance=await getEngine();
@@ -166,7 +166,7 @@ function select(item,{restart=false,fresh=!restart}={}){
   if(engine===instance&&!instance.closed)instance.worker.postMessage('ucinewgame');
  }).catch(()=>{});
  generation++;retryEngine=null;hintRequest=null;view.cancel();view.acknowledge();clearGuide();ChessilResult.close();lesson=item;teachingDefense=item.id==='endgame-lucena';if(fresh)start=position(item);fen=item.setup?.fen||start;side=item.side||fen.split(' ')[1];moves=[];counts=new Map();remember();busy=false;ended=false;awaiting=null;seenCues=new Set();lastResult=null;$('result').hidden=true;$('reconnect').hidden=true;
- view.setOrientation(side);paint();$('title').textContent=title(item);$('mobile-title').textContent=title(item);$('source').textContent=item.source||'';status('');library();const url=new URL(location.href);url.searchParams.set('lesson',item.id);history.replaceState(null,'',url);
+ view.setOrientation(side);paint();$('title').textContent=title(item);$('mobile-title').textContent=title(item);status('');library();const url=new URL(location.href);url.searchParams.set('lesson',item.id);history.replaceState(null,'',url);
  // Warm up only lessons that need search. An idle engine survives lesson changes.
  if(item.mode!=='guided'&&item.mode!=='free')getEngine().catch(()=>{});
  const introduce=()=>restart?turn():callout(focus(),intro(item)||title(item),{ack:turn});

@@ -85,13 +85,13 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
  assert.equal((await defences()).length,1);assert.match(await page.evaluate(()=>trainingSearches.at(-1)),/movetime 700$/);
  });
  await t.test('Retry from the result immediately restores board input',async()=>{
- await load('strategy','strategy-az-h-file-trap');await ack();await move('h4g5');await move('c2h7');await ack();
+ await load('strategy','strategy-net-remove-defender');await ack();await move('d5f6');await ack();await move('d3h7');await ack();
  await page.waitForSelector('.ui-result-dialog[open]');await page.click('.ui-result-dialog .ui-secondary');
  await page.waitForFunction(()=>!ChessilLearning.snapshot().busy);
  assert.equal((await snapshot()).awaiting,false);
  assert.equal((await snapshot()).moves.length,0);
- await move('h4g5');
- assert.deepEqual((await snapshot()).moves,['h4g5','f6d5']);
+ await move('d5f6');
+ assert.deepEqual((await snapshot()).moves,['d5f6','e7f6']);
  });
  await t.test('Restart ignores a stale opponent reply and Retry engine resumes the same position',async()=>{
  await load('endgames','endgame-lucena');await ack();
@@ -130,38 +130,29 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
  if((await snapshot()).awaiting)await ack();await page.waitForSelector('.ui-result-dialog[open]');assert.equal(await page.$eval('.ui-result-dialog',el=>el.dataset.outcome),'draw');assert.equal(await page.$eval('.ui-result-dialog .ui-primary',el=>el.disabled),true);
  });
  await t.test('strategy shows the final coaching note even after a checkmate', async () => {
-  await load('strategy', 'strategy-az-h-file-trap');
-  await page.waitForSelector('.learning-continue');
-  assert.ok(await page.$('square.last-move[data-square="g5"]'));
+  await load('strategy', 'strategy-net-remove-defender');
   await ack();
-  await move('h4g5');
-  assert.deepEqual((await snapshot()).moves, ['h4g5', 'f6d5']);
-  await move('c2h7');
-  assert.match(await page.$eval('.learning-callout', el => el.getAttribute('aria-label')), /rook guards h7/);
+  await move('d5f6');
+  assert.deepEqual((await snapshot()).moves, ['d5f6', 'e7f6']);
+  await ack();
+  await move('d3h7');
+  assert.match(await page.$eval('.learning-callout', el => el.getAttribute('aria-label')), /remove that piece/);
   assert.equal(await page.$('.ui-result-dialog[open]'), null);
   await ack();
   await page.waitForSelector('.ui-result-dialog[open]');
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('chessil.training.v1'))[
-   'strategy-az-h-file-trap'].completed), true);
+   'strategy-net-remove-defender'].completed), true);
  });
- await t.test('mobile Strategy library filters by chapter and loads a Black exercise', async () => {
+ await t.test('mobile Strategy library lists one net, filters it and opens a lesson', async () => {
   await page.setViewport({ width: 390, height: 844 });
-  await page.goto(fixture.url + '/es/training/strategy?lesson=strategy-az-king-target', { waitUntil: 'networkidle0' });
-  await page.waitForFunction(() => window.ChessilLearning?.snapshot().lesson === 'strategy-az-king-target');
-  await page.type('#learning-search', 'planes para atacar');
-  assert.deepEqual(await page.$$eval('.learning-lesson-group', headings => headings.map(el => el.textContent)),
-   ['Planes para atacar al rey']);
-  assert.equal(await page.$$eval('.learning-lesson', buttons => buttons.length), 10);
-  await page.screenshot({ path: '/tmp/strategy-library-mobile.png' });
-  await page.evaluate(() => [...document.querySelectorAll('.learning-lesson')]
-   .find(button => button.textContent.includes('Con negras, rompe contra h3')).click());
-  assert.equal(await page.$eval('cg-board', el => el.dataset.orientation), 'b');
-  await ack();
-  await move('g5g4');
-  await move('e6g4');
-  assert.match(await page.$eval('.learning-callout', el => el.getAttribute('aria-label')), /dama toma el lugar/);
+  await page.goto(fixture.url + '/es/training/strategy?lesson=strategy-net-three-attackers', { waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => window.ChessilLearning?.snapshot().lesson === 'strategy-net-three-attackers');
+  assert.equal(await page.$$eval('.learning-lesson', buttons => buttons.length), 4);
+  await page.type('#learning-search', 'salidas');
+  assert.equal(await page.$$eval('.learning-lesson', buttons => buttons.length), 1);
+  await page.click('.learning-lesson');
+  assert.equal((await snapshot()).lesson, 'strategy-net-close-exits');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-  await page.screenshot({ path: '/tmp/strategy-black-mobile.png' });
  });
  await t.test('mobile library retains the same controls and stays within the viewport',async()=>{await page.setViewport({width:390,height:844});await load('endgames','endgame-philidor');assert.equal(await page.$eval('cg-board',el=>el.dataset.orientation),'b');assert.equal(await page.$$eval('#learning-sidebar',els=>els.length),1);assert.ok(await page.$eval('.learning-mobile-bar .training-back',el=>el.getClientRects().length>0&&el.getAttribute('href')==='/en/training'));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:'/tmp/training-new-mobile.png'});});
  await t.test('openings: the shared cards name the opening, the first book move is recommended and rounds repeat',async()=>{
@@ -182,7 +173,7 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
  await t.test('tactics selects curated levels without duplicating mobile controls',async()=>{await page.goto(fixture.url+'/en/training/tactics',{waitUntil:'networkidle0'});await page.waitForFunction(()=>!document.querySelector('#puzzle-hint').disabled);assert.equal(await page.$eval('#puzzle-app',el=>el.dataset.level),'beginner');assert.ok(await page.evaluate(()=>{const board=document.querySelector('cg-board').getBoundingClientRect(),rail=document.querySelector('#puzzle-sidebar').getBoundingClientRect();return rail.left>=board.right&&Math.abs(rail.top-board.top)<2&&rail.right<=innerWidth;}));assert.deepEqual(await page.$$eval('#puzzle-type option',els=>els.map(el=>el.value)),['discoveredAttack','fork','pin','skewer','mixed']);assert.equal(await page.$eval('#puzzle-type',el=>el.value),'discoveredAttack');await page.select('#puzzle-level','intermediate');await page.waitForFunction(()=>document.querySelector('#puzzle-type option[value="overloading"]'));assert.equal(await page.$('#puzzle-type option[value="fork"]'),null);await page.screenshot({path:'/tmp/training-tactics-desktop.png'});await page.setViewport({width:390,height:844});assert.ok(await page.$eval('#puzzle-level',el=>el.getClientRects().length>0));assert.equal(await page.$$eval('#puzzle-sidebar',els=>els.length),1);await page.screenshot({path:'/tmp/training-tactics-mobile.png'});});
  await t.test('the training page leads to every lesson and every lesson leads back',async()=>{
   for(const lang of ['en','es','zh'])for(const width of [1200,320]){await page.setViewport({width,height:900});await page.goto(fixture.url+'/'+lang+'/training',{waitUntil:'networkidle0'});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
-  const paths=await page.$$eval('.training-home a',links=>links.map(link=>link.pathname+link.search));assert.equal(paths.length,16);
+  const paths=await page.$$eval('.training-home a',links=>links.map(link=>link.pathname+link.search));assert.equal(paths.length,15);
   for(const path of paths){const html=await(await fetch(fixture.url+path)).text();assert.match(html,/class="training-back" href="\/zh\/training"/,path);}
   await page.goto(fixture.url+'/en/training/tactics?level=advanced',{waitUntil:'networkidle0'});assert.equal(await page.$eval('#puzzle-level',el=>el.value),'advanced');
  });

@@ -6,7 +6,7 @@ library rail moves into a modal on mobile; it is never rendered twice.
 
 ## Ownership
 
-- `courses.js`, `course-endgames.js`, `course-strategy.js`, `course-nets.js`: playable concept seeds,
+- `courses.js`, `course-endgames.js`, `course-strategy.js`: playable concept seeds,
   objectives and original coaching. Legacy `curriculum.js` arrays/IDs remain for
   saved progress and `/drills`. The API discovers new IDs recursively.
 - `ui/learning.js`, `src/learning.css`: dense workspace layout.
@@ -16,8 +16,7 @@ library rail moves into a modal on mobile; it is never rendered twice.
 - `src/local-engine.js`: one serial browser Stockfish worker per workspace,
   configured through the global engine/network/hash/thread preferences. Training
   replies and assistance request full strength, MultiPV 1, 700 ms. Searches include
-  the custom starting FEN and move history, or actual startpos history for the
-  AlphaZero game positions. No engine-server work is requested.
+  the custom starting FEN and move history. No engine-server work is requested.
 - `src/chess-outcome.js`: local terminal rules. Server games remain authoritative.
 - `src/results.js`: common outcome dialog for local lessons, puzzles and games.
   A failed lesson cannot enable Continue. Rule demonstrations use Lesson complete,
@@ -67,14 +66,11 @@ Restart repeats the same position; after a win, New position deals another.
 ## Content validation
 
 Except for the lone tutorial pieces, all starting positions have two legal kings, no pre-existing check against the
-nonmoving side, and at least one legal move. Scripted demonstrations and actual
-game histories are replayed by the shared rules in `learning-data.test.js`.
+nonmoving side, and at least one legal move. Scripted demonstrations are replayed by the shared rules in `learning-data.test.js`.
 
 The Lucena and Philidor seeds are standard positions; their outcomes, and the king
-and pawn ending, were checked against the seven-piece Syzygy API. Strategy histories were transcribed and legally replayed from the
-supplied Game Changer PDF: AlphaZero–Stockfish 8, London 2018, Carlsbad, Python
-squeeze and king-attack examples. Explanations are original, not copied book text.
-The PDFs are not application assets and are not included in the build.
+and pawn ending, were checked against the seven-piece Syzygy API. Strategy positions are
+composed and their lines were checked with Stockfish.
 
 Curated tactics use Lichess puzzle popularity >=85, at least 100 plays, at most
 seven plies, and level-appropriate rating ceilings. Theme/level/exclusion filters

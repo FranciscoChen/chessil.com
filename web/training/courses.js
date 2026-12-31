@@ -1,6 +1,6 @@
 'use strict';
 /* Playable concept lessons. Seed FENs and objective metadata are rules-validated.
- * Explanations are original; source references identify ideas and game positions. */
+ * Explanations are original. */
 // Tutorial: meet each piece alone and move it twice, then mate with the queen.
 const tutorial=[
  {id:'piece-rook',mode:'free',fen:'8/8/8/8/3R4/8/8/8 w - - 0 1',side:'w',piece:'r'},
@@ -24,4 +24,4 @@ const rules=[
  {id:'rule-material',mode:'guided',fen:'8/8/4k3/8/3Kp3/8/8/8 w - - 0 1',side:'w',piece:'k',moves:['d4e4']},
  {id:'rule-fifty',mode:'guided',fen:'4k3/7r/8/8/8/8/R7/4K3 w - - 99 100',side:'w',piece:'k',moves:['e1e2']}
 ];
-module.exports={tutorial,handicap:require('./course-handicap'),special,rules,endgames:require('./course-endgames'),strategy:require('./course-strategy')};
+module.exports={tutorial,handicap:require('./course-handicap'),special,rules,endgames:require('./course-endgames')};

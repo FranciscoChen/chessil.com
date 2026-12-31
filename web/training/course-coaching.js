@@ -70,65 +70,6 @@ const lessons = {
 };
 
 Object.assign(lessons, {
- 'strategy-rook-pawn-march': [
-  ['Push the h-pawn', 'Avanza el peón de h', '推进 h 兵'],
-  ['Look at the pawns on d4, d5, e5 and e6. They cannot move straight past each other. That gives White time to push the pawn on h2 toward the black king. Black can still look for play on the other side, where the white pawn on c3 is a target.',
-   'Mira los peones de d4, d5, e5 y e6. Se estorban y no pueden avanzar de frente. Eso da tiempo a las blancas para llevar el peón de h2 hacia el rey negro. Las negras aún pueden buscar juego en el otro lado, donde está el peón blanco de c3.',
-   '看看 d4、d5、e5、e6 的兵。它们彼此挡住，不能直着往前走。白方因此有时间把 h2 的兵推向黑王。黑方仍可在另一翼找机会，那里的 c3 白兵就是一个目标。']
- ],
- 'strategy-provoke-a-target': [
-  ['A knight asks a question', 'El caballo plantea un problema', '用马给黑方出题'],
-  ['AlphaZero jumped from f3 to g5. Notice how close the knight gets to the pawns in front of the black king. The e5 pawn also protects f6, so a white piece that reaches f6 can be hard to chase away.',
-   'AlphaZero saltó de f3 a g5. Fíjate en lo cerca que queda el caballo de los peones que protegen al rey negro. El peón de e5 también protege f6, así que una pieza blanca que llegue allí puede ser difícil de desalojar.',
-   'AlphaZero 把马从 f3 跳到 g5。注意它离黑王前面的兵有多近。e5 的白兵还守着 f6，白子一旦落在 f6，黑方就不容易把它赶走。']
- ],
- 'strategy-restrict-and-reroute': [
-  ['Give the knight a new route', 'Busca otra ruta para el caballo', '给马换条路'],
-  ['Black just moved the h-pawn to h6 to attack the knight. AlphaZero tucked the knight away on h3. That square looks quiet, but it leaves the queen free to go to f3, and the knight can later come back through f4 toward h5.',
-   'Las negras acaban de mover el peón a h6 para atacar al caballo. AlphaZero lo retiró a h3. Parece una casilla tranquila, pero deja libre f3 para la dama y el caballo podrá volver por f4 hacia h5.',
-   '黑方刚把兵推到 h6，攻击白马。AlphaZero 把马退到 h3。这个位置看似不起眼，却给白后腾出了 f3，马以后还能经 f4 转到 h5。']
- ],
- 'strategy-open-g-file': [
-  ['Use the column your pawn left', 'Aprovecha la columna que dejó el peón', '利用兵让出的纵线'],
-  ['White’s g-pawn took a piece on f3, leaving no white pawn in the g-file. That opens a path for a white rook toward the black king. The pawn now on f3 does another job: it guards e4, where a black knight might otherwise land.',
-   'El peón blanco de g capturó en f3 y dejó su columna sin peones blancos. Por allí podrá acercarse una torre al rey negro. El peón que ahora está en f3 cumple otra tarea: vigila e4, donde podría instalarse un caballo negro.',
-   '白方的 g 兵吃到 f3 后，g 纵线让了出来，白车可以沿它接近黑王。现在 f3 的兵还守住了 e4，不让黑马轻易跳到那里。']
- ],
- 'strategy-center-before-wing': [
-  ['Secure the middle first', 'Asegura primero el centro', '先稳住中央'],
-  ['AlphaZero pushed the f3 pawn to f4. The bishop on d3 and knight on c3 still cover e4. The pawn now controls e5 and has made f3 available for the queen. From f3 the queen can head to h3, closer to the black king.',
-   'AlphaZero avanzó el peón de f3 a f4. El alfil de d3 y el caballo de c3 siguen vigilando e4. El peón ahora controla e5 y deja f3 libre para la dama. Desde allí puede ir a h3, más cerca del rey negro.',
-   'AlphaZero 把 f3 的兵推进到 f4。d3 的象和 c3 的马仍守着 e4。白兵改守 e5，腾出 f3 给白后。白后可以从 f3 转到 h3，朝黑王靠近。']
- ],
- 'strategy-active-bishop': [
-  ['Move the bishop with a purpose', 'Mueve el alfil con un propósito', '让象走得有用'],
-  ['Your bishop is already looking at h7 from d3. Can it stay on that diagonal and also threaten the queen on d7? Look for the square where those two diagonals meet.',
-   'Tu alfil ya apunta a h7 desde d3. ¿Puede quedarse en esa diagonal y amenazar también a la dama de d7? Busca la casilla donde se cruzan las dos diagonales.',
-   'd3 的白象已经瞄着 h7。它能不能留在这条斜线上，同时威胁 d7 的黑后？找一找这两条斜线的交点。'],
-  {line:['d3f5'],square:'f5',text:['Trace both diagonals from f5. One goes to the queen on d7 and the other toward h7. A move like this gives the other side an immediate problem while preparing a longer attack.','Sigue las dos diagonales desde f5. Una llega a la dama de d7 y la otra apunta a h7. Esta jugada plantea un problema inmediato mientras prepara un ataque más largo.','从 f5 看两条斜线：一条通向 d7 的后，另一条指向 h7。一步棋既让对方立即有事要处理，也为后续进攻做准备。']}
- ],
- 'strategy-file-and-diagonal': [
-  ['Two paths to the king', 'Dos caminos hacia el rey', '从两条线接近王'],
-  ['When the bishop returns to d3, trace its diagonal through e4, f5 and g6 toward h7. The g1 rook approaches along a different line. Black has to watch both the h7 pawn and the squares in front of the rook.',
-   'Cuando el alfil vuelva a d3, sigue su diagonal por e4, f5 y g6 hasta h7. La torre de g1 se acerca por otra línea. Las negras deben vigilar tanto el peón de h7 como las casillas delante de la torre.',
-   '象退回 d3 后，沿 e4、f5、g6 看向 h7。g1 的车则从另一条线上接近。黑方得同时照看 h7 的兵和白车前方的格子。']
- ],
- 'strategy-rook-lift': [
-  ['Make room for the second rook', 'Haz sitio a la segunda torre', '给第二辆车腾地方'],
-  ['The rook on a1 is far from the black king. AlphaZero sent its other rook from g1 to g5. That clears g1 so the a1 rook can travel across the bottom row and support it.',
-   'La torre de a1 queda lejos del rey negro. AlphaZero llevó su otra torre de g1 a g5. Así dejó g1 libre para que la torre de a1 cruzara la primera fila y la apoyara.',
-   'a1 的车离黑王很远。AlphaZero 先把另一辆车从 g1 提到 g5，腾出 g1，让 a1 的车沿底线横过来接应。'],
-  {line:['g1g5','h7h6'],square:'g5',text:['Black’s pawn attacks the front rook. In the game AlphaZero brought the second rook to g1 anyway. With both rooks lined up, White can take back on g5 if Black captures there.','El peón negro ataca a la primera torre. En la partida, AlphaZero llevó la segunda torre a g1 de todos modos. Con las dos torres en la misma columna, las blancas pueden recapturar en g5 si las negras toman allí.','黑兵攻击前面的车。实战中，AlphaZero 仍然把第二辆车摆到 g1。两车排在同一条纵线上，黑兵若吃到 g5，后面的车就能吃回去。']}
- ],
- 'strategy-sacrifice-for-lines': [
-  ['Bring the rook into the game', 'Incorpora la torre al ataque', '让车加入进攻'],
-  ['Black’s queen took on f3 and White is a pawn down. Look at the g-file: White’s g-pawn is gone, so the rook from h1 can aim straight at Black’s pawn on g7. White’s own king is still in the middle. In the game it later castled toward the a-file to get away from the fight.',
-   'La dama negra capturó en f3 y las blancas tienen un peón menos. Mira la columna g: el peón blanco de g ya no está, así que la torre de h1 puede apuntar directamente al peón negro de g7. El rey blanco sigue en el centro. En la partida enrocó largo más adelante para alejarse de la lucha.',
-   '黑后吃到 f3，白方少了一个兵。看看 g 纵线：白方的 g 兵已经不在，h1 的车可以从这条线直指 g7 的黑兵。白王还在中央；实战中，它后来向 a 纵线方向长易位，避开了交战的地方。']
- ]
-});
-
-Object.assign(lessons, {
  'piece-rook': [
   ['The rook','La torre','认识车'],
   ['This is a rook. It moves in straight lines. Move it twice.','Esta es la torre. Se mueve en línea recta. Muévela dos veces.','这是车，走直线。请走两步。']
