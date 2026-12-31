@@ -27,12 +27,7 @@ function assetVersion(url) {
 // Load shared markup once per process; deployments restart both web instances.
 const components = {};
 for (const language of ['en', 'es', 'zh']) {
-  components[language] = {};
-  components[language].header = require('./ui/header')(language);
-  for (const name of ['footer']) {
-    components[language][name] = fs.readFileSync(
-      path.join(__dirname, 'web', 'components', `${name}-${language}.html`), 'utf8');
-  }
+  components[language] = { header: require('./ui/header')(language), footer: require('./ui/footer')(language) };
 }
 
 module.exports = function renderPage(data, language, theme, query) {
