@@ -26,10 +26,13 @@ const levels=[[
  ['endgames#level-3',start('endgame-rook-2v1'),'',{en:['Winning endgames','Convert won positions from real games.'],es:['Finales ganados','Convierte posiciones ganadas de partidas reales.'],zh:['必胜残局','把真实对局中的胜势变成胜利。']}],
  ['strategy','r4rk1/pb3p1p/1qn1p1pQ/1p1pP3/3P4/P2B1N2/1P3PPP/R4RK1 w - - 0 18','h6h7 d3h7 f3g5',{en:['Strategy','Attack the king or push a passed pawn.'],es:['Estrategia','Ataca al rey o avanza un peón pasado.'],zh:['战略','进攻王，或推进通路兵。']}]
 ]];
+const address=(lang,path)=>`/${lang}${path[0]==='/'?path:'/training/'+path}`;
+// The site menu lists the same lessons.
+exports.links=lang=>levels.map(lessons=>lessons.map(([path,,,words])=>[address(lang,path),words[lang][0]]));
 const board=(fen,arrows)=>`<span class="practice-board"><cg-board aria-hidden="true" data-preview-fen="${fen}" data-preview-arrows="${arrows}"></cg-board></span>`;
 exports.render=lang=>{
  const t=copy[lang];
- const card=([path,fen,arrows,words])=>`<a class="practice-card" href="/${lang}${path[0]==='/'?path:'/training/'+path}">${board(fen,arrows)}<span><strong>${words[lang][0]}</strong><small>${words[lang][1]}</small></span></a>`;
+ const card=([path,fen,arrows,words])=>`<a class="practice-card" href="${address(lang,path)}">${board(fen,arrows)}<span><strong>${words[lang][0]}</strong><small>${words[lang][1]}</small></span></a>`;
  return `<main id="main-content" class="ui-page training-home"><h1>${t.title}</h1>
   <a class="training-start" href="/${lang}/training/tutorial"><span><strong>${t.tutorial}</strong><span>${t.text}</span><span class="ui-button ui-primary">${t.open}</span></span>${board('8/8/8/8/3R4/8/8/8 w - - 0 1','d4d8 d4h4 d4d1 d4a4')}</a>
   ${levels.map((lessons,i)=>`<section class="training-level"><h2>${t.levels[i]}</h2><div>${lessons.map(card).join('')}</div></section>`).join('')}

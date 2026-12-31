@@ -22,9 +22,18 @@ document.addEventListener('DOMContentLoaded', () => {
     skip.textContent = document.documentElement.lang === 'zh' ? '跳至内容' : document.documentElement.lang === 'es' ? 'Saltar al contenido' : 'Skip to content';
     document.body.prepend(skip);
   }
-  document.querySelectorAll('nav a, .ui-sidebar a').forEach(link => {
-    if (!link.hash && link.pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, '')) link.setAttribute('aria-current', 'page');
+  // Links to this page. Some share its address and differ only in query or section.
+  const here = [...document.querySelectorAll('nav a, .ui-sidebar a')].filter(link => link.pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, ''));
+  const variant = here.some(link => link.search && link.search === location.search);
+  const mark = () => here.forEach(link => {
+    const menu = link.closest('.nav-area');
+    menu?.classList.add('nav-here');
+    if (link.hash && !menu) return;
+    if (link.hash === (link.hash && location.hash) && (variant ? link.search === location.search : !link.search)) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   });
+  mark();
+  addEventListener('hashchange', mark);
   document.querySelectorAll('[data-set-theme]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.setTheme === document.documentElement.dataset.theme));
     button.addEventListener('click', () => window.chessilTheme(button.dataset.setTheme));

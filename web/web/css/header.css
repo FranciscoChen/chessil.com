@@ -47,9 +47,7 @@
  .site-header .r[aria-expanded="true"] .u { transform:rotate(45deg); }.site-header .r[aria-expanded="true"] .u::before { top:0;transform:rotate(90deg); }.site-header .r[aria-expanded="true"] .u::after { opacity:0; }
  .site-header .site-buttons { gap:0; }
  .site-header #clinput { display:none; }
- .site-header #n { display:none;position:fixed;top:48px;left:0;bottom:0;width:min(300px,calc(100vw - 56px));padding:16px;flex-direction:column;align-items:stretch;justify-content:flex-start;background:var(--bg);border-right:1px solid var(--border);z-index:2;overflow:auto; }
- .site-header #n.header-nav-open { display:flex;animation:header-reveal .14s ease-out; }
- .site-header #n a { min-height:48px; }
+ .site-header #n { position:fixed;top:48px;left:0;bottom:0;background:var(--bg);border-right:1px solid var(--border);z-index:2; }
  .site-header .header-backdrop:not([hidden]) { display:block;position:fixed;inset:48px 0 0;width:100%;height:calc(100dvh - 48px);border:0;background:#0005;z-index:1; }
  body.header-nav-open { overflow:hidden; }
  .site-header .dropdown { top:calc(100% + 4px);right:8px;width:min(340px,calc(100vw - 16px)); }
@@ -77,11 +75,30 @@ header #challenge-app { overflow:auto; }
 .site-header .game-menu-list:empty{display:none}
 
 
-/* Train opens its sections directly: a menu on desktop, a plain list in the phone menu. */
-.header-train #train-toggle { min-height:40px;padding:0 14px;border:0;border-radius:var(--radius);background:transparent;color:var(--text2);font:500 .85rem/1.4 var(--sans-font); }
-.header-train #train-toggle:hover,.header-train #train-toggle[aria-expanded="true"],.header-train:has(a[aria-current]) #train-toggle { color:var(--link);background:var(--hover); }
-@media(min-width:901px){.header-train{position:relative}.site-header .header-train>.dropdown{left:0;right:auto;width:220px}}
-@media(max-width:900px){.header-train #train-toggle{width:100%;min-height:48px;text-align:start;pointer-events:none;background:transparent!important}.site-header .header-train>.dropdown{display:block;position:static;width:auto;max-height:none;padding:0 0 0 14px;border:0;background:none;box-shadow:none;animation:none}.site-header .header-train a{min-height:42px!important}}
+/* Main menu. Desktop: three entries, and Train opens its lessons in four groups. */
+.site-header .nav-tab { display:flex;align-items:center;min-height:40px;padding:0 14px;border:0;border-radius:var(--radius);background:transparent;color:var(--text2);font:500 .85rem/1.4 var(--sans-font); }
+.site-header .nav-tab:hover,.site-header .nav-tab[aria-expanded="true"],.site-header .nav-here>.nav-tab { color:var(--link);background:var(--hover); }
+.nav-tab svg { display:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round; }
+.nav-lead,.nav-group>div { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px; }
+.site-header .nav-group h2 { margin:0;padding:14px 12px 6px;color:var(--text2);font:600 .75rem/1.4 var(--sans-font);letter-spacing:.02em; }
+.site-header .nav-links a { padding:8px 12px;line-height:1.3;color:var(--text); }
+.site-header .nav-links a:hover,.site-header .nav-links a[aria-current] { color:var(--link); }
+.site-header .nav-lead a { border:1px solid var(--border);justify-content:center;font-weight:600; }
+@media(min-width:901px){.header-train{position:relative}.nav-area:not(.header-train)>.nav-links{display:none}.site-header .header-train>.dropdown{left:0;right:auto;width:360px;padding:12px}}
+/* Phone: a drawer with the three areas on top and one scrolling list below. */
+@media(max-width:900px){
+ .site-header #n { display:grid;grid-template:auto minmax(0,1fr)/repeat(3,minmax(0,1fr));gap:0;align-items:stretch;width:min(340px,calc(100vw - 48px));padding:0;overflow:hidden;visibility:hidden;transform:translateX(-100%);transition:transform .2s cubic-bezier(.2,.7,.2,1),visibility 0s .2s; }
+ .site-header #n.header-nav-open { visibility:visible;transform:none;transition-delay:0s;box-shadow:var(--panel-shadow); }
+ .nav-area { display:contents; }
+ .site-header #n .nav-tab { grid-row:1;flex-direction:column;justify-content:center;gap:4px;min-height:68px;padding:8px 4px;border-bottom:2px solid var(--border);border-radius:0;background:transparent;color:var(--text2);font-size:.8rem; }
+ .nav-tab svg { display:block; }
+ .site-header #n .nav-open>.nav-tab { border-bottom-color:var(--link);background:var(--hover);color:var(--link); }
+ .site-header .nav-area>.nav-links { display:none; }
+ .site-header .nav-area.nav-open>.nav-links { display:block;grid-area:2/1/3/-1;position:static;width:auto;max-width:none;max-height:none;padding:12px 12px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:0;border-radius:0;background:none;box-shadow:none;animation:header-reveal .14s ease-out; }
+ .site-header #n .nav-links a { min-height:44px;font-size:.9rem; }
+ .site-header .header-backdrop:not([hidden]) { animation:header-fade .2s ease-out; }
+}
+@keyframes header-fade { from { opacity:0; } }
 
 /* Search: one field, then the players found. */
 .site-header #header-search-input { width:100%;height:44px;min-height:44px;margin:0;padding:0 12px 0 40px;border:1px solid var(--border);border-radius:var(--radius);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23809088' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") 12px center/18px no-repeat var(--bg2);color:var(--text);font:500 .9rem var(--sans-font); }
