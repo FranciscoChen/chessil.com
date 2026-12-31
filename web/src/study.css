@@ -67,3 +67,18 @@
 .practice-page .book-panel{order:-1}
 @media(min-width:901px){.practice-page.study-page .round__app,.practice-page.study-page.analysis-open .round__app{grid-template-areas:"board actions" "board moves" "board evaluation" "board analysis";grid-template-rows:auto 11rem 31px minmax(0,1fr)}.practice-page.study-page .board-tools{grid-template-rows:minmax(0,1fr) auto}}
 @media(max-width:900px){.practice-page.study-page .round__app,.practice-page.study-page.analysis-open .round__app{grid-template-areas:"actions" "board" "moves" "evaluation" "analysis";grid-template-rows:auto auto 40px 31px auto}}
+
+/* Puzzle board: what to look for, the moves, the engine on training pages, then
+ * four equal actions. On a phone the actions sit under the board. */
+.puzzle-heading{grid-area:heading;min-width:0}
+.puzzle-heading h1{margin:.1rem 0 0;font:400 clamp(1.7rem,2.4vw,2.4rem)/1.15 var(--serif-font);letter-spacing:-.02em;color:var(--text)}
+.puzzle-heading p{margin:.4rem 0 0;color:var(--text2);font-size:.95rem;line-height:1.5}.puzzle-heading p:empty{display:none}
+.puzzle-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);overflow:hidden}
+.puzzle-action{display:grid;justify-items:center;gap:.3rem;min-width:0;padding:.7rem .2rem;border:0;border-inline-start:1px solid var(--border);background:transparent;color:var(--text2);font:500 .78rem/1.2 var(--sans-font);cursor:pointer}
+.puzzle-action:first-child{border-inline-start:0}.puzzle-action svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.puzzle-action:hover:not(:disabled),.puzzle-action[aria-pressed="true"]{color:var(--link);background:var(--hover)}.puzzle-action:focus-visible{outline:2px solid var(--link);outline-offset:-2px}.puzzle-action:disabled{opacity:.45;cursor:default}
+#puzzle-status{margin:0;min-height:1.6rem;color:var(--text2);font-size:.9rem;font-weight:600;text-align:center}#puzzle-status[data-state="right"]{color:var(--link)}#puzzle-status[data-state="wrong"]{color:var(--attention)}
+#puzzle-reload{display:block;margin:0 auto .6rem}
+.puzzle-page .review-tools{display:none}
+@media(min-width:901px){.puzzle-page.study-page .round__app,.puzzle-page.study-page.analysis-open .round__app{grid-template-areas:"board heading" "board moves" "board evaluation" "board analysis" "board actions";grid-template-rows:auto minmax(5rem,1fr) auto auto auto}}
+@media(max-width:900px){.puzzle-page.study-page .round__app,.puzzle-page.study-page.analysis-open .round__app{grid-template-areas:"heading" "board" "actions" "moves" "evaluation" "analysis";grid-template-rows:auto auto auto 40px auto auto;gap:.6rem}.puzzle-heading{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:.4rem}.puzzle-heading .training-back span{display:none}.puzzle-heading h1{margin:0;font-size:1.35rem}.puzzle-heading p{grid-column:1/-1;margin-top:.1rem;font-size:.85rem}}

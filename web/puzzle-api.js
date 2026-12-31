@@ -3,6 +3,8 @@ const { randomInt } = require('node:crypto');
 const picked = require('./training/beginner-puzzles.json');
 // Beginner lessons. Picked puzzles end once the material is won: after the capture, or once it is taken back.
 const plies = { hanging: 2, trades: 3 };
+// The training mix: advanced puzzles are the ones with none of these.
+const tactics = ['fork', 'skewer', 'discoveredAttack', 'pin', 'xRayAttack', 'doubleCheck', 'capturingDefender'];
 const lessons = { forks: ['fork', 'short'], backRank: ['backRankMate', 'mateIn1'] };
 const columns = 'puzzle_id AS id, fen, moves, rating, themes, game_url AS "gameUrl"';
 const puzzle = row => ({ ...row, moves: row.moves.split(' '), themes: row.themes.split(' ') });
@@ -13,8 +15,7 @@ async function puzzleBatch(db, params) {
   const theme = params.get('theme') || 'mixed';
   if (theme !== 'mixed' && !/^[a-zA-Z][a-zA-Z0-9]{0,47}$/.test(theme)) throw fail('Invalid puzzle type');
   const level=params.get('level');
-  if(level&&!plies[level]&&!['beginner','intermediate','advanced','forks','backRank'].includes(level))throw fail('Invalid puzzle level');
-  const groups={beginner:['fork','skewer','discoveredAttack','pin'],intermediate:['overloading','xRayAttack','doubleCheck','capturingDefender']};
+  if(level&&!plies[level]&&!['intermediate','advanced','forks','backRank'].includes(level))throw fail('Invalid puzzle level');
   const exclude = params.get('exclude') ? params.get('exclude').split(',') : [];
   if (exclude.length > 128 || exclude.some(id => !/^[a-zA-Z0-9]{5,8}$/.test(id))) throw fail('Invalid puzzle IDs');
   if (plies[level]) {
@@ -29,11 +30,9 @@ async function puzzleBatch(db, params) {
   let filter = theme === 'mixed' ? '' : " AND string_to_array(themes, ' ') @> ARRAY[$3]::text[]";
   if (theme !== 'mixed') values.push(theme);
   if(level){
-    const themes=groups[level];
     if(lessons[level]){values.push(lessons[level]);filter+=` AND string_to_array(themes, ' ') @> $${values.length}::text[]`;if(level==='forks')filter+=" AND NOT (string_to_array(themes, ' ') && ARRAY['mate'])";}
-    else if(themes){values.push(themes);filter+=` AND string_to_array(themes, ' ') && $${values.length}::text[]`;}
-    else {values.push([...groups.beginner,...groups.intermediate]);filter+=` AND NOT (string_to_array(themes, ' ') && $${values.length}::text[])`;}
-    filter+=` AND popularity >= 85 AND nb_plays >= 100 AND rating <= ${{forks:1000,backRank:1000,beginner:1500,intermediate:1800,advanced:2100}[level]} AND array_length(string_to_array(moves, ' '),1) <= 7`;
+    else {values.push(tactics);filter+=` AND ${level==='advanced'?'NOT ':''}(string_to_array(themes, ' ') && $${values.length}::text[])`;}
+    filter+=` AND popularity >= 85 AND nb_plays >= 100 AND rating <= ${{forks:1000,backRank:1000,intermediate:1500,advanced:2100}[level]} AND array_length(string_to_array(moves, ' '),1) <= 7`;
   }
   const query = operator => `SELECT ${columns} FROM lichess_puzzles WHERE puzzle_id ${operator} $1 AND NOT (puzzle_id = ANY($2::text[]))${filter} ORDER BY puzzle_id LIMIT 16`;
   let { rows } = await db.query(query('>='), values);

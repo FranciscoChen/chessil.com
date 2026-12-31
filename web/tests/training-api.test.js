@@ -277,19 +277,18 @@ test('all curriculum tactics match both persistent seed SQL and the hook migrati
 
 test('puzzle batches validate filters, parameterize theme/exclusions and wrap at the keyspace boundary', async t => {
   const calls=[];
-  const call=await api(t,{db:{async query(sql,values){calls.push({sql,values});if(sql.includes('theme_counts'))return {rows:[{theme:'fork',puzzle_count:'42'}]};return {rows:[{id:sql.includes('>=')?'00001':'00002',fen:FEN,moves:'e4f4 f2g2',rating:1200,themes:'fork short',gameUrl:'https://lichess.org/abcdefgh'}]};}}});
+  const call=await api(t,{db:{async query(sql,values){calls.push({sql,values});return {rows:[{id:sql.includes('>=')?'00001':'00002',fen:FEN,moves:'e4f4 f2g2',rating:1200,themes:'fork short',gameUrl:'https://lichess.org/abcdefgh'}]};}}});
   const result=await call('puzzles?theme=fork&exclude=00003');
   assert.equal(result.status,200);assert.deepEqual(result.body.puzzles.map(p=>p.id),['00001','00002']);assert.deepEqual(result.body.puzzles[0].moves,['e4f4','f2g2']);
   assert.equal(calls.length,2);for(const {sql,values} of calls){assert.match(sql,/LIMIT 16/);assert.match(sql,/@> ARRAY\[\$3\]/);assert.deepEqual(values.slice(1),[['00003'],'fork']);assert.doesNotMatch(sql,/fork|00003/);}
   for(const query of ['theme=a%27','theme=fork&theme=mate','exclude=bad','exclude='+Array(129).fill('00001').join(','),'limit=1000'])assert.equal((await call('puzzles?'+query)).status,400);
   assert.equal(calls.length,2);assert.equal((await call('puzzles',{method:'POST'})).status,405);
-  assert.deepEqual((await call('puzzle-themes')).body,{themes:[{id:'fork',count:42}]});
 });
 
 
 test('curated tactics filters remain parameterized and bound popularity, length and rating',async()=>{
  const {puzzleBatch}=require('../puzzle-api');const calls=[];const db={query:async(sql,values)=>{calls.push({sql,values});return {rows:[]};}};
- await puzzleBatch(db,new URLSearchParams({level:'beginner',theme:'fork'}));assert.ok(calls.length);assert.match(calls[0].sql,/popularity >= 85/);assert.match(calls[0].sql,/nb_plays >= 100/);assert.match(calls[0].sql,/rating <= 1500/);assert.match(calls[0].sql,/<= 7/);assert.ok(calls[0].values.at(-1).includes('fork'));assert.doesNotMatch(calls[0].sql,/fork/);
+ await puzzleBatch(db,new URLSearchParams({level:'intermediate'}));assert.ok(calls.length);assert.match(calls[0].sql,/popularity >= 85/);assert.match(calls[0].sql,/nb_plays >= 100/);assert.match(calls[0].sql,/rating <= 1500/);assert.match(calls[0].sql,/<= 7/);assert.ok(calls[0].values.at(-1).includes('fork'));assert.doesNotMatch(calls[0].sql,/NOT \(string/);assert.doesNotMatch(calls[0].sql,/fork/);
  calls.length=0;await puzzleBatch(db,new URLSearchParams({level:'backRank'}));assert.match(calls[0].sql,/@> \$3::text\[\]/);assert.match(calls[0].sql,/rating <= 1000/);assert.deepEqual(calls[0].values[2],['backRankMate','mateIn1']);
  calls.length=0;await puzzleBatch(db,new URLSearchParams({level:'forks'}));assert.deepEqual(calls[0].values[2],['fork','short']);assert.match(calls[0].sql,/NOT .*'mate'/);
  for(const [level,length] of [['hanging',2],['trades',3]]){

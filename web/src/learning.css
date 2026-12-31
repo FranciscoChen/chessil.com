@@ -11,11 +11,9 @@
  line-height: 1.35;
 }
 .learning-lesson-group:first-child { margin-top: 0; }
-@media(max-width:900px){.ui-page.learning-page{width:var(--chess-board-size);max-width:calc(100% - 1rem);padding-top:.3rem}.learning-workspace{display:block}.learning-workspace>.learning-sidebar{height:auto;margin-top:.6rem}.learning-sidebar>.training-back,.learning-sidebar>h1,#learning-hint,#learning-restart,#puzzle-hint,#puzzle-restart,.learning-actions:has(#learning-result[hidden]){display:none}.learning-mobile-bar .training-back span{display:none}.learning-mobile-bar{display:flex;align-items:center;gap:.2rem;margin-bottom:.25rem;min-height:2.5rem}.learning-mobile-bar h1{font-size:.9rem;line-height:1.2;margin:0 auto 0 0}.learning-mobile-bar .ui-icon-button{width:2.25rem;min-width:2.25rem;min-height:2.25rem;padding:.45rem}.learning-callout{max-width:calc(100vw - 2rem);padding:.65rem!important}.learning-callout p{font-size:.8rem}}
+@media(max-width:900px){.ui-page.learning-page{width:var(--chess-board-size);max-width:calc(100% - 1rem);padding-top:.3rem}.learning-workspace{display:block}.learning-workspace>.learning-sidebar{height:auto;margin-top:.6rem}.learning-sidebar>.training-back,.learning-sidebar>h1,#learning-hint,#learning-restart,.learning-actions:has(#learning-result[hidden]){display:none}.learning-mobile-bar .training-back span{display:none}.learning-mobile-bar{display:flex;align-items:center;gap:.2rem;margin-bottom:.25rem;min-height:2.5rem}.learning-mobile-bar h1{font-size:.9rem;line-height:1.2;margin:0 auto 0 0}.learning-mobile-bar .ui-icon-button{width:2.25rem;min-width:2.25rem;min-height:2.25rem;padding:.45rem}.learning-callout{max-width:calc(100vw - 2rem);padding:.65rem!important}.learning-callout p{font-size:.8rem}}
 
-.learning-callout[data-awaiting=false]{pointer-events:none}.learning-sidebar .ui-field select{max-width:100%}.learning-sidebar moves-panel{min-height:4rem;max-height:12rem;overflow:auto}.learning-sidebar .ui-field{gap:.35rem}.learning-sidebar .ui-actions{gap:.4rem}
-/* Legacy puzzle styles name a grid area; this two-column shell owns placement. */
-.learning-workspace>.learning-sidebar{grid-area:auto}
+.learning-callout[data-awaiting=false]{pointer-events:none}.learning-sidebar .ui-field{gap:.35rem}
 
 .learning-workspace button[aria-pressed="true"] {
  background: var(--link);
@@ -72,3 +70,6 @@
 .opening-sides label:has(:checked){background:var(--link);color:var(--on-accent)}.opening-sides label:has(:focus-visible){outline:2px solid var(--link);outline-offset:2px}
 .openings-page:has([value="w"]:checked) [data-side="b"],.openings-page:has([value="b"]:checked) [data-side="w"]{display:none}
 .opening-about{color:var(--text2);font-size:.9rem}
+
+/* Puzzle chooser: the mix first, then four groups of four types. */
+.puzzles-page>.training-start{margin-bottom:1rem}.puzzles-page .practice-card small{color:var(--text2);font-size:.85rem;line-height:1.45}

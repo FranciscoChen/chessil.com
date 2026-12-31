@@ -66,10 +66,13 @@ alternatives, checked independently against the shared move generator.
 
 ## Lichess puzzle workspace
 
-`/{language}/training/puzzles` is linked from Training; the existing
-`/{language}/puzzles` URL serves the same workspace. `ui/puzzles.js` composes
-shared training geometry, controls, coordinates and progress. `src/puzzles.js`
-uses the native board and rules, including promotions and alternative mates in
+`/{language}/puzzles` chooses a type, or a mix; `?type=` opens the board. Training
+pages (`training/tactics`, forks, trades…) use the same board and are always a mix
+of their level. `ui/puzzle-types.js` names every type; a puzzle's type is the first
+of those it carries. `ui/puzzles.js` places the shared board, history and actions.
+On training pages the shared Engine card is present: it starts with its plan the
+first time a type is met and stays off afterwards (`chessil.puzzles.seen`).
+`src/puzzles.js` uses the native board and rules, including promotions and alternative mates in
 one. The export FEN precedes the opponent's setup move: apply that first move,
 then orient to the solving side. Solutions and replies run entirely locally.
 
@@ -77,9 +80,8 @@ then orient to the solving side. Solutions and replies run entirely locally.
 one of the export's exact theme tokens. `exclude` accepts up to 128 recent IDs.
 Random primary-key seeks wrap at the end of the collection; this intentionally
 provides variety rather than a statistically uniform sample. Theme membership
-uses a GIN index. `GET /api/training/puzzle-themes` reads precomputed counts.
-The migration preserves the separate `lichess_puzzles` collection. After any
-future replacement import, refresh `lichess_puzzle_theme_counts` explicitly.
+uses a GIN index.
+The migration preserves the separate `lichess_puzzles` collection.
 
 `src/buffer.js` is a reusable persistent batch queue independent of chess. The
 puzzle consumer fetches 16 when fewer than 12 upcoming puzzles remain, coalesces
@@ -95,13 +97,11 @@ with `src/history.js` for move selection, first/previous/next/last controls and
 arrow/Home/End shortcuts. Only moves already played or revealed enter history;
 reviewing an earlier position disables solving until returning to the latest.
 Puzzle and lesson orientation changes use `ChessilBoard.setOrientation`, which
-repositions every existing piece as well as coordinates. Cached counts stay
-internal; only connection failures/offline state appear in the workspace.
+repositions every existing piece as well as coordinates.
 
 Lichess puzzle data is CC0. The footer links to localized Credits & Sources
 pages (`/{language}/credits`) thanking Lichess and linking its puzzle export,
-documentation and CC0 dedication. Puzzle completion keeps only solving controls
-and theme labels; there is no per-puzzle external source link.
+documentation and CC0 dedication. There is no per-puzzle external source link.
 
 ## Beginner lessons
 

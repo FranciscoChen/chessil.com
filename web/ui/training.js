@@ -70,7 +70,7 @@ exports.render = function(name, language) {
    <p class="ui-intro">${t.intro}</p>
   </div>
   <nav class="ui-tabs training-tabs" aria-label="${t.navigation}">
-   <a class="ui-button ui-quiet" href="/${lang}/training/puzzles">${{en:'Puzzles',es:'Problemas',zh:'习题'}[lang]}</a>
+   <a class="ui-button ui-quiet" href="/${lang}/puzzles">${{en:'Puzzles',es:'Problemas',zh:'习题'}[lang]}</a>
    ${sections.map(section => `<button type="button" class="ui-button ui-quiet" data-section="${section}" aria-pressed="${section === initial}">${t[section]}</button>`).join('\n   ')}
   </nav>
   <div class="training-workspace">
