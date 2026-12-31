@@ -2182,6 +2182,7 @@ const strategy = require('./course-alphazero').map(({ title, intro, note, cueSqu
 }));
 const previousStrategy = ['More strategy practice', 'Más práctica de estrategia', '更多战略练习'];
 module.exports.courses.strategy = [
+  ...require('./course-nets'),
   ...strategy,
   ...module.exports.courses.strategy.map(lesson => ({ ...lesson, group: previousStrategy })),
 ];

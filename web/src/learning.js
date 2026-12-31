@@ -30,10 +30,16 @@ const view=new ChessilBoard(boardRoot,{
 function paint(move='',animate=false){view.positionTurn=fen.split(' ')[1];view.render(boardgen(fen),move,animate);}
 function king(color=side){return Object.keys(boardgen(fen)).find(s=>boardgen(fen)[s].p==='k'&&boardgen(fen)[s].c===color);}
 function focus(){const pieces=boardgen(fen);return lesson.focus||Object.keys(pieces).find(s=>pieces[s].p===lesson.piece&&pieces[s].c===side)||king();}
-function clearGuide(){guide?.close();guide=null;view.guidance=null;view.guideSquares=[];view.drawOverlays();}
+// The squares a strategy lesson is about: those around the enemy king, or the pawn's path.
+function zone(){
+ if(lesson?.net!=='king')return lesson?.path||[];
+ const at=king(side==='w'?'b':'w'),near=n=>[n-1,n,n+1];
+ return near(at.charCodeAt(0)).flatMap(file=>near(+at[1]).map(rank=>String.fromCharCode(file)+rank));
+}
+function clearGuide(){guide?.close();guide=null;view.guidance=null;view.guideSquares=zone();view.drawOverlays();}
 function placeAnchor(square){const [x,y]=view.point(square||king());anchor.style.left=x*12.5+'%';anchor.style.top=y*12.5+'%';guide?.update();}
-function callout(square,text,{ack,areas=[],destination=null,highlight=true}={}){
- clearGuide();placeAnchor(square);view.guideSquares=areas;view.guidance=highlight?{from:square,to:destination}:null;view.drawOverlays();
+function callout(square,text,{ack,destination=null,highlight=true}={}){
+ clearGuide();placeAnchor(square);view.guidance=highlight?{from:square,to:destination}:null;view.drawOverlays();
  guide=ChessilHighlight.show(anchor,{text,actions:false,highlight:false,boundary:boardRoot,dismissible:false});
  if(guide?.box){guide.box.classList.add('learning-callout');guide.box.dataset.awaiting=String(!!ack);if(ack){const button=document.createElement('button');button.type='button';button.className='learning-continue';button.textContent=words.tap;button.onclick=event=>{event.stopPropagation();acknowledge();};guide.box.append(button);}}
  awaiting=ack||null;
@@ -182,7 +188,7 @@ function select(item,{restart=false,fresh=!restart}={}){
 }
 function restartLesson(){select(lesson,{restart:true});}
 function anotherPosition(){select(lesson,{restart:true,fresh:true});}
-function next(){const index=lessons.indexOf(lesson);if(index+1<lessons.length)select(lessons[index+1]);else if(['handicap','endgames'].includes(section))location.assign('/'+lang+'/training/'+section);else{ChessilResult.show({outcome:'success',title:'Collection complete',reason:'You can revisit any lesson from the list.',actions:[{label:words.retry,run:()=>select(lessons[0])},{label:{en:'Openings',es:'Aperturas',zh:'开局'}[lang],primary:true,run:()=>location.assign('/'+lang+'/training/openings')}]});}}
+function next(){const index=lessons.indexOf(lesson);if(index+1<lessons.length)select(lessons[index+1]);else location.assign('/'+lang+'/training/'+section);}
 function result(outcome){
  const complete=outcome.reason==='Concept practised';
  const won=outcome.winner===side,draw=outcome.winner===null,success=complete||lesson.mode==='guided'||(lesson.goal==='hold'?(won||draw):lesson.goal==='draw'?draw:won);
@@ -270,6 +276,6 @@ window.addEventListener('pagehide',()=>{generation++;dropEngine();clearGuide();v
 window.ChessilLearning={snapshot:()=>({lesson:lesson?.id,fen,side,moves:moves.slice(),busy,awaiting:!!awaiting,ended})};
 (async()=>{try{await ChessilPreferences.ready;const response=await fetch('/api/training/curriculum');if(!response.ok)throw Error('Lessons could not load.');const data=await response.json();lessons=data.courses[section];
  try{const saved=await fetch('/api/training/progress');if(saved.ok){const state=await saved.json();account=!!state.account;progress=account?state.progress||{}:JSON.parse(localStorage.getItem(storage)||'{}');}}catch(_){account=null;}
- const id=new URL(location.href).searchParams.get('lesson');select(lessons.find(l=>l.id===id)||lessons[0]);
+ const id=new URL(location.href).searchParams.get('lesson'),chosen=lessons.find(l=>l.id===id)||lessons[0];lessons=lessons.filter(l=>l.net===chosen.net);select(chosen);
  }catch(error){status(error.message||'Lessons could not load. Refresh to retry.');}})();
 },{once:true});

@@ -16,6 +16,7 @@ exports.render = function(name, language, query) {
  if(name==='training-openings'){const openings=require('./openings'),lesson=openings.find(query?.get('lesson'));return lesson?require('./study').render(lang,lesson):openings.render(lang,query?.get('side'));}
  if(name==='training-handicap'&&!query?.get('lesson')) return require('./handicap').render(lang);
  if(name==='training-endgames'&&!query?.get('lesson')) return require('./endgames').render(lang);
+ if(name==='training-strategy'&&!query?.get('lesson')) return require('./strategy').render(lang);
  if(/^training-(tutorial|handicap|special|rules|endgames|strategy)$/.test(name)) return require('./learning').workspace(name.slice(9),lang);
  if(name==='training-tactics') return require('./puzzles').render(lang,query?.get('level')==='advanced'?'advanced':'beginner');
  const lesson={'training-hanging-pieces':'hanging','training-trades':'trades','training-forks':'forks','training-back-rank':'backRank'}[name];

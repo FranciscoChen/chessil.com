@@ -6,7 +6,7 @@ library rail moves into a modal on mobile; it is never rendered twice.
 
 ## Ownership
 
-- `courses.js`, `course-endgames.js`, `course-strategy.js`: playable concept seeds,
+- `courses.js`, `course-endgames.js`, `course-strategy.js`, `course-nets.js`: playable concept seeds,
   objectives and original coaching. Legacy `curriculum.js` arrays/IDs remain for
   saved progress and `/drills`. The API discovers new IDs recursively.
 - `ui/learning.js`, `src/learning.css`: dense workspace layout.

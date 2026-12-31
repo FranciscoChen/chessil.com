@@ -229,7 +229,7 @@ window.ChessilBoard = class ChessilBoard {
    wanted.set(type+':'+square,[square,type]);
   };
   if(this.checkedKing&&window.ChessilPreferences?.get().checkIndicator!==false)add(this.checkedKing,'king-in-check');
-  for(const square of this.guideSquares||[])add(square,'guide-area ui-highlight');
+  for(const square of this.guideSquares||[])add(square,'guide-area');
   for(const annotation of this.annotations||[])if(['error','suggestion'].includes(annotation.type))add(annotation.square,'annotation-'+annotation.type+(annotation.type==='suggestion'?' ui-highlight':''));
   if(this.lastMove){add(this.lastMove.slice(0,2),'last-move');add(this.lastMove.slice(2,4),'last-move');}
   if(this.selected){add(this.selected,'selected');for(const move of this.candidates(this.selected))add(move.slice(2,4),this.position[move.slice(2,4)]?'move-dest capture-dest':'move-dest');}

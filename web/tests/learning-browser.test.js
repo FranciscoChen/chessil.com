@@ -146,7 +146,7 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
  });
  await t.test('mobile Strategy library filters by chapter and loads a Black exercise', async () => {
   await page.setViewport({ width: 390, height: 844 });
-  await page.goto(fixture.url + '/es/training/strategy', { waitUntil: 'networkidle0' });
+  await page.goto(fixture.url + '/es/training/strategy?lesson=strategy-az-king-target', { waitUntil: 'networkidle0' });
   await page.waitForFunction(() => window.ChessilLearning?.snapshot().lesson === 'strategy-az-king-target');
   await page.type('#learning-search', 'planes para atacar');
   assert.deepEqual(await page.$$eval('.learning-lesson-group', headings => headings.map(el => el.textContent)),
@@ -182,7 +182,7 @@ test('playable learning: real local engine, coordinates, guided rules, responsiv
  await t.test('tactics selects curated levels without duplicating mobile controls',async()=>{await page.goto(fixture.url+'/en/training/tactics',{waitUntil:'networkidle0'});await page.waitForFunction(()=>!document.querySelector('#puzzle-hint').disabled);assert.equal(await page.$eval('#puzzle-app',el=>el.dataset.level),'beginner');assert.ok(await page.evaluate(()=>{const board=document.querySelector('cg-board').getBoundingClientRect(),rail=document.querySelector('#puzzle-sidebar').getBoundingClientRect();return rail.left>=board.right&&Math.abs(rail.top-board.top)<2&&rail.right<=innerWidth;}));assert.deepEqual(await page.$$eval('#puzzle-type option',els=>els.map(el=>el.value)),['discoveredAttack','fork','pin','skewer','mixed']);assert.equal(await page.$eval('#puzzle-type',el=>el.value),'discoveredAttack');await page.select('#puzzle-level','intermediate');await page.waitForFunction(()=>document.querySelector('#puzzle-type option[value="overloading"]'));assert.equal(await page.$('#puzzle-type option[value="fork"]'),null);await page.screenshot({path:'/tmp/training-tactics-desktop.png'});await page.setViewport({width:390,height:844});assert.ok(await page.$eval('#puzzle-level',el=>el.getClientRects().length>0));assert.equal(await page.$$eval('#puzzle-sidebar',els=>els.length),1);await page.screenshot({path:'/tmp/training-tactics-mobile.png'});});
  await t.test('the training page leads to every lesson and every lesson leads back',async()=>{
   for(const lang of ['en','es','zh'])for(const width of [1200,320]){await page.setViewport({width,height:900});await page.goto(fixture.url+'/'+lang+'/training',{waitUntil:'networkidle0'});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
-  const paths=await page.$$eval('.training-home a',links=>links.map(link=>link.pathname+link.search));assert.equal(paths.length,15);
+  const paths=await page.$$eval('.training-home a',links=>links.map(link=>link.pathname+link.search));assert.equal(paths.length,16);
   for(const path of paths){const html=await(await fetch(fixture.url+path)).text();assert.match(html,/class="training-back" href="\/zh\/training"/,path);}
   await page.goto(fixture.url+'/en/training/tactics?level=advanced',{waitUntil:'networkidle0'});assert.equal(await page.$eval('#puzzle-level',el=>el.value),'advanced');
  });
